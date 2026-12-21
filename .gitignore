@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+server/data
+
+# Stray media files in the project root (films are served from links or server/data/uploads)
+/*.mp4
+/*.webm

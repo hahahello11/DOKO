@@ -1,0 +1,204 @@
+// Sanitisers for admin-edited content. Each returns { data } or { errors }.
+import { landscapes, months } from '../src/data/content.js'
+import { SITE_DEFAULTS } from '../src/data/site.js'
+
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const str = (v, max = 200) => String(v ?? '').trim().slice(0, max)
+export const line = (v, max = 200) => str(v, max).replace(/[\r\n]+/g, ' ')
+
+// An image is an Unsplash photo id, an uploaded file, or an https URL.
+export function imageRef(v) {
+  const s = str(v, 500)
+  if (/^[\w-]{6,80}$/.test(s)) return s
+  if (/^\/uploads\/[\w.-]{1,120}$/.test(s)) return s
+  try {
+    const u = new URL(s)
+    if (u.protocol === 'https:') return s
+  } catch {
+    /* invalid */
+  }
+  return null
+}
+
+// A video is an uploaded file (/uploads/x.mp4|webm) or an https link to an MP4/WebM.
+export function videoRef(v) {
+  const s = str(v, 600)
+  if (!s) return ''
+  if (/^\/uploads\/[\w.-]{1,120}\.(mp4|webm)$/i.test(s)) return s
+  try {
+    const u = new URL(s)
+    if (u.protocol === 'https:') return s
+  } catch {
+    /* invalid */
+  }
+  return null
+}
+
+export const DEPARTURE_STATUSES = ['open', 'limited', 'soldout']
+
+const int = (v, min, max) => {
+  const n = Number(v)
+  return Number.isInteger(n) && n >= min && n <= max ? n : null
+}
+
+export function journeyInput(body, { existingSlug } = {}) {
+  const e = {}
+  const slug = str(body.slug, 60).toLowerCase()
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) e.slug = 'Use lowercase letters, numbers and hyphens, e.g. "lofoten-winter".'
+
+  const req = (k, label, max = 200) => {
+    const v = k === 'summary' ? str(body[k], max) : line(body[k], max)
+    if (!v) e[k] = `${label} is required.`
+    return v
+  }
+  const title = req('title', 'Title', 120)
+  const place = req('place', 'Place', 60)
+  const region = req('region', 'Country or region', 60)
+  const kicker = req('kicker', 'Tagline', 120)
+  const summary = req('summary', 'Summary', 1200)
+  const level = req('level', 'Difficulty', 40)
+  const group = req('group', 'Group size', 40)
+  const alt = req('alt', 'Image description', 200)
+  const credit = line(body.credit, 80)
+
+  const days = int(body.days, 1, 60)
+  if (days === null) e.days = 'Days must be a whole number from 1 to 60.'
+  const price = int(body.price, 0, 1_000_000)
+  if (price === null) e.price = 'Price must be a whole number.'
+  const rate = int(body.rate, 0, 100_000) ?? (days && price !== null ? Math.round(price / days) : null)
+  if (rate === null) e.rate = 'Daily rate must be a whole number.'
+
+  const blank = (v) => v === null || v === undefined || v === ''
+  const lat = blank(body.coords?.[1]) ? NaN : Number(body.coords[1])
+  const lng = blank(body.coords?.[0]) ? NaN : Number(body.coords[0])
+  if (!(lat >= -90 && lat <= 90) || !(lng >= -180 && lng <= 180)) e.coords = 'Latitude must be -90 to 90 and longitude -180 to 180.'
+
+  const landscape = (Array.isArray(body.landscape) ? body.landscape : []).filter((l) => landscapes.some((x) => x.id === l))
+  if (!landscape.length) e.landscape = 'Pick at least one landscape.'
+  const ms = (Array.isArray(body.months) ? body.months : []).filter((m) => months.includes(m))
+  if (!ms.length) e.months = 'Pick at least one good month.'
+
+  const image = imageRef(body.image)
+  if (!image) e.image = 'Add a cover photo.'
+  const gallery = (Array.isArray(body.gallery) ? body.gallery : []).map(imageRef).filter(Boolean).slice(0, 4)
+
+  const itinerary = (Array.isArray(body.itinerary) ? body.itinerary : []).slice(0, 30).map((d) => ({
+    day: line(d?.day, 20),
+    title: line(d?.title, 120),
+    text: str(d?.text, 800),
+    image: imageRef(d?.image) || image,
+  }))
+  if (!itinerary.length || itinerary.some((d) => !d.day || !d.title)) e.itinerary = 'Each itinerary day needs a day label and a title.'
+
+  const includes = (Array.isArray(body.includes) ? body.includes : []).map((x) => line(x, 120)).filter(Boolean).slice(0, 20)
+
+  // Departures: real dates set by the admin.
+  const departures = []
+  for (const [i, d] of (Array.isArray(body.departures) ? body.departures : []).slice(0, 40).entries()) {
+    const date = str(d?.date, 10)
+    const ok = /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`))
+    const dPrice = d?.price === '' || d?.price == null ? null : int(d.price, 0, 1_000_000)
+    const seats = d?.seats === '' || d?.seats == null ? null : int(d.seats, 0, 99)
+    const status = DEPARTURE_STATUSES.includes(d?.status) ? d.status : 'open'
+    if (!ok) e[`departures.${i}`] = 'Pick a date.'
+    else if (d?.price !== '' && d?.price != null && dPrice === null) e[`departures.${i}`] = 'Price must be a whole number.'
+    else departures.push({ date, status, ...(dPrice !== null ? { price: dPrice } : {}), ...(seats !== null ? { seats } : {}) })
+  }
+  departures.sort((a, b) => a.date.localeCompare(b.date))
+
+  if (Object.keys(e).length) return { errors: e }
+  return {
+    slug,
+    data: {
+      region, place, title, kicker, coords: [lng, lat], landscape, days, level, group, price, rate,
+      months: ms, image, alt, gallery: gallery.length ? gallery : [image], credit, summary, itinerary, includes, departures,
+    },
+    renamed: existingSlug && existingSlug !== slug,
+  }
+}
+
+export function experienceInput(body) {
+  const e = {}
+  const title = line(body.title, 120)
+  const text = str(body.text, 600)
+  const image = imageRef(body.image)
+  const alt = line(body.alt, 200)
+  if (!title) e.title = 'Title is required.'
+  if (!text) e.text = 'Text is required.'
+  if (!image) e.image = 'Add a photo.'
+  if (!alt) e.alt = 'Describe the photo for screen readers.'
+  return Object.keys(e).length ? { errors: e } : { data: { title, text, image, alt } }
+}
+
+export function testimonialInput(body) {
+  const e = {}
+  const quote = str(body.quote, 600)
+  const name = line(body.name, 80)
+  const trip = line(body.trip, 80)
+  if (!quote) e.quote = 'Quote is required.'
+  if (!name) e.name = 'Name is required.'
+  if (!trip) e.trip = 'Trip is required, e.g. "Khumbu, April".'
+  return Object.keys(e).length ? { errors: e } : { data: { quote, name, trip } }
+}
+
+// ---- Site content (admin "Site content" tab) -----------------------------------
+// Walks the defaults: only known fields are kept, each cleaned by type.
+const LONG = new Set(['about', 'loading', 'description', 'subtitle', 'text', 'intro', 'depositNote', 'noDates'])
+const IMAGE_KEYS = new Set(['poster', 'image1', 'image2'])
+
+export function siteInput(body) {
+  const errors = {}
+  const clean = (input, base, at) => {
+    const out = {}
+    for (const [k, def] of Object.entries(base)) {
+      const v = input?.[k]
+      const key = at ? `${at}.${k}` : k
+      if (k === 'clips') out[k] = clips(v, key)
+      else if (k === 'stats') out[k] = (Array.isArray(v) ? v : def).slice(0, 4).map((x) => ({ value: line(x?.value, 12), label: line(x?.label, 40) })).filter((x) => x.value || x.label)
+      else if (k === 'paces' || k === 'comforts') out[k] = options(v, def, key)
+      else if (def && typeof def === 'object' && !Array.isArray(def)) out[k] = clean(v, def, key)
+      else if (typeof def === 'number') {
+        const n = Number(v)
+        out[k] = Number.isFinite(n) ? Math.min(30, Math.max(3, Math.round(n))) : def
+      } else if (IMAGE_KEYS.has(k)) {
+        const ref = imageRef(v)
+        if (!ref) errors[key] = 'Add a photo (upload, Unsplash ID or https link).'
+        out[k] = ref || def
+      } else if (k === 'email') {
+        const m = line(v, 160)
+        if (m && !EMAIL.test(m)) errors[key] = 'Enter a valid email address.'
+        out[k] = m
+      } else {
+        // Headings keep a leading/trailing space or line break deliberately.
+        const raw = String(v ?? '').slice(0, LONG.has(k) ? 1500 : 200)
+        out[k] = ['before', 'after'].includes(k) ? raw.replace(/\r/g, '') : LONG.has(k) ? raw.trim() : raw.trim().replace(/[\r\n]+/g, ' ')
+      }
+    }
+    return out
+  }
+  const clips = (v, key) => {
+    const list = (Array.isArray(v) ? v : []).slice(0, 6).map((c, i) => {
+      const video = videoRef(c?.video)
+      const small = videoRef(c?.small)
+      if (!video) errors[`${key}.${i}`] = 'Each film needs a video (upload or https link).'
+      if (small === null) errors[`${key}.${i}`] = 'The phone version must be an upload or https link.'
+      return { label: line(c?.label, 40), caption: line(c?.caption, 80), video: video || '', small: small || '', bright: !!c?.bright, credit: line(c?.credit, 80) }
+    })
+    if (!list.length) errors[key] = 'Keep at least one background film.'
+    return list
+  }
+  // Planner options keep their ids (the planner and saved requests use them); labels and prices are editable.
+  const options = (v, def, key) =>
+    def.map((d) => {
+      const x = (Array.isArray(v) ? v : []).find((o) => o?.id === d.id) || {}
+      const o = { id: d.id, label: line(x.label, 30) || d.label, hint: line(x.hint, 60) }
+      if ('factor' in d) {
+        const f = Number(x.factor)
+        if (!(f >= 0.3 && f <= 5)) errors[`${key}.${d.id}`] = 'Price factor must be between 0.3 and 5.'
+        o.factor = f >= 0.3 && f <= 5 ? Math.round(f * 100) / 100 : d.factor
+      }
+      return o
+    })
+  const data = clean(body, SITE_DEFAULTS, '')
+  return Object.keys(errors).length ? { errors } : { data }
+}

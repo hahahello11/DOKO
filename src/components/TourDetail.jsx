@@ -1,0 +1,273 @@
+import { useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { gsap } from 'gsap'
+import { useGSAP } from '@gsap/react'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { img, srcSet } from '../data/content'
+import { useContent } from '../lib/store'
+import { byRoute } from '../lib/route'
+import { HeartButton } from './Account'
+
+const ease = [0.16, 1, 0.3, 1]
+
+// Departures are set by the admin; the server already drops past dates.
+const toDate = (iso) => new Date(`${iso}T00:00:00`)
+const seatText = (d) => {
+  if (d.status === 'soldout') return 'Sold out'
+  if (d.status === 'limited') return d.seats ? `Only ${d.seats} place${d.seats === 1 ? '' : 's'} left` : 'Few places left'
+  return d.seats ? `${d.seats} places available` : 'Places available'
+}
+
+export default function TourDetail({ journey: j, onPlan, onOpen }) {
+  const root = useRef(null)
+  const { journeys, site } = useContent()
+  const { brand, booking } = site
+  const [openDay, setOpenDay] = useState(0)
+  const deps = useMemo(() => j.departures || [], [j])
+  const [dep, setDep] = useState(() => Math.max(0, deps.findIndex((d) => d.status !== 'soldout')))
+  const [heroLoaded, setHeroLoaded] = useState(false)
+  // Next along the map's route, like the Atlas arrows.
+  const route = byRoute(journeys)
+  const next = route[(route.findIndex((x) => x.slug === j.slug) + 1) % route.length]
+
+  useGSAP(
+    () => {
+      ScrollTrigger.refresh()
+      const mm = gsap.matchMedia()
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.to('[data-hero-img]', { yPercent: 18, scale: 1.1, ease: 'none', scrollTrigger: { trigger: '[data-hero]', start: 'top top', end: 'bottom top', scrub: true } })
+        gsap.to('[data-hero-copy]', { yPercent: -40, opacity: 0, ease: 'none', scrollTrigger: { trigger: '[data-hero]', start: 'top top', end: 'bottom 20%', scrub: true } })
+        gsap.utils.toArray('[data-rise]').forEach((el) =>
+          gsap.from(el, { y: 50, opacity: 0, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%' } }),
+        )
+        gsap.fromTo('[data-next-img]', { scale: 1.25 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: '[data-next]', start: 'top bottom', end: 'bottom bottom', scrub: true } })
+      })
+    },
+    { scope: root, dependencies: [j.slug] },
+  )
+
+  const fmt = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
+  return (
+    <main ref={root} id="main" tabIndex={-1} className="outline-none">
+      {/* Hero */}
+      <section data-hero className="grain relative h-[100svh] min-h-[560px] overflow-hidden bg-deep text-sand" aria-labelledby="tour-title">
+        <img
+          data-hero-img
+          src={img(j.image, 1920)}
+          srcSet={srcSet(j.image)}
+          sizes="100vw"
+          alt={j.alt}
+          onLoad={() => setHeroLoaded(true)}
+          ref={(el) => el?.complete && !heroLoaded && setHeroLoaded(true)}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${heroLoaded ? 'opacity-100' : 'opacity-0'}`}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-deep/50 via-deep/25 to-deep/90" />
+        <div data-hero-copy className="relative z-10 mx-auto flex h-full max-w-[1600px] flex-col justify-end px-5 pb-12 md:px-10 md:pb-16">
+          <motion.a
+            href="#/"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.9 }}
+            className="eyebrow mb-8 inline-flex w-fit items-center gap-2 text-sand/85 hover:text-sun"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
+            All journeys
+          </motion.a>
+          <div className="flex items-center gap-4">
+            <p className="eyebrow text-sea">{j.region} · {j.place}</p>
+            <HeartButton slug={j.slug} light />
+          </div>
+          <h1 id="tour-title" className="display mt-4 max-w-6xl text-[14vw] leading-[0.88] md:text-[8.5vw]">
+            {j.title.split(' ').map((w, i) => (
+              <span key={i} className="inline-block overflow-hidden pb-[0.05em] align-bottom">
+                <motion.span
+                  className="inline-block pr-[0.2em]"
+                  initial={{ y: '110%' }}
+                  animate={{ y: 0 }}
+                  transition={{ duration: 1.1, ease, delay: 0.75 + i * 0.07 }}
+                >
+                  {w}
+                </motion.span>
+              </span>
+            ))}
+          </h1>
+          <motion.dl
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1.2, duration: 0.8, ease }}
+            className="mt-10 grid max-w-3xl grid-cols-2 gap-6 border-t border-sand/25 pt-6 sm:grid-cols-4"
+          >
+            {[
+              ['Duration', `${j.days} days`],
+              ['Level', j.level],
+              ['Group', j.group],
+              ['From', `$${j.price.toLocaleString()}`],
+            ].map(([k, v]) => (
+              <div key={k}>
+                <dt className="eyebrow text-sand/70">{k}</dt>
+                <dd className="mt-1 text-lg font-semibold">{v}</dd>
+              </div>
+            ))}
+          </motion.dl>
+        </div>
+      </section>
+
+      {/* Overview */}
+      <section className="bg-sand px-5 py-24 md:px-10 md:py-36" aria-labelledby="overview-title">
+        <div className="mx-auto grid max-w-[1600px] gap-12 md:grid-cols-12">
+          <div className="md:col-span-3">
+            <p className="eyebrow text-teal">The journey</p>
+            <h2 id="overview-title" className="sr-only">Overview</h2>
+          </div>
+          <div className="md:col-span-8">
+            <p data-rise className="display text-4xl leading-[1.1] text-ink md:text-6xl">{j.summary}</p>
+            <div className="mt-16 grid grid-cols-12 gap-4">
+              <img data-rise src={img(j.gallery[0], 1000, 1250)} alt={j.alt} loading="lazy" className="col-span-7 aspect-[4/5] w-full rounded-sm object-cover" />
+              <div className="col-span-5 flex flex-col justify-end gap-4">
+                <img data-rise src={img(j.gallery[1], 700, 700)} alt="" loading="lazy" className="aspect-square w-full rounded-sm object-cover" />
+                <p className="text-sm text-muted">Photograph by {j.credit}, Unsplash.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Itinerary accordion */}
+      <section className="bg-shell px-5 py-24 md:px-10 md:py-32" aria-labelledby="days-title">
+        <div className="mx-auto grid max-w-[1600px] gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <p className="eyebrow text-teal">Day by day</p>
+            <h2 id="days-title" className="display mt-4 text-5xl text-ink md:text-7xl">Itinerary</h2>
+            <p className="mt-6 max-w-sm text-muted">
+              Every day can be adjusted. We change plans for the weather, for your energy, and sometimes because a festival has started in the next village.
+            </p>
+          </div>
+          <ol className="border-t border-ink/15 lg:col-span-8">
+            {j.itinerary.map((d, i) => {
+              const open = openDay === i
+              return (
+                <li key={d.day} className="border-b border-ink/15">
+                  <h3>
+                    <button
+                      onClick={() => setOpenDay(open ? -1 : i)}
+                      aria-expanded={open}
+                      aria-controls={`day-${i}`}
+                      className="group grid w-full grid-cols-[5.5rem_1fr_auto] items-center gap-4 py-7 text-left md:grid-cols-[8rem_1fr_auto]"
+                    >
+                      <span className="eyebrow text-teal">Day {d.day}</span>
+                      <span className={`display text-3xl transition-colors md:text-4xl ${open ? 'italic text-ocean' : 'text-ink group-hover:text-teal'}`}>{d.title}</span>
+                      <span className={`flex h-10 w-10 items-center justify-center rounded-full border border-ink/20 transition-transform duration-300 ${open ? 'rotate-45 bg-ocean text-sand' : ''}`} aria-hidden="true">
+                        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
+                      </span>
+                    </button>
+                  </h3>
+                  <AnimatePresence initial={false}>
+                    {open && (
+                      <motion.div
+                        id={`day-${i}`}
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.5, ease }}
+                        className="overflow-hidden"
+                      >
+                        <div className="grid gap-6 pb-8 md:grid-cols-[8rem_1fr_16rem]">
+                          <span className="hidden md:block" />
+                          <p className="max-w-lg text-muted">{d.text}</p>
+                          <img src={img(d.image, 600, 400)} alt="" className="aspect-[3/2] w-full rounded-sm object-cover" />
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+      </section>
+
+      {/* Inclusions + departures */}
+      <section className="bg-deep px-5 py-24 text-sand md:px-10 md:py-32" aria-labelledby="book-title">
+        <div className="mx-auto grid max-w-[1600px] gap-16 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <p className="eyebrow text-sea">What&rsquo;s included</p>
+            <ul className="mt-8 space-y-4">
+              {j.includes.map((x) => (
+                <li key={x} className="flex items-start gap-4 border-b border-sand/15 pb-4">
+                  <svg className="mt-1 h-4 w-4 shrink-0 text-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M4 12l5 5L20 6" /></svg>
+                  <span>{x}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="lg:col-span-6 lg:col-start-7">
+            <h2 id="book-title" className="display text-5xl md:text-7xl">Choose a departure</h2>
+            {deps.length === 0 ? (
+              <p className="mt-8 max-w-md border-l-2 border-sun pl-5 text-sand/85">{booking.noDates}</p>
+            ) : (
+              <fieldset className="mt-8">
+                <legend className="sr-only">Departure dates</legend>
+                <div className="space-y-3">
+                  {deps.map((d, i) => {
+                    const sold = d.status === 'soldout'
+                    return (
+                      <label
+                        key={d.date + i}
+                        className={`flex min-h-16 items-center justify-between gap-4 rounded-sm border px-5 py-4 transition-colors duration-200 ${
+                          sold ? 'cursor-not-allowed border-sand/10 opacity-55' : dep === i ? 'cursor-pointer border-sun bg-sand/5' : 'cursor-pointer border-sand/20 hover:border-sand/50'
+                        }`}
+                      >
+                        <span className="flex items-center gap-4">
+                          <input type="radio" name="departure" checked={dep === i} disabled={sold} onChange={() => setDep(i)} className="h-4 w-4 accent-[#f2795b]" />
+                          <span>
+                            <span className={`block font-semibold ${sold ? 'line-through' : ''}`}>{fmt(toDate(d.date))}</span>
+                            <span className={`block text-sm ${d.status === 'limited' ? 'text-sun' : 'text-sand/70'}`}>{seatText(d)}</span>
+                          </span>
+                        </span>
+                        <span className="text-lg font-semibold">${Number(d.price ?? j.price).toLocaleString()}</span>
+                      </label>
+                    )
+                  })}
+                </div>
+              </fieldset>
+            )}
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button
+                onClick={() => onPlan(j.slug)}
+                className="group flex min-h-12 items-center gap-3 rounded-full bg-sun px-7 font-semibold text-deep transition-colors duration-200 hover:bg-sand"
+              >
+                Plan this journey
+                <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </button>
+              <a href={`mailto:${brand.email}?subject=${encodeURIComponent(j.title)}`} className="flex min-h-12 items-center rounded-full border border-sand/40 px-7 font-semibold transition-colors hover:bg-sand hover:text-deep">
+                Talk to a designer
+              </a>
+            </div>
+            {booking.depositNote && <p className="mt-4 text-sm text-sand/70">{booking.depositNote}</p>}
+          </div>
+        </div>
+      </section>
+
+      {/* Next journey: a seamless lead-in to the next chapter */}
+      <a
+        data-next
+        href={`#/journey/${next.slug}`}
+        onClick={(e) => {
+          e.preventDefault()
+          onOpen(next.slug)
+        }}
+        className="group relative block h-[80vh] overflow-hidden bg-deep text-sand"
+        aria-label={`Next journey: ${next.place}, ${next.title}`}
+      >
+        <img data-next-img src={img(next.image, 1920)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-70 transition-opacity duration-700 group-hover:opacity-90" />
+        <div className="absolute inset-0 bg-gradient-to-t from-deep/90 to-deep/20" />
+        <div className="relative flex h-full flex-col items-center justify-center px-5 text-center">
+          <p className="eyebrow text-sea">Next journey</p>
+          <p className="display mt-4 text-[16vw] leading-none transition-all duration-500 group-hover:italic group-hover:text-sun md:text-[10vw]">{next.place}</p>
+          <p className="mt-4 text-sand/85">{next.title} · {next.days} days</p>
+        </div>
+      </a>
+    </main>
+  )
+}

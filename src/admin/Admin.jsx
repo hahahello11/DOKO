@@ -1,0 +1,562 @@
+// DOKO admin: edit journeys, experiences and testimonials; follow trip requests.
+import { useCallback, useEffect, useState } from 'react'
+import { api } from '../lib/api'
+import { useAuth, useContent } from '../lib/store'
+import { byRoute } from '../lib/route'
+import { img } from '../data/content'
+import JourneyEditor from './JourneyEditor'
+import SiteContent from './SiteContent'
+import { Button, ConfirmDelete, IconButton, Icon, ImageInput, Text, useToast } from './ui'
+
+const TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'journeys', label: 'Journeys' },
+  { id: 'experiences', label: 'Experiences' },
+  { id: 'testimonials', label: 'Testimonials' },
+  { id: 'requests', label: 'Trip requests' },
+  { id: 'site', label: 'Site content' },
+]
+
+function AdminLogin({ onDone }) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await api('/auth/admin/login', { method: 'POST', body: { email, password } })
+      onDone()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <main id="main" className="grain flex min-h-screen items-center justify-center bg-deep px-5">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-lg bg-sand p-8 shadow-2xl">
+        <p className="eyebrow text-teal">DOKO · Admin</p>
+        <h1 className="display mt-3 text-4xl text-ink">Sign in to edit the site</h1>
+        <div className="mt-8 space-y-5">
+          <Text label="Admin email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Text label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          {error && <p role="alert" className="text-sm font-medium text-[#9b2c1c]">{error}</p>}
+          <Button type="submit" busy={busy} className="w-full min-h-12">Sign in</Button>
+        </div>
+        <a href="#/" className="mt-6 block text-center text-sm font-semibold text-teal hover:text-ocean">← Back to the website</a>
+      </form>
+    </main>
+  )
+}
+
+function Overview({ go }) {
+  const [o, setO] = useState(null)
+  useEffect(() => {
+    api('/admin/overview').then(setO).catch(() => {})
+  }, [])
+  const stats = o
+    ? [
+        { n: o.published, of: o.journeys, label: 'Journeys live', tab: 'journeys' },
+        { n: o.newRequests, label: 'New trip requests', tab: 'requests', hot: o.newRequests > 0 },
+        { n: o.requests, label: 'Requests in total', tab: 'requests' },
+        { n: o.users, label: 'Visitor accounts' },
+      ]
+    : []
+  return (
+    <div>
+      <h1 className="display text-5xl text-ink">Good to see you.</h1>
+      <p className="mt-3 max-w-xl text-muted">Changes you save here appear on the website straight away. Hidden items stay in the admin until you publish them.</p>
+      <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map((s) => (
+          <button
+            key={s.label}
+            type="button"
+            disabled={!s.tab}
+            onClick={() => s.tab && go(s.tab)}
+            className={`rounded-lg border p-6 text-left transition-colors ${s.hot ? 'border-sun bg-sun/15' : 'border-ink/10 bg-shell'} ${s.tab ? 'hover:border-ocean' : 'cursor-default'}`}
+          >
+            <span className="display block text-6xl text-ink">
+              {s.n}
+              {s.of != null && <span className="text-3xl text-muted"> / {s.of}</span>}
+            </span>
+            <span className="mt-2 block text-sm font-semibold text-muted">{s.label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-12 grid gap-4 md:grid-cols-2">
+        <button type="button" onClick={() => go('journeys', 'new')} className="flex items-center justify-between rounded-lg bg-ocean p-6 text-left text-sand transition-colors hover:bg-teal">
+          <span>
+            <span className="display block text-3xl">Add a journey</span>
+            <span className="text-sm text-sand/75">New destination, itinerary and photos</span>
+          </span>
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-sand/15">{Icon.plus}</span>
+        </button>
+        <button type="button" onClick={() => go('requests')} className="flex items-center justify-between rounded-lg border border-ink/15 bg-shell p-6 text-left transition-colors hover:border-ocean">
+          <span>
+            <span className="display block text-3xl text-ink">Answer requests</span>
+            <span className="text-sm text-muted">Update the status visitors see in My trips</span>
+          </span>
+          <span className="text-2xl text-teal">→</span>
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** Generic list with reorder / publish / delete. */
+function useList(kind) {
+  const [items, setItems] = useState(null)
+  const [error, setError] = useState('')
+  const load = useCallback(() => {
+    api(`/admin/${kind}`)
+      .then((r) => setItems(r.items))
+      .catch((e) => setError(e.message))
+  }, [kind])
+  useEffect(() => {
+    load()
+  }, [load])
+  const move = async (i, dir) => {
+    const next = [...items]
+    const [x] = next.splice(i, 1)
+    next.splice(i + dir, 0, x)
+    setItems(next)
+    await api(`/admin/${kind}/reorder`, { method: 'POST', body: { ids: next.map((n) => n.id) } }).catch((e) => {
+      setError(e.message)
+      load()
+    })
+  }
+  return { items, error, setError, load, move }
+}
+
+function RowControls({ i, count, move, published, onPublish, extra, onEdit, onDelete, what, sortable = true }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {sortable && (
+        <>
+          <IconButton label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>{Icon.up}</IconButton>
+          <IconButton label="Move down" disabled={i === count - 1} onClick={() => move(i, 1)}>{Icon.down}</IconButton>
+        </>
+      )}
+      {extra}
+      <label className="ml-1 flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-3 text-sm hover:bg-ink/5">
+        <input type="checkbox" checked={published} onChange={(e) => onPublish(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
+        Live
+      </label>
+      <Button variant="ghost" onClick={onEdit}>Edit</Button>
+      <ConfirmDelete what={what} onConfirm={onDelete} />
+    </div>
+  )
+}
+
+function Journeys({ toast, startNew, clearStartNew }) {
+  const { items: raw, error, setError, load, move } = useList('journeys')
+  const items = raw && byRoute(raw) // same west-to-east order as the website
+  const [editing, setEditing] = useState(startNew ? 'new' : null)
+
+  useEffect(() => {
+    if (startNew) clearStartNew()
+  }, [startNew, clearStartNew])
+
+  const patch = async (j, body, ok) => {
+    try {
+      await api(`/admin/journeys/${j.id}`, { method: 'PATCH', body })
+      toast(ok)
+      load()
+    } catch (e) {
+      toast(Object.values(e.errors || {})[0] || e.message, 'error')
+    }
+  }
+
+  if (editing) {
+    return (
+      <JourneyEditor
+        item={editing === 'new' ? null : editing}
+        onClose={() => setEditing(null)}
+        onSaved={(msg) => {
+          toast(msg)
+          setEditing(null)
+          load()
+        }}
+      />
+    )
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="display text-5xl text-ink">Journeys</h1>
+          <p className="mt-2 text-muted">On the website, journeys run west to east along the map’s route, so a new journey slots in by its location. The starred journey is shown day by day in the itinerary section of the home page.</p>
+        </div>
+        <Button onClick={() => setEditing('new')}>{Icon.plus} New journey</Button>
+      </div>
+      {error && <p role="alert" className="mt-6 text-[#9b2c1c]">{error}</p>}
+      {!items && !error && <p className="mt-10 text-muted">Loading…</p>}
+      <ul className="mt-8 divide-y divide-ink/10 rounded-lg border border-ink/10 bg-shell">
+        {items?.map((j, i) => (
+          <li key={j.id} className={`flex flex-col gap-4 p-4 lg:flex-row lg:items-center ${j.published ? '' : 'opacity-60'}`}>
+            <img src={img(j.image, 240, 160)} alt="" className="h-16 w-24 shrink-0 rounded object-cover" />
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-2 font-semibold text-ink">
+                {j.title}
+                {j.featured && <span className="rounded-full bg-sun/25 px-2 py-0.5 text-xs font-bold text-deep">Featured</span>}
+                {!j.published && <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-bold text-muted">Hidden</span>}
+              </p>
+              <p className="truncate text-sm text-muted">
+                {j.place}, {j.region} · {j.days} days · from ${Number(j.price).toLocaleString()}
+              </p>
+            </div>
+            <RowControls
+              sortable={false}
+              i={i}
+              count={items.length}
+              move={move}
+              published={j.published}
+              onPublish={(v) => patch(j, { published: v }, v ? `${j.title} is live` : `${j.title} is hidden`)}
+              extra={
+                <IconButton label={j.featured ? 'Featured journey' : 'Make featured'} disabled={j.featured} onClick={() => patch(j, { featured: true }, `${j.title} is now featured`)}>
+                  <span className={j.featured ? 'text-sun' : ''}>{Icon.star(j.featured)}</span>
+                </IconButton>
+              }
+              onEdit={() => setEditing(j)}
+              what={`“${j.title}”`}
+              onDelete={async () => {
+                try {
+                  await api(`/admin/journeys/${j.id}`, { method: 'DELETE' })
+                  toast(`${j.title} deleted`)
+                  load()
+                } catch (e) {
+                  setError(Object.values(e.errors || {})[0] || e.message)
+                }
+              }}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** Inline editor for experiences and testimonials. */
+function SimpleList({ kind, title, intro, fields, blank, summary, toast }) {
+  const { items, error, setError, load, move } = useList(kind)
+  const [editing, setEditing] = useState(null) // { id?, ...data }
+  const [errors, setErrors] = useState({})
+  const [busy, setBusy] = useState(false)
+
+  const save = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setErrors({})
+    try {
+      if (editing.id) await api(`/admin/${kind}/${editing.id}`, { method: 'PUT', body: editing })
+      else await api(`/admin/${kind}`, { method: 'POST', body: editing })
+      toast('Saved')
+      setEditing(null)
+      load()
+    } catch (err) {
+      setErrors(err.errors || {})
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const form = editing && (
+    <form onSubmit={save} className="space-y-5 rounded-lg border border-ocean/30 bg-shell p-6">
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-teal">{editing.id ? 'Edit' : 'New'}</p>
+      {fields.map((f) =>
+        f.image ? (
+          <ImageInput key={f.k} label={f.label} value={editing[f.k] || ''} onChange={(v) => setEditing((x) => ({ ...x, [f.k]: v }))} error={errors[f.k]} />
+        ) : (
+          <Text
+            key={f.k}
+            label={f.label}
+            hint={f.hint}
+            multiline={f.multiline}
+            value={editing[f.k] || ''}
+            onChange={(e) => setEditing((x) => ({ ...x, [f.k]: e.target.value }))}
+            error={errors[f.k]}
+          />
+        ),
+      )}
+      <div className="flex justify-end gap-2">
+        <Button variant="quiet" onClick={() => setEditing(null)}>Cancel</Button>
+        <Button type="submit" busy={busy}>Save</Button>
+      </div>
+    </form>
+  )
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="display text-5xl text-ink">{title}</h1>
+          <p className="mt-2 text-muted">{intro}</p>
+        </div>
+        <Button onClick={() => { setErrors({}); setEditing({ ...blank }) }} disabled={!!editing && !editing.id}>{Icon.plus} Add</Button>
+      </div>
+      {error && <p role="alert" className="mt-6 text-[#9b2c1c]">{error}</p>}
+      {editing && !editing.id && <div className="mt-8">{form}</div>}
+      {!items && !error && <p className="mt-10 text-muted">Loading…</p>}
+      <ul className="mt-8 space-y-3">
+        {items?.map((x, i) =>
+          editing?.id === x.id ? (
+            <li key={x.id}>{form}</li>
+          ) : (
+            <li key={x.id} className={`flex flex-col gap-4 rounded-lg border border-ink/10 bg-shell p-4 lg:flex-row lg:items-center ${x.published ? '' : 'opacity-60'}`}>
+              {summary(x)}
+              <RowControls
+                i={i}
+                count={items.length}
+                move={move}
+                published={x.published}
+                onPublish={async (v) => {
+                  await api(`/admin/${kind}/${x.id}`, { method: 'PATCH', body: { published: v } }).catch((e) => setError(e.message))
+                  load()
+                }}
+                onEdit={() => { setErrors({}); setEditing({ ...x }) }}
+                what="this"
+                onDelete={async () => {
+                  await api(`/admin/${kind}/${x.id}`, { method: 'DELETE' }).catch((e) => setError(e.message))
+                  toast('Deleted')
+                  load()
+                }}
+              />
+            </li>
+          ),
+        )}
+      </ul>
+    </div>
+  )
+}
+
+const STATUS_STYLE = {
+  received: 'bg-sun/25 text-deep',
+  'itinerary sent': 'bg-sea/30 text-ocean',
+  booked: 'bg-ocean text-sand',
+  closed: 'bg-ink/10 text-muted',
+}
+
+function Requests({ toast }) {
+  const [data, setData] = useState(null)
+  const [error, setError] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [open, setOpen] = useState(null)
+
+  const load = useCallback(() => {
+    api('/admin/requests').then(setData).catch((e) => setError(e.message))
+  }, [])
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const setStatus = async (r, status) => {
+    setData((d) => ({ ...d, items: d.items.map((x) => (x.id === r.id ? { ...x, status } : x)) }))
+    try {
+      await api(`/admin/requests/${r.id}`, { method: 'PATCH', body: { status } })
+      toast(`${r.ref}: ${status}`)
+    } catch (e) {
+      toast(e.message, 'error')
+      load()
+    }
+  }
+
+  const items = data?.items.filter((r) => filter === 'all' || r.status === filter) || []
+  const money = (n) => (n != null ? `$${Number(n).toLocaleString()}` : '—')
+
+  return (
+    <div>
+      <h1 className="display text-5xl text-ink">Trip requests</h1>
+      <p className="mt-2 text-muted">Every planner request lands here. Visitors with an account see the status in My trips.</p>
+      {data && (
+        <div role="group" aria-label="Filter by status" className="mt-8 flex flex-wrap gap-2">
+          {['all', ...data.statuses].map((s) => {
+            const n = s === 'all' ? data.items.length : data.items.filter((r) => r.status === s).length
+            return (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={filter === s}
+                onClick={() => setFilter(s)}
+                className={`min-h-10 rounded-full border px-4 text-sm capitalize transition-colors ${filter === s ? 'border-ocean bg-ocean text-sand' : 'border-ink/20 bg-shell hover:border-ocean'}`}
+              >
+                {s} <span className="opacity-70">{n}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {error && <p role="alert" className="mt-6 text-[#9b2c1c]">{error}</p>}
+      {!data && !error && <p className="mt-10 text-muted">Loading…</p>}
+      {data && items.length === 0 && <p className="mt-10 text-muted">No requests here yet.</p>}
+      <ul className="mt-6 divide-y divide-ink/10 rounded-lg border border-ink/10 bg-shell">
+        {items.map((r) => (
+          <li key={r.id} className="p-4">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center">
+              <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} className="min-w-0 flex-1 text-left">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  {r.ref} · {new Date(r.createdAt.replace(' ', 'T') + 'Z').toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}
+                </p>
+                <p className="mt-1 font-semibold text-ink">
+                  {r.name} <span className="font-normal text-muted">→ {r.title}</span>
+                </p>
+                <p className="text-sm text-muted">
+                  {r.month} · {r.days} days · {r.travellers} travellers · est. {money(r.total)}
+                  {r.hasAccount && <span className="ml-2 rounded-full bg-teal/15 px-2 py-0.5 text-xs font-semibold text-teal">Has account</span>}
+                </p>
+              </button>
+              <label className="flex items-center gap-2 text-sm">
+                <span className="sr-only">Status for {r.ref}</span>
+                <select
+                  value={r.status}
+                  onChange={(e) => setStatus(r, e.target.value)}
+                  className={`min-h-10 rounded-full border-0 px-4 text-sm font-semibold capitalize ${STATUS_STYLE[r.status]}`}
+                >
+                  {data.statuses.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {open === r.id && (
+              <dl className="mt-4 grid gap-x-8 gap-y-3 rounded-md bg-sand/70 p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                {[
+                  ['Email', <a key="e" className="font-semibold text-teal underline" href={`mailto:${r.email}?subject=${encodeURIComponent(`Your DOKO trip ${r.ref}`)}`}>{r.email}</a>],
+                  ['Landscapes', (r.landscapes || []).join(', ') || '—'],
+                  ['Pace', <span key="p" className="capitalize">{r.pace}</span>],
+                  ['Comfort', <span key="c" className="capitalize">{r.comfort}</span>],
+                  ['Per person', money(r.perPerson)],
+                  ['Total', money(r.total)],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-xs font-semibold uppercase tracking-wider text-muted">{k}</dt>
+                    <dd className="mt-0.5 text-ink">{v}</dd>
+                  </div>
+                ))}
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <dt className="text-xs font-semibold uppercase tracking-wider text-muted">Notes</dt>
+                  <dd className="mt-0.5 whitespace-pre-wrap text-ink">{r.notes || '—'}</dd>
+                </div>
+              </dl>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+export default function Admin() {
+  const { admin, checked, refresh } = useAuth()
+  const content = useContent()
+  const [tab, setTab] = useState('overview')
+  const [startNew, setStartNew] = useState(false)
+  const [toast, toastNode] = useToast()
+  const clearStartNew = useCallback(() => setStartNew(false), [])
+
+  // Keep the public site in step with edits.
+  const notify = (msg, tone) => {
+    toast(msg, tone)
+    if (tone !== 'error') content?.reload()
+  }
+
+  if (!checked) return <main className="min-h-screen bg-deep" />
+  if (!admin) return <AdminLogin onDone={refresh} />
+
+  const go = (t, extra) => {
+    setTab(t)
+    setStartNew(extra === 'new')
+    window.scrollTo({ top: 0 })
+  }
+
+  return (
+    <div className="min-h-screen bg-sand lg:grid lg:grid-cols-[15rem_1fr]">
+      <aside className="grain bg-deep text-sand lg:sticky lg:top-0 lg:h-screen">
+        <div className="flex items-center justify-between p-5 lg:block lg:p-7">
+          <a href="#/" className="display text-3xl">DOKO</a>
+          <p className="eyebrow mt-1 hidden text-sea lg:block">Admin</p>
+        </div>
+        <nav aria-label="Admin" className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-4">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              aria-current={tab === t.id ? 'page' : undefined}
+              onClick={() => go(t.id)}
+              className={`min-h-11 shrink-0 rounded-md px-4 text-left text-sm font-semibold transition-colors ${tab === t.id ? 'bg-sand text-deep' : 'text-sand/80 hover:bg-sand/10 hover:text-sand'}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <div className="flex gap-1 px-3 pb-3 lg:absolute lg:bottom-6 lg:block lg:w-full lg:space-y-1 lg:px-4">
+          <a href="#/" className="flex min-h-11 items-center rounded-md px-4 text-sm text-sand/80 hover:bg-sand/10 hover:text-sand">View website ↗</a>
+          <button
+            type="button"
+            onClick={async () => {
+              await api('/admin/logout', { method: 'POST', body: {} }).catch(() => {})
+              refresh()
+            }}
+            className="flex min-h-11 w-full items-center rounded-md px-4 text-sm text-sand/80 hover:bg-sand/10 hover:text-sand"
+          >
+            Sign out
+          </button>
+        </div>
+      </aside>
+      <main id="main" className="px-5 py-10 md:px-10 lg:py-14">
+        {tab === 'overview' && <Overview go={go} />}
+        {tab === 'journeys' && <Journeys toast={notify} startNew={startNew} clearStartNew={clearStartNew} />}
+        {tab === 'experiences' && (
+          <SimpleList
+            kind="experiences"
+            title="Experiences"
+            intro="The layered photo stories on the home page. Numbers follow the order."
+            blank={{ title: '', text: '', image: '', alt: '' }}
+            fields={[
+              { k: 'title', label: 'Title' },
+              { k: 'text', label: 'Text', multiline: true },
+              { k: 'image', label: 'Photo', image: true },
+              { k: 'alt', label: 'Describe the photo', hint: '(for screen readers)' },
+            ]}
+            summary={(x) => (
+              <div className="flex min-w-0 flex-1 items-center gap-4">
+                <img src={img(x.image, 240, 160)} alt="" className="h-16 w-24 shrink-0 rounded object-cover" />
+                <div className="min-w-0">
+                  <p className="font-semibold text-ink">{x.title}</p>
+                  <p className="line-clamp-1 text-sm text-muted">{x.text}</p>
+                </div>
+              </div>
+            )}
+            toast={notify}
+          />
+        )}
+        {tab === 'testimonials' && (
+          <SimpleList
+            kind="testimonials"
+            title="Testimonials"
+            intro="Quotes from travellers, shown one at a time on the home page."
+            blank={{ quote: '', name: '', trip: '' }}
+            fields={[
+              { k: 'quote', label: 'Quote', multiline: true },
+              { k: 'name', label: 'Name', hint: '(e.g. "Amara & Jon Okafor")' },
+              { k: 'trip', label: 'Trip', hint: '(e.g. "Khumbu, April")' },
+            ]}
+            summary={(x) => (
+              <div className="min-w-0 flex-1">
+                <p className="line-clamp-2 text-ink">&ldquo;{x.quote}&rdquo;</p>
+                <p className="mt-1 text-sm text-muted">{x.name} · {x.trip}</p>
+              </div>
+            )}
+            toast={notify}
+          />
+        )}
+        {tab === 'requests' && <Requests toast={notify} />}
+        {tab === 'site' && <SiteContent toast={notify} />}
+      </main>
+      {toastNode}
+    </div>
+  )
+}

@@ -1,0 +1,151 @@
+// SQLite storage (Node's built-in node:sqlite, no native add-ons).
+import { DatabaseSync } from 'node:sqlite'
+import { mkdirSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { journeys as seedJourneys, experiences as seedExperiences, testimonials as seedTestimonials } from '../src/data/content.js'
+import { SITE_DEFAULTS, mergeSite } from '../src/data/site.js'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+export const DATA_DIR = path.join(here, 'data')
+export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads')
+mkdirSync(UPLOAD_DIR, { recursive: true })
+
+export const db = new DatabaseSync(process.env.DB_PATH || path.join(DATA_DIR, 'doko.db'))
+db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER,              -- NULL for the admin session
+  role TEXT NOT NULL CHECK (role IN ('visitor','admin')),
+  expires_at INTEGER NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS favourites (
+  user_id INTEGER NOT NULL,
+  journey_slug TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, journey_slug),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS requests (
+  id INTEGER PRIMARY KEY,
+  ref TEXT NOT NULL UNIQUE,
+  user_id INTEGER,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  journey_slug TEXT NOT NULL,
+  journey_title TEXT NOT NULL,
+  data TEXT NOT NULL,           -- JSON snapshot of the request
+  status TEXT NOT NULL DEFAULT 'received',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE TABLE IF NOT EXISTS journeys (
+  id INTEGER PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  position INTEGER NOT NULL DEFAULT 0,
+  published INTEGER NOT NULL DEFAULT 1,
+  featured INTEGER NOT NULL DEFAULT 0,
+  data TEXT NOT NULL            -- JSON: title, place, region, itinerary, etc.
+);
+CREATE TABLE IF NOT EXISTS experiences (
+  id INTEGER PRIMARY KEY,
+  position INTEGER NOT NULL DEFAULT 0,
+  published INTEGER NOT NULL DEFAULT 1,
+  data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS testimonials (
+  id INTEGER PRIMARY KEY,
+  position INTEGER NOT NULL DEFAULT 0,
+  published INTEGER NOT NULL DEFAULT 1,
+  data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  data TEXT NOT NULL,           -- JSON
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+`)
+
+export const REQUEST_STATUSES = ['received', 'itinerary sent', 'booked', 'closed']
+
+// First run: copy the launch content into the database so the client can edit it.
+function seed() {
+  const has = db.prepare('SELECT COUNT(*) AS n FROM journeys').get().n
+  if (has) return
+  const insJ = db.prepare('INSERT INTO journeys (slug, position, published, featured, data) VALUES (?, ?, 1, ?, ?)')
+  seedJourneys.forEach((j, i) => {
+    const { slug, ...data } = j
+    insJ.run(slug, i, i === 0 ? 1 : 0, JSON.stringify(data))
+  })
+  const insE = db.prepare('INSERT INTO experiences (position, data) VALUES (?, ?)')
+  seedExperiences.forEach(({ n: _n, ...e }, i) => insE.run(i, JSON.stringify(e)))
+  const insT = db.prepare('INSERT INTO testimonials (position, data) VALUES (?, ?)')
+  seedTestimonials.forEach(({ initials: _i, ...t }, i) => insT.run(i, JSON.stringify(t)))
+  console.log('[db] seeded launch content')
+}
+seed()
+
+// One-time: journeys from before real departure dates get their previous
+// auto-generated dates stored, so the admin can edit them from there.
+function suggestDepartures(j) {
+  const monthIdx = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 }
+  const now = new Date()
+  return (j.months || []).slice(0, 4).map((m, i) => {
+    let y = now.getFullYear()
+    if (monthIdx[m] <= now.getMonth()) y += 1
+    const d = new Date(Date.UTC(y, monthIdx[m], 4 + i * 5))
+    const seats = [3, 6, 1, 8][i % 4]
+    return { date: d.toISOString().slice(0, 10), price: j.price + (i === 1 ? 240 : 0), status: seats <= 2 ? 'limited' : 'open', seats }
+  }).sort((a, b) => a.date.localeCompare(b.date))
+}
+for (const r of db.prepare('SELECT id, data FROM journeys').all()) {
+  const data = JSON.parse(r.data)
+  if (Array.isArray(data.departures)) continue
+  data.departures = suggestDepartures(data)
+  db.prepare('UPDATE journeys SET data = ? WHERE id = ?').run(JSON.stringify(data), r.id)
+}
+
+// ---- site settings (Site content tab) -------------------------------------------
+export function getSite() {
+  const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
+  return mergeSite(row ? JSON.parse(row.data) : null)
+}
+export function saveSite(site) {
+  db.prepare(
+    "INSERT INTO settings (key, data, updated_at) VALUES ('site', ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at",
+  ).run(JSON.stringify(site))
+}
+export { SITE_DEFAULTS }
+
+// ---- content readers ----------------------------------------------------------
+const parseJourney = (r) => ({ id: r.id, slug: r.slug, position: r.position, published: !!r.published, featured: !!r.featured, ...JSON.parse(r.data) })
+const parseRow = (r) => ({ id: r.id, position: r.position, published: !!r.published, ...JSON.parse(r.data) })
+
+export function listJourneys({ all = false } = {}) {
+  const rows = db.prepare(`SELECT * FROM journeys ${all ? '' : 'WHERE published = 1'} ORDER BY position, id`).all()
+  return rows.map(parseJourney)
+}
+export const getJourney = (slug) => {
+  const r = db.prepare('SELECT * FROM journeys WHERE slug = ?').get(slug)
+  return r ? parseJourney(r) : null
+}
+export const listExperiences = ({ all = false } = {}) =>
+  db.prepare(`SELECT * FROM experiences ${all ? '' : 'WHERE published = 1'} ORDER BY position, id`).all().map(parseRow)
+export const listTestimonials = ({ all = false } = {}) =>
+  db.prepare(`SELECT * FROM testimonials ${all ? '' : 'WHERE published = 1'} ORDER BY position, id`).all().map(parseRow)
