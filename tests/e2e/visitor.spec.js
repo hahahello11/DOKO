@@ -140,3 +140,28 @@ test('the first photo and the page code are asked for at once, in the size the p
   const samePhoto = photos.filter((u) => u.split('?')[0] === early.split('?')[0])
   expect([...new Set(samePhoto)]).toEqual([early])
 })
+
+// The second size is a common phone with the browser's own bars showing.
+for (const [width, height] of [[320, 568], [375, 640]])
+  test(`after a request is sent, the whole message is on screen at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/tours/khumbu')
+    await page.getByRole('button', { name: 'Plan this journey' }).click()
+    const planner = page.locator('#planner')
+    await planner.getByRole('button', { name: 'Choose another time instead' }).click()
+    await planner.getByRole('button', { name: 'Continue' }).click()
+    await planner.getByRole('button', { name: 'More travellers' }).waitFor()
+    await planner.getByRole('button', { name: 'Continue' }).click()
+    await planner.getByLabel('Full name').fill('Small Phone')
+    await planner.getByLabel(/email/i).first().fill(`small${Date.now()}@example.com`)
+    await planner.getByRole('button', { name: 'Request my itinerary' }).click()
+    await planner.getByText(/DK-\w+/).waitFor()
+    await page.waitForTimeout(1500) // scrolling finishes
+    const { top, bottom, header } = await page.evaluate(() => ({
+      top: document.querySelector('#planner [role=status] .eyebrow').getBoundingClientRect().top,
+      bottom: [...document.querySelectorAll('#planner [role=status] p')].at(-1).getBoundingClientRect().bottom,
+      header: document.querySelector('header').getBoundingClientRect().bottom,
+    }))
+    expect(top).toBeGreaterThanOrEqual(header)
+    expect(bottom).toBeLessThanOrEqual(height)
+  })
