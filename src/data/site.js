@@ -13,6 +13,7 @@ export const SITE_DEFAULTS = {
     email: 'hello@doko.travel',
     phone: '+977 1 555 0199',
     offices: 'Kathmandu · Lisbon',
+    hours: 'Monday to Friday, 9:00 to 17:30',
     loading: 'Unpacking the map, folding the itinerary, checking the weather in Patagonia.',
   },
   seo: {
@@ -75,7 +76,8 @@ export const SITE_DEFAULTS = {
       before: '{Count} places\n',
       accent: 'we love.',
       after: '',
-      intro: 'From the high Khumbu to the Namib, these are the places we have walked for years. Scroll along the strip and pick one to see its journey.',
+      intro: 'From the high Khumbu to the Namib, these are the places we have walked for years. Pick one to see its journey.',
+      seconds: 5,
     },
     atlas: {
       chapter: 'The Atlas',
@@ -84,8 +86,8 @@ export const SITE_DEFAULTS = {
       after: '',
       intro: 'Select a pin, or tab through them, to see what is waiting there. The gold line traces every route we run{route}.',
     },
-    journeys: { chapter: 'Journeys', before: 'Tours, ', accent: 'written slowly.', after: '' },
-    itinerary: { chapter: 'A detailed itinerary' },
+    journeys: { chapter: 'Journeys', before: 'Tours, ', accent: 'written slowly.', after: '', seconds: 8, perPage: 6 },
+    itinerary: { chapter: 'A detailed itinerary', pick: 'Show the plan for' },
     experiences: { chapter: 'Travel experiences', before: 'The parts that ', accent: 'aren’t', after: ' on the itinerary.' },
     testimonials: { chapter: 'Voices from the road' },
     planner: { chapter: 'Trip planner', before: 'Sketch your journey. ', accent: 'We’ll draw the map.', after: '' },
@@ -106,6 +108,110 @@ export const SITE_DEFAULTS = {
       { id: 'boutique', label: 'Boutique', hint: 'Characterful small stays', factor: 1 },
       { id: 'luxury', label: 'Luxury', hint: 'The finest in each place', factor: 1.45 },
     ],
+  },
+  // Inner pages. In `body`: a blank line starts a paragraph, "## " a heading, "- " a list item.
+  pages: {
+    tours: {
+      before: 'Every journey, ',
+      accent: 'in one place.',
+      after: '',
+      intro: 'Choose a country, or start with what you would like to do when you get there.',
+    },
+    about: {
+      title: 'We would rather know one valley well.',
+      intro: 'DOKO is a small travel company. We plan journeys for groups of twelve at most, with guides who live where they lead.',
+      photo: '1544735716-392fe2489ffa',
+      photoAlt: 'Prayer flags on a stupa beneath Himalayan peaks',
+      body: `## Where the name comes from
+A doko is the woven basket people in Nepal carry on their backs. It holds firewood, vegetables, sometimes a sleeping child. It is plain, strong and made by hand, which is how we like to plan a trip.
+
+## How we work
+You talk to one person from the first message until you are home again. They will ask how you like to travel, suggest a route and keep changing it until it feels right.
+
+- Small groups, or a private departure for just your party
+- Local guides who are paid properly and on time
+- Fewer stops and longer stays
+- Plain answers about cost, difficulty and weather
+
+## What we can help with
+Most people come to us for a complete journey. We can also look after the parts around it: flights, hotels, a car, visa paperwork and travel insurance.`,
+    },
+    contact: {
+      title: 'Talk to a person.',
+      intro: 'Write to us about a journey, a date or a question that is keeping you from booking. We usually reply within one working day.',
+      offices: [
+        { city: 'Kathmandu', address: 'Street address to be added', phone: '+977 1 555 0199', email: '' },
+        { city: 'Lisbon', address: 'Street address to be added', phone: '', email: '' },
+      ],
+    },
+    services: {
+      title: 'The parts around the journey.',
+      intro: 'Tell us what you need and we will come back with options and prices. Nothing is booked or charged until you say yes.',
+      items: [
+        { id: 'flights', label: 'Flights', text: 'International and domestic fares, including awkward connections and stopovers.' },
+        { id: 'hotels', label: 'Hotels', text: 'A place to stay before, after or between journeys.' },
+        { id: 'car', label: 'Car hire', text: 'A car on its own, or with a driver who knows the road.' },
+        { id: 'visa', label: 'Visa help', text: 'Which papers you need, and a check of your forms before you send them.' },
+        { id: 'insurance', label: 'Travel insurance', text: 'Cover suited to your route, including treks at altitude.' },
+      ],
+    },
+    faq: {
+      title: 'Good questions.',
+      intro: 'The things people ask us most. If yours is not here, write to us.',
+      questions: [
+        { q: 'How do I book a journey?', a: 'Send a request from the trip planner or a journey page. We reply with a draft itinerary and a price. Once you are happy with both, a deposit holds your place.' },
+        { q: 'Can I travel privately?', a: 'Yes. Any journey can run as a private departure on dates that suit you. The price depends on the size of your party.' },
+        { q: 'How fit do I need to be?', a: 'Each journey shows a level. Easy means short walks. Moderate means several hours on your feet most days. Challenging means long days, often at altitude.' },
+        { q: 'What does the price include?', a: 'Every journey page lists what is included. International flights, visas, insurance and personal spending are extra unless the page says otherwise.' },
+        { q: 'Do you arrange flights?', a: 'We can. Use the flights form on the Services page and we will send options with prices.' },
+        { q: 'Do I need travel insurance?', a: 'Yes, for every journey. For treks, check that your policy covers the altitude you will reach and helicopter evacuation.' },
+        { q: 'Who sorts out my visa?', a: 'You apply for your own visa. We tell you what is needed and check your paperwork. Rules change, so always confirm with the embassy too.' },
+        { q: 'Can children come?', a: 'Many journeys suit families. Choose Family on the Tours page, and tell us their ages so we can adjust the pace.' },
+        { q: 'What if I need to cancel?', a: 'Tell us as early as you can. The deposit is refundable up to 60 days before departure. After that it depends on what our partners can return.' },
+      ],
+    },
+    terms: {
+      title: 'Booking terms.',
+      updated: 'Draft wording, to be reviewed before launch',
+      body: `## Booking and payment
+Your place is held once we have received your deposit and confirmed it in writing. The confirmation shows the balance and the date it is due.
+
+## Prices
+Prices are per person and are fixed once your booking is confirmed. Website prices and planner estimates are a guide until then.
+
+## If you cancel
+Please cancel in writing. The deposit is refundable up to 60 days before departure. After that we return whatever we can recover from hotels, airlines and guides.
+
+## If we change or cancel
+Weather, strikes and closed roads sometimes change a plan. We will offer the closest alternative we can. If we cancel a departure before it begins, you can move to another date or have your money back.
+
+## Passports, visas and health
+You are responsible for a valid passport, the right visas and any vaccinations. We are glad to help you work out what applies.
+
+## Insurance
+Travel insurance is required on every journey and must cover medical care and evacuation.
+
+## Other companies
+Flights, hotels and hire cars are also covered by the terms of the companies that provide them.`,
+    },
+    privacy: {
+      title: 'Your details, and what we do with them.',
+      updated: 'Draft wording, to be reviewed before launch',
+      body: `## What we collect
+What you type into our forms: your name, contact details and travel plans. If you create an account, we also keep your saved journeys and requests.
+
+## Why we need it
+To answer you, plan your journey and run it safely. We send the newsletter only if you sign up for it.
+
+## Who sees it
+Our own team, and the guides, hotels and airlines who need it for your trip. We do not sell your details.
+
+## Cookies
+We use one cookie to keep you signed in. Photographs, films and fonts may load from other companies’ servers, which can see your IP address.
+
+## Your choices
+Write to us to see, correct or delete what we hold about you.`,
+    },
   },
   newsletter: {
     title: 'Field notes, once a month',

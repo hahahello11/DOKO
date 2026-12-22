@@ -1,0 +1,176 @@
+// The enquiry form (flights, hotels, car, visa, insurance, general) and the Services page.
+import { useEffect, useRef, useState } from 'react'
+import { enquiryFields } from '../data/content'
+import { api } from '../lib/api'
+import { useAuth, useContent } from '../lib/store'
+import PageHeader from './PageHeader'
+
+const blank = { from: '', to: '', start: '', end: '', travellers: 2, message: '', phone: '', name: '', email: '' }
+const ORDER = ['from', 'to', 'start', 'end', 'travellers', 'name', 'email', 'phone', 'message']
+const today = () => {
+  const d = new Date()
+  return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+}
+const inputCls = (err) =>
+  `mt-2 min-h-12 w-full border-b-2 bg-transparent py-2 text-lg text-ink outline-none transition-colors focus:border-ocean ${err ? 'border-[#9b2c1c]' : 'border-ink/25'}`
+
+function Field({ id, label, optional, error, multiline, ...props }) {
+  const Tag = multiline ? 'textarea' : 'input'
+  return (
+    <div className={multiline ? 'sm:col-span-2' : ''}>
+      <label htmlFor={id} className="block font-medium text-ink">
+        {label} {optional && <span className="font-normal text-muted">(optional)</span>}
+      </label>
+      <Tag id={id} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : undefined} className={inputCls(error)} {...props} />
+      {error && <p id={`${id}-err`} className="mt-2 text-sm font-medium text-[#9b2c1c]">{error}</p>}
+    </div>
+  )
+}
+
+export function EnquiryForm({ service }) {
+  const { user } = useAuth()
+  const [f, setF] = useState(blank)
+  const [website, setWebsite] = useState('')
+  const [errors, setErrors] = useState({})
+  const [status, setStatus] = useState('idle') // idle | sending | sent
+  const [failure, setFailure] = useState('')
+  const [sent, setSent] = useState({})
+  const done = useRef(null)
+  const form = useRef(null)
+  const fields = enquiryFields[service]
+
+  useEffect(() => {
+    if (user) setF((x) => ({ ...x, name: x.name || user.name, email: x.email || user.email }))
+  }, [user])
+  useEffect(() => {
+    setErrors({})
+    setFailure('')
+    setStatus('idle')
+  }, [service])
+  useEffect(() => {
+    if (status === 'sent') done.current?.focus()
+  }, [status])
+
+  const showErrors = (e) => {
+    setErrors(e)
+    const first = ORDER.find((k) => e[k])
+    if (first) form.current?.querySelector(`#enq-${first}`)?.focus()
+  }
+
+  const check = () => {
+    const e = {}
+    for (const k of fields.required) if (!String(f[k]).trim()) e[k] = k === 'message' ? 'Write a short message.' : `${fields[k]} is required.`
+    if (fields.start && fields.end && f.start && f.end && f.end < f.start) e.end = 'This is before the first date.'
+    if (fields.travellers && !(Number.isInteger(Number(f.travellers)) && f.travellers >= 1 && f.travellers <= 50)) e.travellers = 'Enter a number from 1 to 50.'
+    if (!f.name.trim()) e.name = 'Please tell us your name.'
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = 'Enter a valid email, like you@example.com.'
+    return e
+  }
+
+  const submit = async (ev) => {
+    ev.preventDefault()
+    if (status === 'sending') return
+    const e = check()
+    showErrors(e)
+    if (Object.keys(e).length) return
+    setStatus('sending')
+    setFailure('')
+    try {
+      const r = await api('/enquiry', { method: 'POST', body: { ...f, travellers: Number(f.travellers), service, website } })
+      setSent(r)
+      setStatus('sent')
+      setF((x) => ({ ...blank, name: x.name, email: x.email, phone: x.phone }))
+    } catch (err) {
+      setStatus('idle')
+      setFailure(err.message)
+      if (err.errors) showErrors(err.errors)
+    }
+  }
+
+  if (status === 'sent')
+    return (
+      <div ref={done} tabIndex={-1} role="status" className="outline-none">
+        <h2 className="display text-4xl text-ink md:text-5xl">Thank you. We have it.</h2>
+        <p className="mt-5 max-w-lg text-muted">
+          {sent.emailed ? 'A copy is on its way to your inbox. ' : ''}We will write back soon. Nothing has been booked or charged.
+        </p>
+        {sent.ref && <p className="mt-4 font-semibold text-ink">Your reference: {sent.ref}</p>}
+        <button type="button" onClick={() => setStatus('idle')} className="mt-8 min-h-12 border border-ink/25 px-6 font-medium text-ink transition-colors hover:border-ocean">Send another</button>
+      </div>
+    )
+
+  const bind = (k) => ({
+    id: `enq-${k}`,
+    value: f[k],
+    error: errors[k],
+    onChange: (e) => {
+      const v = e.target.value
+      setF((x) => ({ ...x, [k]: v }))
+      if (errors[k]) setErrors((x) => ({ ...x, [k]: undefined }))
+    },
+  })
+  const opt = (k) => !fields.required.includes(k)
+
+  return (
+    <form ref={form} onSubmit={submit} noValidate className="relative">
+      <div className="grid gap-x-8 gap-y-7 sm:grid-cols-2">
+        {fields.from && <Field label={fields.from} optional={opt('from')} maxLength={100} {...bind('from')} />}
+        {fields.to && <Field label={fields.to} optional={opt('to')} maxLength={100} {...bind('to')} />}
+        {fields.start && <Field label={fields.start} optional={opt('start')} type="date" min={today()} {...bind('start')} />}
+        {fields.end && <Field label={fields.end} optional={opt('end')} type="date" min={f.start || today()} {...bind('end')} />}
+        {fields.travellers && <Field label={fields.travellers} type="number" min={1} max={50} {...bind('travellers')} />}
+        <Field label="Full name" autoComplete="name" maxLength={80} {...bind('name')} />
+        <Field label="Email" type="email" autoComplete="email" maxLength={160} {...bind('email')} />
+        <Field label="Phone" optional type="tel" autoComplete="tel" maxLength={40} {...bind('phone')} />
+        <Field label={service === 'general' ? 'Your message' : 'Anything we should know?'} optional={opt('message')} multiline rows={3} maxLength={2000} {...bind('message')} />
+      </div>
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label htmlFor="enq-website">Website</label>
+        <input id="enq-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+      </div>
+      {failure && <p role="alert" className="mt-6 rounded-sm border border-[#9b2c1c]/30 bg-[#9b2c1c]/5 px-4 py-3 text-sm font-medium text-[#9b2c1c]">{failure}</p>}
+      <div className="mt-9 flex flex-wrap items-center gap-5">
+        <button type="submit" disabled={status === 'sending'} className="flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal disabled:cursor-wait disabled:opacity-70">
+          {status === 'sending' && <span className="h-4 w-4 animate-spin rounded-full border-2 border-sand/30 border-t-sand" aria-hidden="true" />}
+          {status === 'sending' ? 'Sending…' : 'Send enquiry'}
+        </button>
+        <p className="text-sm text-muted">We use your details only to answer you. <a href="#/privacy" className="font-semibold text-teal underline underline-offset-4 hover:text-ocean">Privacy</a></p>
+      </div>
+    </form>
+  )
+}
+
+export default function Services({ params }) {
+  const page = useContent().site.pages.services
+  const current = page.items.find((s) => s.id === params.get('type')) || page.items[0]
+  return (
+    <main id="main" tabIndex={-1} className="bg-sand outline-none">
+      <PageHeader eyebrow="Services" title={page.title} intro={page.intro} />
+      <section className="px-5 py-14 md:px-10 md:py-24">
+        <div className="mx-auto grid max-w-[1600px] gap-12 lg:grid-cols-12">
+          <fieldset className="lg:col-span-5">
+            <legend className="font-semibold text-ink">What do you need?</legend>
+            <div className="mt-4 border-t border-ink/15">
+              {page.items.map((s) => {
+                const on = s.id === current.id
+                return (
+                  <label key={s.id} className="flex cursor-pointer gap-4 border-b border-ink/15 py-5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus">
+                    <input type="radio" name="service" value={s.id} checked={on} onChange={() => window.location.replace(`#/services?type=${s.id}`)} className="mt-2 h-4 w-4 shrink-0 accent-[#0b3a3a]" />
+                    <span>
+                      <span className={`display block text-3xl transition-colors ${on ? 'italic text-teal' : 'text-ink'}`}>{s.label}</span>
+                      <span className="mt-2 block text-muted">{s.text}</span>
+                    </span>
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
+          <div className="self-start rounded-sm bg-shell p-6 md:p-10 lg:col-span-7">
+            <p className="eyebrow mb-8 text-teal">{current.label}</p>
+            <EnquiryForm service={current.id} />
+          </div>
+        </div>
+      </section>
+    </main>
+  )
+}

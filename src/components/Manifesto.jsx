@@ -3,18 +3,7 @@ import { gsap } from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { img } from '../data/content'
 import { useContent } from '../lib/store'
-
-
-/** Chapter label above a section heading: "Ch. 03 —— The Atlas". */
-export function ChapterMark({ n, title, light = false }) {
-  return (
-    <p className={`eyebrow flex items-center gap-3 ${light ? 'text-sea' : 'text-teal'}`}>
-      <span className="tabular-nums">Ch. {n}</span>
-      <span className={`inline-block h-px w-10 ${light ? 'bg-sea/60' : 'bg-teal/50'}`} />
-      <span>{title}</span>
-    </p>
-  )
-}
+import ChapterLine from './ChapterLine'
 
 export default function Manifesto() {
   const root = useRef(null)
@@ -48,14 +37,12 @@ export default function Manifesto() {
   )
 
   return (
-    <section ref={root} aria-labelledby="manifesto-title" className="relative overflow-hidden bg-sand px-5 py-28 md:px-10 md:py-44">
+    <section ref={root} aria-labelledby="manifesto-title" className="relative overflow-hidden bg-sand px-5 pb-28 pt-10 md:px-10 md:pb-48 md:pt-14">
       <div className="mx-auto max-w-[1600px]">
+        <ChapterLine n="01½" title={m.chapter} />
         <div className="grid gap-10 md:grid-cols-12">
-          <div className="md:col-span-3">
-            <ChapterMark n="01½" title={m.chapter} />
-            <h2 id="manifesto-title" className="sr-only">Our approach to travel</h2>
-          </div>
-          <p data-manifesto className="display text-[2.4rem] leading-[1.05] text-ink md:col-span-9 md:text-[4.6vw]">
+          <h2 id="manifesto-title" className="sr-only">Our approach to travel</h2>
+          <p data-manifesto className="display text-[2.6rem] leading-[1.08] text-ink md:col-span-11 md:text-[4.6vw]">
             {text.split(' ').map((w, i) => (
               <span key={i} data-word className="inline-block pr-[0.25em]">
                 {w}

@@ -3,7 +3,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { journeys as seedJourneys, experiences as seedExperiences, testimonials as seedTestimonials } from '../src/data/content.js'
+import { journeys as seedJourneys, launchActivities, experiences as seedExperiences, testimonials as seedTestimonials } from '../src/data/content.js'
+import { moreJourneys } from '../src/data/more-journeys.js'
 import { SITE_DEFAULTS, mergeSite } from '../src/data/site.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -75,6 +76,16 @@ CREATE TABLE IF NOT EXISTS testimonials (
   published INTEGER NOT NULL DEFAULT 1,
   data TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS enquiries (
+  id INTEGER PRIMARY KEY,
+  ref TEXT NOT NULL UNIQUE,
+  service TEXT NOT NULL,        -- flights, hotels, car, visa, insurance or general
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  data TEXT NOT NULL,           -- JSON: label, phone, message and the answers for that service
+  status TEXT NOT NULL DEFAULT 'new',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   data TEXT NOT NULL,           -- JSON
@@ -83,6 +94,7 @@ CREATE TABLE IF NOT EXISTS settings (
 `)
 
 export const REQUEST_STATUSES = ['received', 'itinerary sent', 'booked', 'closed']
+export const ENQUIRY_STATUSES = ['new', 'replied', 'closed']
 
 // First run: copy the launch content into the database so the client can edit it.
 function seed() {
@@ -100,6 +112,30 @@ function seed() {
   console.log('[db] seeded launch content')
 }
 seed()
+
+// One-time: databases created before the Tours page get the newer journeys and
+// activity tags. Runs once, so journeys the admin deletes afterwards stay deleted.
+function addMoreJourneys() {
+  if (db.prepare("SELECT 1 FROM settings WHERE key = 'more-journeys'").get()) return
+  db.exec('BEGIN')
+  try {
+    let position = db.prepare('SELECT COALESCE(MAX(position), -1) + 1 AS p FROM journeys').get().p
+    const ins = db.prepare('INSERT OR IGNORE INTO journeys (slug, position, published, featured, data) VALUES (?, ?, 1, 0, ?)')
+    for (const { slug, ...data } of moreJourneys) ins.run(slug, position++, JSON.stringify(data))
+    for (const r of db.prepare('SELECT id, slug, data FROM journeys').all()) {
+      const data = JSON.parse(r.data)
+      if (Array.isArray(data.activities)) continue
+      data.activities = launchActivities[r.slug] || []
+      db.prepare('UPDATE journeys SET data = ? WHERE id = ?').run(JSON.stringify(data), r.id)
+    }
+    db.prepare("INSERT INTO settings (key, data) VALUES ('more-journeys', 'true')").run()
+    db.exec('COMMIT')
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+}
+addMoreJourneys()
 
 // One-time: journeys from before real departure dates get their previous
 // auto-generated dates stored, so the admin can edit them from there.
@@ -124,7 +160,11 @@ for (const r of db.prepare('SELECT id, data FROM journeys').all()) {
 // ---- site settings (Site content tab) -------------------------------------------
 export function getSite() {
   const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
-  return mergeSite(row ? JSON.parse(row.data) : null)
+  const site = mergeSite(row ? JSON.parse(row.data) : null)
+  // Saved before the strip became a slider: this launch sentence no longer applies.
+  const places = site.sections.destinations
+  const intro = places.intro.replace('Scroll along the strip and pick one to see its journey.', 'Pick one to see its journey.')
+  return { ...site, sections: { ...site.sections, destinations: { ...places, intro } } }
 }
 export function saveSite(site) {
   db.prepare(

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { img } from '../data/content'
 import { useContent } from '../lib/store'
-import { ChapterMark } from './Manifesto'
+import ChapterLine from './ChapterLine'
 
 export default function Testimonials() {
   const { testimonials, site } = useContent()
@@ -26,17 +26,12 @@ export default function Testimonials() {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="grain relative overflow-hidden bg-ocean px-5 py-24 text-sand md:px-10 md:py-40"
+      className="grain relative overflow-hidden bg-ocean px-5 pb-24 pt-10 text-sand md:px-10 md:pb-40 md:pt-14"
     >
       <img src={img('1606312563142-6647e31eaf6b', 1920)} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-15 mix-blend-luminosity" />
       <div className="relative mx-auto max-w-[1600px]">
-        <div className="flex items-center justify-between">
-          <ChapterMark n="07" title={site.sections.testimonials.chapter} light />
-          <h2 id="voices-title" className="sr-only">Testimonials</h2>
-          <p className="eyebrow tabular-nums text-sand/70">
-            {String(i + 1).padStart(2, '0')} / {String(testimonials.length).padStart(2, '0')}
-          </p>
-        </div>
+        <ChapterLine n="07" title={site.sections.testimonials.chapter} light className="" />
+        <h2 id="voices-title" className="sr-only">Testimonials</h2>
 
         <div className="mt-14 min-h-[22rem] md:mt-20 md:min-h-[26rem]" aria-live="polite">
           <AnimatePresence mode="wait">
@@ -48,8 +43,8 @@ export default function Testimonials() {
               transition={{ duration: 0.4 }}
             >
               <blockquote className="display max-w-6xl text-4xl leading-[1.08] md:text-[4.4vw]">
-                <span className="text-sun">&ldquo;</span>
-                {t.quote.split(' ').map((w, k) => (
+                <span className="text-brass">&ldquo;</span>
+                {t.quote.split(' ').map((w, k, all) => (
                   <span key={k} className="inline-block overflow-hidden align-bottom">
                     <motion.span
                       className="inline-block pr-[0.22em]"
@@ -58,13 +53,13 @@ export default function Testimonials() {
                       transition={{ duration: 0.8, delay: k * 0.018, ease: [0.16, 1, 0.3, 1] }}
                     >
                       {w}
+                      {k === all.length - 1 && <span className="text-brass">&rdquo;</span>}
                     </motion.span>
                   </span>
                 ))}
-                <span className="text-sun">&rdquo;</span>
               </blockquote>
               <figcaption className="mt-10 flex items-center gap-4">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-sun text-sm font-bold text-deep" aria-hidden="true">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brass text-sm font-bold text-deep" aria-hidden="true">
                   {t.initials}
                 </span>
                 <span>
@@ -92,10 +87,13 @@ export default function Testimonials() {
                 aria-current={k === i}
                 className="flex h-11 w-8 items-center"
               >
-                <span className={`block h-0.5 w-full transition-colors ${k === i ? 'bg-sun' : 'bg-sand/30'}`} />
+                <span className={`block h-0.5 w-full transition-colors ${k === i ? 'bg-brass' : 'bg-sand/30'}`} />
               </button>
             ))}
           </div>
+          <p className="ml-auto tabular-nums text-sand/70">
+            {i + 1} of {testimonials.length}
+          </p>
         </div>
       </div>
     </section>

@@ -6,6 +6,7 @@ import { byRoute } from '../lib/route'
 import { img } from '../data/content'
 import JourneyEditor from './JourneyEditor'
 import SiteContent from './SiteContent'
+import Enquiries from './Enquiries'
 import { Button, ConfirmDelete, IconButton, Icon, ImageInput, Text, useToast } from './ui'
 
 const TABS = [
@@ -14,6 +15,7 @@ const TABS = [
   { id: 'experiences', label: 'Experiences' },
   { id: 'testimonials', label: 'Testimonials' },
   { id: 'requests', label: 'Trip requests' },
+  { id: 'enquiries', label: 'Enquiries' },
   { id: 'site', label: 'Site content' },
 ]
 
@@ -61,6 +63,7 @@ function Overview({ go }) {
     ? [
         { n: o.published, of: o.journeys, label: 'Journeys live', tab: 'journeys' },
         { n: o.newRequests, label: 'New trip requests', tab: 'requests', hot: o.newRequests > 0 },
+        { n: o.newEnquiries, label: 'New enquiries', tab: 'enquiries', hot: o.newEnquiries > 0 },
         { n: o.requests, label: 'Requests in total', tab: 'requests' },
         { n: o.users, label: 'Visitor accounts' },
       ]
@@ -69,7 +72,7 @@ function Overview({ go }) {
     <div>
       <h1 className="display text-5xl text-ink">Good to see you.</h1>
       <p className="mt-3 max-w-xl text-muted">Changes you save here appear on the website straight away. Hidden items stay in the admin until you publish them.</p>
-      <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {stats.map((s) => (
           <button
             key={s.label}
@@ -189,7 +192,7 @@ function Journeys({ toast, startNew, clearStartNew }) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="display text-5xl text-ink">Journeys</h1>
-          <p className="mt-2 text-muted">On the website, journeys run west to east along the map’s route, so a new journey slots in by its location. The starred journey is shown day by day in the itinerary section of the home page.</p>
+          <p className="mt-2 text-muted">On the home page, journeys run west to east along the map’s route, so a new journey slots in by its location. Add a journey to add a new place: the slider, Atlas map, tour list and itinerary menu all update by themselves. The starred journey is the one the home page itinerary opens on.</p>
         </div>
         <Button onClick={() => setEditing('new')}>{Icon.plus} New journey</Button>
       </div>
@@ -204,6 +207,7 @@ function Journeys({ toast, startNew, clearStartNew }) {
                 {j.title}
                 {j.featured && <span className="rounded-full bg-sun/25 px-2 py-0.5 text-xs font-bold text-deep">Featured</span>}
                 {!j.published && <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-bold text-muted">Hidden</span>}
+                {j.published && j.onHome === false && !j.featured && <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-bold text-muted">Not on slider or map</span>}
               </p>
               <p className="truncate text-sm text-muted">
                 {j.place}, {j.region} · {j.days} days · from ${Number(j.price).toLocaleString()}
@@ -554,6 +558,7 @@ export default function Admin() {
           />
         )}
         {tab === 'requests' && <Requests toast={notify} />}
+        {tab === 'enquiries' && <Enquiries toast={toast} />}
         {tab === 'site' && <SiteContent toast={notify} />}
       </main>
       {toastNode}

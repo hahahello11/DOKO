@@ -3,7 +3,7 @@ import { AnimatePresence, animate, motion } from 'framer-motion'
 import { landscapes, months, img } from '../data/content'
 import { useAuth, useContent } from '../lib/store'
 import { Heading, Lines } from './Rich'
-import { ChapterMark } from './Manifesto'
+import ChapterLine from './ChapterLine'
 import { scrollToId } from '../lib/scroll'
 
 const steps = ['Landscape', 'Timing', 'Travellers', 'Details']
@@ -173,11 +173,11 @@ export default function Planner({ preset, clearPreset }) {
   }
 
   return (
-    <section id="planner" aria-labelledby="planner-title" className="relative bg-sand px-5 py-24 md:px-10 md:py-36">
+    <section id="planner" aria-labelledby="planner-title" className="relative bg-sand px-5 pb-28 pt-10 md:px-10 md:pb-48 md:pt-14">
       <div className="mx-auto max-w-[1600px]">
-        <ChapterMark n="08" title={sec.chapter} />
-        <h2 id="planner-title" className="display mt-6 max-w-4xl text-6xl text-ink md:text-8xl">
-          <Heading h={sec} accentClass="text-teal" />
+        <ChapterLine n="08" title={sec.chapter} />
+        <h2 id="planner-title" className="display max-w-4xl text-6xl text-ink md:text-8xl">
+          <Heading h={sec} />
         </h2>
 
         <div className="mt-16 grid gap-10 lg:grid-cols-12">
@@ -198,7 +198,7 @@ export default function Planner({ preset, clearPreset }) {
                     <a href="#/account" className="link-underline font-semibold text-teal">My trips</a>.
                   </p>
                 )}
-                <button onClick={restart} className="mt-8 min-h-12 rounded-full border border-ink/25 px-6 font-semibold text-ink transition-colors hover:border-ocean hover:bg-ocean hover:text-sand">
+                <button onClick={restart} className="mt-8 min-h-12 border border-ink/25 px-6 font-medium text-ink transition-colors hover:border-ocean hover:bg-ocean hover:text-sand">
                   Plan another journey
                 </button>
               </motion.div>
@@ -208,7 +208,7 @@ export default function Planner({ preset, clearPreset }) {
                   {steps.map((s, i) => (
                     <li key={s} aria-current={i === step ? 'step' : undefined}>
                       <span className={`block h-0.5 transition-colors duration-500 ${i <= step ? 'bg-ocean' : 'bg-ink/15'}`} />
-                      <span className={`eyebrow mt-3 block text-[0.65rem] ${i === step ? 'text-ink' : 'text-muted'}`}>
+                      <span className={`eyebrow mt-3 block text-[0.8rem] sm:text-[0.95rem] ${i === step ? 'text-ink' : 'text-muted'}`}>
                         {i + 1}. {s}
                       </span>
                     </li>
@@ -264,7 +264,7 @@ export default function Planner({ preset, clearPreset }) {
                           <div>
                             <div className="flex items-baseline justify-between">
                               <label htmlFor="days" className="font-medium text-ink">Length of journey</label>
-                              <span className="display text-4xl text-ocean tabular-nums">{days} days</span>
+                              <span className="display text-4xl text-ocean lining-nums tabular-nums">{days} days</span>
                             </div>
                             <input
                               id="days"
@@ -286,7 +286,7 @@ export default function Planner({ preset, clearPreset }) {
                             <p className="font-medium text-ink" id="people-label">Travellers</p>
                             <div className="flex items-center gap-4" role="group" aria-labelledby="people-label">
                               <button type="button" onClick={() => setPeople((p) => Math.max(1, p - 1))} aria-label="Fewer travellers" className="h-12 w-12 rounded-full border border-ink/25 text-xl transition-colors hover:bg-ocean hover:text-sand">−</button>
-                              <output aria-live="polite" className="display w-10 text-center text-5xl tabular-nums text-ocean">{people}</output>
+                              <output aria-live="polite" className="display w-10 text-center text-5xl lining-nums tabular-nums text-ocean">{people}</output>
                               <button type="button" onClick={() => setPeople((p) => Math.min(12, p + 1))} aria-label="More travellers" className="h-12 w-12 rounded-full border border-ink/25 text-xl transition-colors hover:bg-ocean hover:text-sand">+</button>
                             </div>
                           </div>
@@ -373,12 +373,12 @@ export default function Planner({ preset, clearPreset }) {
                     type="button"
                     onClick={() => move(-1)}
                     disabled={step === 0}
-                    className="min-h-12 rounded-full px-5 font-semibold text-ink transition-opacity hover:bg-ink/5 disabled:cursor-not-allowed disabled:opacity-30"
+                    className="min-h-12 px-5 font-medium text-ink transition-opacity hover:bg-ink/5 disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     Back
                   </button>
                   {step < 3 ? (
-                    <button type="button" onClick={() => move(1)} className="group flex min-h-12 items-center gap-3 rounded-full bg-ocean px-7 font-semibold text-sand transition-colors duration-200 hover:bg-teal">
+                    <button type="button" onClick={() => move(1)} className="group flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal">
                       Continue
                       <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                     </button>
@@ -386,9 +386,9 @@ export default function Planner({ preset, clearPreset }) {
                     <button
                       type="submit"
                       disabled={status === 'sending'}
-                      className="flex min-h-12 items-center gap-3 rounded-full bg-sun px-7 font-semibold text-deep transition-colors duration-200 hover:bg-ocean hover:text-sand disabled:cursor-wait disabled:opacity-70"
+                      className="flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal disabled:cursor-wait disabled:opacity-70"
                     >
-                      {status === 'sending' && <span className="h-4 w-4 animate-spin rounded-full border-2 border-deep/30 border-t-deep" aria-hidden="true" />}
+                      {status === 'sending' && <span className="h-4 w-4 animate-spin rounded-full border-2 border-sand/30 border-t-sand" aria-hidden="true" />}
                       {status === 'sending' ? 'Sending…' : 'Request my itinerary'}
                     </button>
                   )}
@@ -417,7 +417,7 @@ export default function Planner({ preset, clearPreset }) {
                 <p className="eyebrow absolute left-6 top-5 text-sand">Best match</p>
               </div>
               <div className="p-6 md:p-8" aria-live="polite">
-                <p className="eyebrow text-sea">{top.place}, {top.region}</p>
+                <p className="eyebrow text-brass">{top.place}, {top.region}</p>
                 <p className="display mt-2 text-4xl">{top.title}</p>
                 <dl className="mt-6 grid grid-cols-3 gap-4 border-y border-sand/15 py-5 text-sm">
                   <div><dt className="text-sand/70">When</dt><dd className="mt-1 font-semibold">{month || '—'}</dd></div>
@@ -427,7 +427,7 @@ export default function Planner({ preset, clearPreset }) {
                 <div className="mt-6 flex items-end justify-between">
                   <div>
                     <p className="text-sm text-sand/70">Estimated, per person</p>
-                    <p className="display text-5xl text-sun"><Money value={perPerson} /></p>
+                    <p className="display text-5xl text-brass"><Money value={perPerson} /></p>
                   </div>
                   <div className="text-right">
                     <p className="text-sm text-sand/70">Total</p>
@@ -438,7 +438,7 @@ export default function Planner({ preset, clearPreset }) {
                 <ul className="mt-2 space-y-1">
                   {ranked.slice(1, 3).map(({ j }) => (
                     <li key={j.slug}>
-                      <a href={`#/journey/${j.slug}`} className="link-underline text-sand/90 hover:text-sun">
+                      <a href={`#/journey/${j.slug}`} className="link-underline text-sand/90 hover:text-brass">
                         {j.title} · {j.region}
                       </a>
                     </li>

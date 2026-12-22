@@ -1,128 +1,149 @@
-import { useRef } from 'react'
-import { gsap } from 'gsap'
-import { useGSAP } from '@gsap/react'
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { img, srcSet } from '../data/content'
+import { useAutoplay } from '../lib/autoplay'
 import { useContent } from '../lib/store'
 import { byRoute } from '../lib/route'
 import { Heading, Lines } from './Rich'
-import { ChapterMark } from './Manifesto'
+import ChapterLine from './ChapterLine'
+import { PlayButton, Progress, StepButton } from './Controls'
 
-// Asymmetric rhythm: panel widths and vertical offsets vary so the strip reads like a contact sheet.
-const layout = [
-  'lg:w-[34vw] lg:h-[72vh] lg:self-start',
-  'lg:w-[26vw] lg:h-[52vh] lg:self-end',
-  'lg:w-[40vw] lg:h-[64vh] lg:self-center',
-  'lg:w-[24vw] lg:h-[58vh] lg:self-start',
-  'lg:w-[32vw] lg:h-[70vh] lg:self-end',
-]
+const SIZES = [600, 1000, 1600]
 
+/** One place at a time. Changes by itself (seconds are set in the admin), by button, swipe or place marker. */
 export default function Destinations({ onOpen }) {
   const root = useRef(null)
-  const track = useRef(null)
-  const { journeys, site } = useContent()
+  const { homeJourneys, site } = useContent()
   const sec = site.sections.destinations
+  const places = byRoute(homeJourneys)
+  const n = places.length
+  const [i, setI] = useState(0)
+  const at = i % n // the admin may remove a place while the page is open
+  const j = places[at]
+  const go = (k) => setI((k + n) % n)
+  const { playing, running, toggle } = useAutoplay(root, { seconds: sec.seconds, step: at, next: () => go(at + 1), enabled: n > 1 })
 
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia()
-      mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
-        const el = track.current
-        const distance = () => el.scrollWidth - window.innerWidth
-        const tween = gsap.to(el, {
-          x: () => -distance(),
-          ease: 'none',
-          scrollTrigger: {
-            trigger: root.current,
-            pin: true,
-            scrub: 0.8,
-            start: 'top top',
-            end: () => `+=${distance()}`,
-            invalidateOnRefresh: true,
-          },
-        })
-        gsap.utils.toArray('[data-par]', el).forEach((image) => {
-          gsap.fromTo(
-            image,
-            { xPercent: -10 },
-            {
-              xPercent: 10,
-              ease: 'none',
-              scrollTrigger: { trigger: image.parentElement, containerAnimation: tween, start: 'left right', end: 'right left', scrub: true },
-            },
-          )
-        })
-        gsap.to('[data-progress]', {
-          scaleX: 1,
-          ease: 'none',
-          scrollTrigger: { trigger: root.current, start: 'top top', end: () => `+=${distance()}`, scrub: true },
-        })
-      })
-    },
-    { scope: root, dependencies: [journeys.length], revertOnUpdate: true },
-  )
+  // Fetch the neighbours early so a change never opens on an empty frame.
+  useEffect(() => {
+    for (const k of [at + 1, at - 1]) {
+      const p = places[(k + n) % n]
+      const im = new Image()
+      im.sizes = '(min-width:1024px) 66vw, 100vw'
+      im.srcset = srcSet(p.image, SIZES)
+      im.src = img(p.image, 1000)
+    }
+  }, [at, homeJourneys])
+
+  const touch = useRef(null)
+  const onTouchEnd = (e) => {
+    if (!touch.current) return
+    const dx = e.changedTouches[0].clientX - touch.current.x
+    const dy = e.changedTouches[0].clientY - touch.current.y
+    touch.current = null
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) go(at + (dx < 0 ? 1 : -1))
+  }
 
   return (
-    <section ref={root} id="destinations" aria-labelledby="dest-title" className="relative overflow-hidden bg-ocean text-sand lg:h-screen">
-      <div
-        ref={track}
-        className="no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 py-24 will-change-transform lg:h-full lg:snap-none lg:items-stretch lg:gap-[4vw] lg:overflow-visible lg:px-[6vw] lg:py-[12vh]"
-      >
-        <div className="flex w-[80vw] shrink-0 snap-start flex-col justify-between lg:w-[30vw]">
-          <ChapterMark n="02" title={sec.chapter} light />
-          <div>
-            <h2 id="dest-title" className="display text-6xl md:text-8xl lg:text-[7vw]">
-              <Heading h={sec} accentClass="text-sun" count={journeys.length} />
-            </h2>
-            <p className="mt-6 max-w-sm text-sand/80">
-              <Lines text={sec.intro} count={journeys.length} />
+    <section ref={root} id="destinations" aria-labelledby="dest-title" className="relative overflow-hidden bg-ocean px-5 pb-20 pt-10 text-sand md:px-10 md:pb-28 md:pt-14">
+      <div className="mx-auto max-w-[1600px]">
+        <ChapterLine n="02" title={sec.chapter} light className="mb-14 md:mb-16" />
+        <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-4 lg:flex lg:flex-col lg:justify-between">
+            <div>
+              <h2 id="dest-title" className="display text-6xl md:text-8xl lg:text-[6.2vw] 2xl:text-[6.5rem]">
+                <Heading h={sec} count={n} />
+              </h2>
+              <p className="mt-6 max-w-sm text-sand/80">
+                <Lines text={sec.intro} count={n} />
+              </p>
+            </div>
+            <p className="display mt-10 hidden text-2xl text-sand/70 lg:block" aria-hidden="true">
+              <span className="text-5xl text-brass">{at + 1}</span> of {n}
             </p>
           </div>
-          <p className="eyebrow hidden items-center gap-3 text-sand/70 lg:flex">
-            Scroll
-            <svg className="h-4 w-8" viewBox="0 0 32 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M0 8h30M24 2l6 6-6 6" /></svg>
-          </p>
-        </div>
 
-        {byRoute(journeys).map((j, i) => (
-          <a
-            key={j.slug}
-            href={`#/journey/${j.slug}`}
-            onClick={(e) => {
-              e.preventDefault()
-              onOpen(j.slug)
-            }}
-            className={`group relative block h-[62vh] w-[78vw] shrink-0 snap-start overflow-hidden rounded-sm sm:w-[52vw] ${layout[i % layout.length]}`}
-            aria-label={`${j.place}, ${j.region}: ${j.title}. ${j.days} days. View journey.`}
-          >
-            <img
-              data-par
-              src={img(j.image, 1200)}
-              srcSet={srcSet(j.image, [600, 900, 1400])}
-              sizes="(min-width:1024px) 40vw, 80vw"
-              alt={j.alt}
-              loading={i < 2 ? 'eager' : 'lazy'}
-              className="absolute inset-0 h-full w-[124%] max-w-none -translate-x-[12%] object-cover transition-[filter] duration-700 group-hover:brightness-110"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-deep/85 via-deep/5 to-deep/45" />
-            <div className="absolute inset-x-0 top-0 flex justify-between p-5">
-              <span className="eyebrow text-sand/90">{String(i + 1).padStart(2, '0')}</span>
-              <span className="eyebrow text-sand/90">{j.region}</span>
-            </div>
-            <div className="absolute inset-x-0 bottom-0 p-5 md:p-7">
-              <h3 className="display text-5xl leading-none md:text-6xl">{j.place}</h3>
-              <div className="mt-3 flex items-end justify-between gap-4">
-                <p className="max-w-[16rem] text-sm text-sand/85">{j.kicker}</p>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-sand/50 transition-colors duration-300 group-hover:border-sun group-hover:bg-sun group-hover:text-deep">
-                  <svg className="h-4 w-4 -rotate-45 transition-transform duration-300 group-hover:rotate-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-                </span>
+          <div role="group" aria-roledescription="carousel" aria-label="Places" className="min-w-0 lg:col-span-8">
+            <a
+              href={`#/journey/${j.slug}`}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey) return
+                e.preventDefault()
+                onOpen(j.slug)
+              }}
+              onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+              onTouchEnd={onTouchEnd}
+              aria-label={`${j.place}, ${j.region}: ${j.title}. ${j.days} days. View journey.`}
+              className="group relative block h-[62svh] max-h-[46rem] min-h-[24rem] touch-pan-y overflow-hidden bg-deep"
+            >
+              <AnimatePresence initial={false}>
+                <motion.div
+                  key={j.slug}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, zIndex: 1 }}
+                  exit={{ opacity: 0, zIndex: 0 }}
+                  transition={{ duration: 1.2, ease: 'easeInOut' }}
+                  className="absolute inset-0"
+                >
+                  <motion.img
+                    src={img(j.image, 1000)}
+                    srcSet={srcSet(j.image, SIZES)}
+                    sizes="(min-width:1024px) 66vw, 100vw"
+                    alt={j.alt}
+                    initial={{ scale: 1.07 }}
+                    animate={{ scale: 1 }}
+                    transition={{ duration: sec.seconds + 1.5, ease: 'linear' }}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-deep/90 via-deep/15 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 p-6 md:p-10">
+                    <div>
+                      <p>{j.region}</p>
+                      <h3 className="display mt-1 text-6xl md:text-8xl">{j.place}</h3>
+                      <p className="mt-3 max-w-md text-sand/85">{j.kicker}</p>
+                    </div>
+                    <span className="hidden shrink-0 border-b border-sand/50 pb-1 transition-colors duration-300 group-hover:border-brass group-hover:text-brass md:block">
+                      {j.days} days, from ${j.price.toLocaleString()}
+                    </span>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </a>
+
+            {n > 1 && (
+              <div className="mt-6 flex items-center gap-3">
+                <StepButton to="prev" label="Previous place" onClick={() => go(at - 1)} light />
+                <StepButton to="next" label="Next place" onClick={() => go(at + 1)} light />
+                <PlayButton playing={playing} onClick={toggle} what="the places slider" light />
+                {n <= 16 ? (
+                  <div className="ml-2 hidden min-w-0 flex-1 gap-2 sm:flex">
+                    {places.map((p, k) => (
+                      <button
+                        key={p.slug}
+                        type="button"
+                        onClick={() => go(k)}
+                        aria-label={`Show ${p.place}`}
+                        aria-current={k === at}
+                        title={p.place}
+                        className="group/m flex h-12 min-w-0 flex-1 items-center"
+                      >
+                        {k === at && running ? (
+                          <Progress running seconds={sec.seconds} step={at} light />
+                        ) : (
+                          <span className={`block h-px w-full transition-colors duration-300 ${k === at ? 'bg-brass' : 'bg-sand/25 group-hover/m:bg-sand'}`} />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="ml-2 hidden flex-1 sm:block"><Progress running={running} seconds={sec.seconds} step={at} light /></div>
+                )}
+                <p className="ml-auto tabular-nums text-sand/75 lg:hidden">{at + 1} of {n}</p>
               </div>
-            </div>
-          </a>
-        ))}
-        <div className="w-px shrink-0 lg:w-[2vw]" aria-hidden="true" />
-      </div>
-      <div className="absolute inset-x-[6vw] bottom-8 hidden h-px bg-sand/20 lg:block" aria-hidden="true">
-        <div data-progress className="h-full origin-left scale-x-0 bg-sun" />
+            )}
+            {/* Spoken only when the visitor is in control, not on every automatic change. */}
+            <p className="sr-only" aria-live={running ? 'off' : 'polite'}>{j.place}, {at + 1} of {n}</p>
+          </div>
+        </div>
       </div>
     </section>
   )

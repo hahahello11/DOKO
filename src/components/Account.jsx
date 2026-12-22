@@ -6,7 +6,7 @@ import { img } from '../data/content'
 
 const statusStyle = {
   received: 'bg-sand-2 text-ink',
-  'itinerary sent': 'bg-sea/30 text-ocean',
+  'itinerary sent': 'bg-brass/30 text-ocean',
   booked: 'bg-ocean text-sand',
   closed: 'bg-ink/10 text-muted',
 }
@@ -88,14 +88,14 @@ export default function Account({ onOpen, goTo }) {
       <section className="grain relative overflow-hidden bg-deep px-5 pb-16 pt-36 text-sand md:px-10 md:pb-24 md:pt-44">
         <div className="mx-auto flex max-w-[1600px] flex-col gap-8 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="eyebrow text-sea">My trips</p>
+            <p className="eyebrow text-brass">My trips</p>
             <h1 className="display mt-4 text-6xl md:text-8xl">
-              Hello, <em className="text-sun">{user.name.split(' ')[0]}.</em>
+              Hello, <em>{user.name.split(' ')[0]}.</em>
             </h1>
             <p className="mt-4 text-sand/75">{user.email}</p>
           </div>
           <div className="flex gap-3">
-            <button onClick={() => goTo('planner')} className="min-h-12 rounded-full bg-sun px-6 font-semibold text-deep transition-colors hover:bg-sand">
+            <button onClick={() => goTo('planner')} className="min-h-12 bg-sand px-6 font-medium text-deep transition-colors hover:bg-brass">
               Plan a new trip
             </button>
             <button
@@ -103,7 +103,7 @@ export default function Account({ onOpen, goTo }) {
                 await signOut()
                 window.location.hash = '#/'
               }}
-              className="min-h-12 rounded-full border border-sand/40 px-6 font-semibold transition-colors hover:bg-sand hover:text-deep"
+              className="min-h-12 border border-sand/40 px-6 font-medium transition-colors hover:bg-sand hover:text-deep"
             >
               Sign out
             </button>

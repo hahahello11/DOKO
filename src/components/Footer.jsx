@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { credits } from '../data/content'
 import { useContent } from '../lib/store'
 import { Heading } from './Rich'
+import ChapterLine from './ChapterLine'
 import { SITE_DEFAULTS } from '../data/site'
 import { Logo } from './Nav'
 
-export default function Footer({ goTo }) {
+export default function Footer({ goTo, chapter = false }) {
   const content = useContent()
   const site = content?.site ?? SITE_DEFAULTS
   const { brand, newsletter } = site
@@ -41,12 +42,13 @@ export default function Footer({ goTo }) {
   }
 
   return (
-    <footer className="grain relative overflow-hidden bg-deep px-5 pb-10 pt-24 text-sand md:px-10 md:pt-36">
+    <footer className="grain relative overflow-hidden bg-deep px-5 pb-10 pt-10 text-sand md:px-10 md:pt-14">
       <div className="mx-auto max-w-[1600px]">
+        {/* Chapters belong to the home page story, so other pages leave the line out. */}
+        {chapter ? <ChapterLine n="09" title={sec.chapter} light /> : <div className="h-14 md:h-20" />}
         <button onClick={() => goTo('planner')} className="group block text-left" aria-label="Where to next? Open the trip planner">
-          <span className="eyebrow text-sea">Ch. 09: {sec.chapter}</span>
-          <span className="display mt-6 block text-[19vw] leading-[0.82] md:text-[13vw]">
-            <Heading h={sec} accentClass="text-sun transition-colors duration-500 group-hover:text-sand" />
+          <span className="display block text-[19vw] leading-[0.82] md:text-[13vw]">
+            <Heading h={sec} accentClass="transition-colors duration-500 group-hover:text-brass" />
           </span>
         </button>
 
@@ -63,9 +65,14 @@ export default function Footer({ goTo }) {
 
           <nav aria-label="Footer" className="grid grid-cols-2 gap-8 text-sm md:col-span-4">
             <ul className="space-y-3">
-              {[['destinations', 'Destinations'], ['journeys', 'Journeys'], ['atlas', 'Atlas'], ['planner', 'Plan a trip']].map(([id, l]) => (
+              {[['destinations', 'Destinations'], ['atlas', 'Atlas'], ['planner', 'Plan a trip']].map(([id, l]) => (
                 <li key={id}>
                   <a href={`#${id}`} onClick={(e) => { e.preventDefault(); goTo(id) }} className="link-underline text-sand/85 hover:text-sand">{l}</a>
+                </li>
+              ))}
+              {[['tours', 'All tours'], ['services', 'Services'], ['about', 'About us'], ['contact', 'Contact'], ['faq', 'FAQ']].map(([to, l]) => (
+                <li key={to}>
+                  <a href={`#/${to}`} className="link-underline text-sand/85 hover:text-sand">{l}</a>
                 </li>
               ))}
             </ul>
@@ -73,6 +80,7 @@ export default function Footer({ goTo }) {
               {brand.email && <li><a className="link-underline hover:text-sand" href={`mailto:${brand.email}`}>{brand.email}</a></li>}
               {brand.phone && <li><a className="link-underline hover:text-sand" href={`tel:${brand.phone.replace(/[^\d+]/g, '')}`}>{brand.phone}</a></li>}
               {brand.offices && <li>{brand.offices}</li>}
+              {brand.hours && <li>{brand.hours}</li>}
             </ul>
           </nav>
 
@@ -80,14 +88,14 @@ export default function Footer({ goTo }) {
             <label htmlFor="news" className="font-semibold">{newsletter.title}</label>
             <p className="mt-1 text-sm text-sand/70">{newsletter.text}</p>
             {state === 'done' ? (
-              <p role="status" className="mt-5 text-sun">{newsletter.thanks}</p>
+              <p role="status" className="mt-5 text-brass">{newsletter.thanks}</p>
             ) : (
               <>
                 <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
                   <label htmlFor="news-website">Website</label>
                   <input id="news-website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
                 </div>
-                <div className="mt-5 flex border-b border-sand/40 focus-within:border-sun">
+                <div className="mt-5 flex border-b border-sand/40 focus-within:border-brass">
                   <input
                     id="news"
                     type="email"
@@ -102,13 +110,13 @@ export default function Footer({ goTo }) {
                   <button
                     type="submit"
                     disabled={state === 'sending'}
-                    className="flex min-h-12 items-center gap-2 px-2 font-semibold text-sun transition-colors hover:text-sand disabled:cursor-wait disabled:opacity-70"
+                    className="flex min-h-12 items-center gap-2 px-2 font-medium text-brass transition-colors hover:text-sand disabled:cursor-wait disabled:opacity-70"
                   >
-                    {state === 'sending' && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-sun/30 border-t-sun" aria-hidden="true" />}
+                    {state === 'sending' && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brass/30 border-t-brass" aria-hidden="true" />}
                     {state === 'sending' ? 'Joining…' : 'Subscribe'}
                   </button>
                 </div>
-                {state === 'error' && <p id="news-err" role="alert" className="mt-2 text-sm text-sun">{message}</p>}
+                {state === 'error' && <p id="news-err" role="alert" className="mt-2 text-sm text-brass">{message}</p>}
               </>
             )}
           </form>
@@ -120,6 +128,9 @@ export default function Footer({ goTo }) {
             <a href="#/admin" className="link-underline inline-flex min-h-6 items-center text-sand/70 transition-colors hover:text-sand">
               Staff sign-in
             </a>
+            {[['terms', 'Terms'], ['privacy', 'Privacy']].map(([to, l]) => (
+              <a key={to} href={`#/${to}`} className="link-underline inline-flex min-h-6 items-center text-sand/70 transition-colors hover:text-sand">{l}</a>
+            ))}
           </p>
           <p className="max-w-3xl md:text-right">
             Photography via Unsplash: {photographers.join(', ')}. {filmCredits && <>Films: {filmCredits}.</>}

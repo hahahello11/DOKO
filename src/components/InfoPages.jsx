@@ -1,0 +1,99 @@
+// About, Contact, FAQ, Terms and Privacy. All wording comes from the admin (Site content).
+import { img } from '../data/content'
+import { useContent } from '../lib/store'
+import { EnquiryForm } from './Enquiry'
+import PageHeader from './PageHeader'
+import { Prose } from './Rich'
+
+export const INFO_PAGES = { about: 'About', contact: 'Contact', faq: 'FAQ', terms: 'Terms', privacy: 'Privacy' }
+const link = 'font-semibold text-teal underline underline-offset-4 hover:text-ocean'
+const tel = (p) => `tel:${p.replace(/[^\d+]/g, '')}`
+
+function About({ page, goTo }) {
+  return (
+    <section className="px-5 py-16 md:px-10 md:py-28">
+      <div className="mx-auto grid max-w-[1600px] gap-12 lg:grid-cols-12">
+        <img src={img(page.photo, 1000, 1250)} alt={page.photoAlt} className="aspect-[4/5] w-full rounded-sm object-cover lg:col-span-5" />
+        <div className="lg:col-span-6 lg:col-start-7">
+          <Prose text={page.body} />
+          <div className="mt-12 flex flex-wrap gap-3">
+            <button type="button" onClick={() => goTo('planner')} className="min-h-12 bg-ocean px-7 font-medium text-sand transition-colors hover:bg-teal">Plan a trip</button>
+            <a href="#/tours" className="flex min-h-12 items-center border border-ink/25 px-7 font-medium text-ink transition-colors hover:border-ocean">See all tours</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Contact({ page, brand }) {
+  return (
+    <section className="px-5 py-16 md:px-10 md:py-24">
+      <div className="mx-auto grid max-w-[1600px] gap-14 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <dl className="space-y-6">
+            {brand.email && <div><dt className="text-sm text-muted">Email</dt><dd className="mt-1 text-lg"><a className={link} href={`mailto:${brand.email}`}>{brand.email}</a></dd></div>}
+            {brand.phone && <div><dt className="text-sm text-muted">Phone</dt><dd className="mt-1 text-lg"><a className={link} href={tel(brand.phone)}>{brand.phone}</a></dd></div>}
+            {brand.hours && <div><dt className="text-sm text-muted">Opening hours</dt><dd className="mt-1 text-lg text-ink">{brand.hours}</dd></div>}
+          </dl>
+          {page.offices.length > 0 && (
+            <>
+              <h2 className="display mt-14 text-4xl text-ink">Our offices</h2>
+              <ul className="mt-6 border-t border-ink/15">
+                {page.offices.map((o, i) => (
+                  <li key={i} className="border-b border-ink/15 py-5">
+                    <h3 className="font-semibold text-ink">{o.city}</h3>
+                    {o.address && <p className="mt-1 text-muted">{o.address}</p>}
+                    {o.phone && <p className="mt-1"><a className={link} href={tel(o.phone)}>{o.phone}</a></p>}
+                    {o.email && <p className="mt-1"><a className={link} href={`mailto:${o.email}`}>{o.email}</a></p>}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+        <div className="self-start rounded-sm bg-shell p-6 md:p-10 lg:col-span-7 lg:col-start-6">
+          <h2 className="display mb-8 text-4xl text-ink">Send us a message</h2>
+          <EnquiryForm service="general" />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Faq({ page }) {
+  return (
+    <section className="px-5 py-16 md:px-10 md:py-24">
+      <div className="mx-auto max-w-4xl">
+        <div className="border-t border-ink/15">
+          {page.questions.map((x, i) => (
+            <details key={i} className="group border-b border-ink/15 [&_summary::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-xl font-semibold text-ink hover:text-teal">
+                {x.q}
+                <svg className="h-5 w-5 shrink-0 transition-transform duration-300 group-open:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              </summary>
+              <p className="max-w-2xl whitespace-pre-line pb-7 text-lg text-muted">{x.a}</p>
+            </details>
+          ))}
+        </div>
+        <p className="mt-10 text-lg text-muted">Still wondering? <a href="#/contact" className={link}>Write to us</a>.</p>
+      </div>
+    </section>
+  )
+}
+
+export default function InfoPage({ name, goTo }) {
+  const { site } = useContent()
+  const page = site.pages[name]
+  return (
+    <main id="main" tabIndex={-1} className="bg-sand outline-none">
+      <PageHeader eyebrow={INFO_PAGES[name]} title={page.title} intro={page.intro || page.updated} />
+      {name === 'about' && <About page={page} goTo={goTo} />}
+      {name === 'contact' && <Contact page={page} brand={site.brand} />}
+      {name === 'faq' && <Faq page={page} />}
+      {(name === 'terms' || name === 'privacy') && (
+        <section className="px-5 py-16 md:px-10 md:py-24"><div className="mx-auto max-w-3xl"><Prose text={page.body} /></div></section>
+      )}
+    </main>
+  )
+}

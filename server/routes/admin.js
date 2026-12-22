@@ -4,7 +4,7 @@ import multer from 'multer'
 import { randomBytes } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { db, getSite, listExperiences, listJourneys, listTestimonials, REQUEST_STATUSES, saveSite, SITE_DEFAULTS, UPLOAD_DIR } from '../db.js'
+import { db, ENQUIRY_STATUSES, getSite, listExperiences, listJourneys, listTestimonials, REQUEST_STATUSES, saveSite, SITE_DEFAULTS, UPLOAD_DIR } from '../db.js'
 import { requireAdmin } from '../auth.js'
 import { experienceInput, journeyInput, siteInput, testimonialInput } from '../validate.js'
 
@@ -24,6 +24,7 @@ r.get('/overview', (_req, res) => {
     users: count('SELECT COUNT(*) n FROM users'),
     requests: count('SELECT COUNT(*) n FROM requests'),
     newRequests: count("SELECT COUNT(*) n FROM requests WHERE status = 'received'"),
+    newEnquiries: count("SELECT COUNT(*) n FROM enquiries WHERE status = 'new'"),
   })
 })
 
@@ -203,6 +204,23 @@ r.patch('/requests/:id', (req, res) => {
   const status = req.body?.status
   if (!REQUEST_STATUSES.includes(status)) return bad(res, { status: 'Unknown status.' })
   const info = db.prepare('UPDATE requests SET status = ? WHERE id = ?').run(status, req.params.id)
+  info.changes ? res.json({ ok: true }) : notFound(res)
+})
+
+// ---- service & contact enquiries ------------------------------------------------
+r.get('/enquiries', (_req, res) => {
+  const rows = db.prepare('SELECT * FROM enquiries ORDER BY id DESC LIMIT 500').all()
+  res.json({
+    ok: true,
+    statuses: ENQUIRY_STATUSES,
+    items: rows.map((x) => ({ ...JSON.parse(x.data), id: x.id, ref: x.ref, service: x.service, name: x.name, email: x.email, status: x.status, createdAt: x.created_at })),
+  })
+})
+
+r.patch('/enquiries/:id', (req, res) => {
+  const status = req.body?.status
+  if (!ENQUIRY_STATUSES.includes(status)) return bad(res, { status: 'Unknown status.' })
+  const info = db.prepare('UPDATE enquiries SET status = ? WHERE id = ?').run(status, req.params.id)
   info.changes ? res.json({ ok: true }) : notFound(res)
 })
 

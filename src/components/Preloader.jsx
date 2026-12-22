@@ -36,7 +36,7 @@ export default function Preloader({ onDone }) {
       exit={{ clipPath: 'inset(0 0 100% 0)', transition: { duration: 1, ease } }}
       style={{ clipPath: 'inset(0 0 0% 0)' }}
     >
-      <div className="eyebrow flex justify-between text-sea">
+      <div className="eyebrow flex justify-between text-brass">
         <span>{brand.name}</span>
         {brand.since && <span>Est. {brand.since}</span>}
       </div>
@@ -47,12 +47,12 @@ export default function Preloader({ onDone }) {
           transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
           className="display text-[18vw] leading-none md:text-[12vw]"
         >
-          Where <em className="text-sun">to?</em>
+          Where <em>to?</em>
         </motion.p>
       </div>
       <div className="flex items-end justify-between">
         <p className="max-w-xs text-sm text-sand/70">{brand.loading}</p>
-        <span className="display text-6xl tabular-nums md:text-8xl">{count}</span>
+        <span className="display text-6xl lining-nums tabular-nums md:text-8xl">{count}</span>
       </div>
     </motion.div>
   )
