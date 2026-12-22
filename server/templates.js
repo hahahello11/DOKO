@@ -93,6 +93,18 @@ export function enquiryConfirmation(d, words) {
   }
 }
 
+export function storyNotice(d) {
+  const list = [['Trip', d.trip], ['Story', d.quote]]
+  return {
+    subject: `New story to approve, from ${d.name}`,
+    html: layout(
+      `New story from ${esc(d.name)}`,
+      `<p style="font-size:15px;margin:0">It is not on the website yet. Approve it under Testimonials in the admin. Reply to this email to reach <a href="mailto:${esc(d.email)}" style="color:#0b7375">${esc(d.email)}</a>.</p>${tableOf(list)}`,
+    ),
+    text: `New story from ${d.name} <${d.email}>\nIt is not on the website yet. Approve it under Testimonials in the admin.\n\nTrip: ${d.trip}\n\n${d.quote}`,
+  }
+}
+
 export function subscriberNotice(email) {
   const when = new Date().toUTCString()
   return {

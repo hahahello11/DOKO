@@ -11,6 +11,7 @@ import { scrollToId } from '../lib/scroll'
 // Which step each answer is on, so a problem can be shown where it is fixed.
 const STEP_OF = { landscapes: 0, land: 0, month: 1, days: 1, departure: 1, journey: 1, travellers: 2, pace: 2, comfort: 2, name: 3, email: 3 }
 const LAST = 3
+const FEW = 5 // destinations listed before "Show all"
 const ease = [0.16, 1, 0.3, 1]
 
 function Money({ value }) {
@@ -58,11 +59,12 @@ export default function Planner({ preset, clearPreset }) {
   const [dir, setDir] = useState(1)
   const [land, setLand] = useState([])
   const [month, setMonth] = useState(null)
-  const [length, setDays] = useState(10)
+  const [length, setDays] = useState(null) // null until the visitor moves the slider
   const [party, setPeople] = useState(2)
   const [pace, setPace] = useState('balanced')
   const [comfort, setComfort] = useState('boutique')
   const [pinned, setPinned] = useState(null)
+  const [allPlaces, setAllPlaces] = useState(false)
   const [chosenDate, setChosenDate] = useState(null)
   const [form, setForm] = useState({ name: '', email: '', notes: '' })
   const [errors, setErrors] = useState({})
@@ -88,7 +90,7 @@ export default function Planner({ preset, clearPreset }) {
     const j = journeys.find((x) => x.slug === preset.slug)
     if (j) {
       setLand(j.landscape)
-      setDays(j.days)
+      setDays(null)
       setMonth(preset.departure ? monthOf(preset.departure) : j.months[0])
       setChosenDate(preset.departure)
       setStatus('idle')
@@ -105,7 +107,7 @@ export default function Planner({ preset, clearPreset }) {
   const own = journeys.find((j) => j.slug === pinned) || null
   const departure = own?.departures?.find((d) => d.date === chosenDate && d.status !== 'soldout') || null
   const [shortest, longest] = dayRange(own)
-  const days = departure ? own.days : Math.min(longest, Math.max(shortest, length))
+  const days = departure ? own.days : Math.min(longest, Math.max(shortest, length ?? own?.days ?? 10))
   const most = Math.min(12, departure?.seats || 12)
   const people = Math.min(party, most)
 
@@ -114,16 +116,22 @@ export default function Planner({ preset, clearPreset }) {
       .map((j) => {
         let s = j.landscape.filter((l) => land.includes(l)).length * 3
         if (month && j.months.includes(month)) s += 2
-        s += Math.max(0, 2 - Math.abs(j.days - days) / 4)
+        if (length !== null) s += Math.max(0, 2 - Math.abs(j.days - length) / 4)
         if (pace === 'gentle' && j.level.startsWith('Easy')) s += 1.5
         if (pace === 'bold' && /Challenging|Moderate/.test(j.level)) s += 1.5
-        if (j.slug === pinned) s += 100
-        return { j, s }
+        return { j, s, fits: j.landscape.some((l) => land.includes(l)) }
       })
-      .sort((a, b) => b.s - a.s)
-  }, [journeys, land, month, days, pace, pinned])
+      .sort((a, b) => b.s - a.s) // equal ones keep the admin's order
+  }, [journeys, land, month, length, pace])
 
-  const top = ranked[0].j
+  const top = own || ranked[0].j
+  // The destination list: the best few, or all. A chosen one never drops out of sight.
+  const listed = allPlaces ? ranked : ranked.filter(({ j }, i) => i < FEW || j === own)
+  const choose = (j) => {
+    setPinned(j === own ? null : j.slug)
+    setChosenDate(null)
+    setErrors({})
+  }
   const { factor } = comforts.find((c) => c.id === comfort)
   const perPerson = pricePerPerson({ journey: top, days, factor, departure })
   const when = departure ? showDate(departure.date) : month
@@ -131,7 +139,7 @@ export default function Planner({ preset, clearPreset }) {
 
   const validate = (s) => {
     const e = {}
-    if (s === 0 && land.length === 0) e.land = 'Choose at least one landscape to continue.'
+    if (s === 0 && !land.length && !own) e.land = 'Choose a landscape or a destination to continue.'
     if (s === 1 && !month) e.month = 'Pick the month you would like to travel.'
     if (s === 3) {
       if (!form.name.trim()) e.name = 'Please tell us your name.'
@@ -163,7 +171,7 @@ export default function Planner({ preset, clearPreset }) {
           name: form.name,
           email: form.email,
           notes: form.notes,
-          landscapes: land,
+          landscapes: land.length ? land : top.landscape,
           month,
           days,
           travellers: people,
@@ -205,6 +213,8 @@ export default function Planner({ preset, clearPreset }) {
     setLand([])
     setMonth(null)
     setPinned(null)
+    setDays(null)
+    setAllPlaces(false)
     setChosenDate(null)
     setForm({ name: user?.name || '', email: user?.email || '', notes: '' })
   }
@@ -282,6 +292,35 @@ export default function Planner({ preset, clearPreset }) {
                             ))}
                           </div>
                           {(errors.land || errors.landscapes) && <p id="land-err" role="alert" className={errorCls}>{errors.land || errors.landscapes}</p>}
+
+                          <p id="places-hint" className="mt-10 text-muted">{w.places}</p>
+                          <ul aria-labelledby="places-hint" className="mt-4 border-t border-ink/15">
+                            {listed.map(({ j, fits }, i) => {
+                              const on = j === own
+                              return (
+                                <li key={j.slug} className="border-b border-ink/15">
+                                  <button type="button" aria-pressed={on} onClick={() => choose(j)} className={`group flex w-full items-center gap-4 py-3 pr-2 text-left transition-colors duration-200 ${on ? 'bg-shell' : 'hover:bg-shell/70'}`}>
+                                    <img loading="lazy" src={img(j.image, 240, 180)} alt="" className="h-16 w-20 shrink-0 rounded-sm object-cover" />
+                                    <span className="min-w-0 flex-1">
+                                      <span className="flex flex-wrap items-baseline gap-x-3">
+                                        <span className="display text-2xl leading-tight text-ink">{j.place}</span>
+                                        {fits && i < 3 && <span className="text-sm font-semibold text-brass-deep">{w.recommended}</span>}
+                                      </span>
+                                      <span className="block text-sm text-muted">{j.region} · {j.days} {site.words.tours.days}, {site.words.tours.from} ${j.price.toLocaleString()}</span>
+                                    </span>
+                                    <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors duration-200 ${on ? 'border-ocean bg-ocean text-sand' : 'border-ink/30 group-hover:border-ocean'}`}>
+                                      {on && <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+                                    </span>
+                                  </button>
+                                </li>
+                              )
+                            })}
+                          </ul>
+                          {ranked.length > FEW && (
+                            <button type="button" aria-expanded={allPlaces} onClick={() => setAllPlaces((v) => !v)} className="mt-3 min-h-11 font-semibold text-teal underline underline-offset-4 hover:text-ocean">
+                              {allPlaces ? w.fewerPlaces : w.morePlaces.replaceAll('{count}', ranked.length)}
+                            </button>
+                          )}
                         </div>
                       )}
 
@@ -493,7 +532,7 @@ export default function Planner({ preset, clearPreset }) {
                 </div>
                 <p className="mt-6 text-sm text-sand/70">{w.also}</p>
                 <ul className="mt-2 space-y-1">
-                  {ranked.slice(1, 3).map(({ j }) => (
+                  {ranked.filter(({ j }) => j !== top).slice(0, 2).map(({ j }) => (
                     <li key={j.slug}>
                       <a href={`/tours/${j.slug}`} className="link-underline text-sand/90 hover:text-brass">
                         {j.title} · {j.region}

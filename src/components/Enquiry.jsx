@@ -15,7 +15,7 @@ const today = () => {
 const inputCls = (err) =>
   `mt-2 min-h-12 w-full border-b-2 bg-transparent py-2 text-lg text-ink outline-none transition-colors focus:border-ocean ${err ? 'border-[#9b2c1c]' : 'border-ink/25'}`
 
-function Field({ id, label, optional, error, multiline, ...props }) {
+export function Field({ id, label, optional, error, multiline, ...props }) {
   const Tag = multiline ? 'textarea' : 'input'
   return (
     <div className={multiline ? 'sm:col-span-2' : ''}>

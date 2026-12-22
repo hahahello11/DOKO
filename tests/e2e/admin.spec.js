@@ -60,6 +60,19 @@ test.describe('switch', () => {
   })
 })
 
+test('the order of the Journeys list is the order visitors see', async ({ page, admin }) => {
+  await page.goto('/admin?tab=journeys')
+  const names = async () => (await admin('/journeys')).items.map((j) => j.place)
+  const before = await names()
+  const row = page.locator('main li').nth(4)
+  await row.getByLabel('Position in the list').selectOption({ label: '1' })
+  await expect.poll(async () => (await names())[0]).toBe(before[4])
+  await page.goto('/')
+  await expect(page.locator('#destinations h3')).toHaveText(before[4])
+  await expect(page.locator('#itinerary option').first()).toContainText(before[4])
+  await expect(page.locator('#itinerary option').nth(1)).toContainText(before[0])
+})
+
 test('a big photo is made smaller before it is uploaded', async ({ page, admin }) => {
   await admin('/overview')
   await page.goto('/admin?tab=experiences')

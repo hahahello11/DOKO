@@ -28,8 +28,9 @@ export function backupTo(name) {
 }
 
 // Raise this when tables or stored data change: existing databases are copied first.
-const SCHEMA = 2
-if (existed && db.prepare('PRAGMA user_version').get().user_version < SCHEMA) {
+const SCHEMA = 3
+const version = existed ? db.prepare('PRAGMA user_version').get().user_version : SCHEMA
+if (version < SCHEMA) {
   backupTo(`before-upgrade-${new Date().toISOString().replace(/[:.]/g, '-')}.db`)
 }
 
@@ -92,7 +93,9 @@ CREATE TABLE IF NOT EXISTS testimonials (
   id INTEGER PRIMARY KEY,
   position INTEGER NOT NULL DEFAULT 0,
   published INTEGER NOT NULL DEFAULT 1,
-  data TEXT NOT NULL
+  data TEXT NOT NULL,
+  waiting INTEGER NOT NULL DEFAULT 0, -- 1 = sent in by a visitor, not yet approved
+  email TEXT NOT NULL DEFAULT ''      -- the sender's address, for the admin only
 );
 CREATE TABLE IF NOT EXISTS enquiries (
   id INTEGER PRIMARY KEY,
@@ -120,6 +123,10 @@ CREATE TABLE IF NOT EXISTS settings (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 `)
+
+if (!db.prepare("SELECT 1 FROM pragma_table_info('testimonials') WHERE name = 'waiting'").get()) {
+  db.exec("ALTER TABLE testimonials ADD COLUMN waiting INTEGER NOT NULL DEFAULT 0; ALTER TABLE testimonials ADD COLUMN email TEXT NOT NULL DEFAULT ''")
+}
 
 export const REQUEST_STATUSES = ['received', 'itinerary sent', 'booked', 'closed']
 export const ENQUIRY_STATUSES = ['new', 'replied', 'closed']
@@ -185,6 +192,16 @@ for (const r of db.prepare('SELECT id, data FROM journeys').all()) {
   db.prepare('UPDATE journeys SET data = ? WHERE id = ?').run(JSON.stringify(data), r.id)
 }
 
+// One-time: the slides became quicker. Only the old standard timings change; the admin's own stay.
+if (version < 3) {
+  const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
+  const saved = row && JSON.parse(row.data)
+  const { destinations, testimonials } = saved?.sections || {}
+  if (destinations?.seconds === 5) destinations.seconds = 3
+  if (testimonials?.seconds === 8) testimonials.seconds = 5
+  if (saved) db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))
+}
+
 db.exec(`PRAGMA user_version = ${SCHEMA}`)
 
 // ---- site settings (Site content tab) -------------------------------------------
@@ -235,5 +252,8 @@ export function publicContent() {
 }
 export const listExperiences = ({ all = false } = {}) =>
   db.prepare(`SELECT * FROM experiences ${all ? '' : 'WHERE published = 1'} ORDER BY position, id`).all().map(parseRow)
+/** For the admin (`all`), stories waiting for approval come first, with the sender's address. */
 export const listTestimonials = ({ all = false } = {}) =>
-  db.prepare(`SELECT * FROM testimonials ${all ? '' : 'WHERE published = 1'} ORDER BY position, id`).all().map(parseRow)
+  all
+    ? db.prepare('SELECT * FROM testimonials ORDER BY waiting DESC, position, id').all().map((r) => ({ ...parseRow(r), waiting: !!r.waiting, email: r.email }))
+    : db.prepare('SELECT * FROM testimonials WHERE published = 1 ORDER BY position, id').all().map(parseRow)

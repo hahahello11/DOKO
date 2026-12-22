@@ -4,7 +4,8 @@ import { prefersReducedMotion } from './scroll'
 /**
  * Calls `next` every `seconds` while `ref` crosses the middle of the screen.
  * `step` is what is showing now: when it changes (by itself or by a click), the wait starts again.
- * Spread `hold` on whatever should pause the rotation while it is hovered or keyboard-focused.
+ * Spread `hold` on whatever should pause the rotation while it is hovered or keyboard-focused,
+ * or `press` to pause it only while a finger or the mouse button is held down.
  * Visitors who ask for reduced motion start paused.
  */
 export function useAutoplay(ref, { seconds, step, next, enabled = true }) {
@@ -34,5 +35,7 @@ export function useAutoplay(ref, { seconds, step, next, enabled = true }) {
     onFocus: (e) => e.target.matches(':focus-visible') && setHeld(true),
     onBlur: (e) => !e.currentTarget.contains(e.relatedTarget) && setHeld(false),
   }
-  return { playing, running, toggle: () => setPlaying((p) => !p), hold }
+  const release = () => setHeld(false)
+  const press = { onPointerDown: () => setHeld(true), onPointerUp: release, onPointerCancel: release, onPointerLeave: release }
+  return { playing, running, held, toggle: () => setPlaying((p) => !p), hold, press }
 }

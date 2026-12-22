@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { useAuth, useContent } from '../lib/store'
-import { byRoute } from '../lib/route'
 import { img } from '../lib/media'
 import JourneyEditor from './JourneyEditor'
 import SiteContent from './SiteContent'
@@ -25,6 +24,25 @@ const TABS = [
   { id: 'newsletter', label: 'Newsletter' },
   { id: 'site', label: 'Site content' },
 ]
+
+/** The numbers on the Overview and beside the menu. Checked again every minute, and after every change. */
+const COUNT_EVERY = 60_000
+function useOverview(on, tab) {
+  const [o, setO] = useState(null)
+  const load = useCallback(() => api('/admin/overview').then(setO).catch(() => {}), [])
+  useEffect(() => {
+    if (!on) return
+    load()
+    const id = setInterval(() => document.visibilityState === 'visible' && load(), COUNT_EVERY)
+    window.addEventListener('focus', load)
+    return () => {
+      clearInterval(id)
+      window.removeEventListener('focus', load)
+    }
+  }, [on, tab, load])
+  return [o, load]
+}
+const NEW_IN = { requests: 'newRequests', enquiries: 'newEnquiries', testimonials: 'waitingStories' }
 
 function AdminLogin({ onDone }) {
   const [email, setEmail] = useState('')
@@ -61,16 +79,13 @@ function AdminLogin({ onDone }) {
   )
 }
 
-function Overview({ go }) {
-  const [o, setO] = useState(null)
-  useEffect(() => {
-    api('/admin/overview').then(setO).catch(() => {})
-  }, [])
+function Overview({ go, o }) {
   const stats = o
     ? [
         { n: o.published, of: o.journeys, label: 'Journeys live', tab: 'journeys' },
         { n: o.newRequests, label: 'New trip requests', tab: 'requests', hot: o.newRequests > 0 },
         { n: o.newEnquiries, label: 'New enquiries', tab: 'enquiries', hot: o.newEnquiries > 0 },
+        { n: o.waitingStories, label: 'Stories to approve', tab: 'testimonials', hot: o.waitingStories > 0 },
         { n: o.requests, label: 'Requests in total', tab: 'requests' },
         { n: o.subscribers, label: 'Newsletter sign-ups', tab: 'newsletter' },
         { n: o.users, label: 'Visitor accounts' },
@@ -147,20 +162,29 @@ function useList(kind) {
   return { items, error, setError, load, move }
 }
 
-function RowControls({ i, count, move, published, onPublish, extra, onEdit, onDelete, what, sortable = true }) {
+function RowControls({ i, count, move, published, onPublish, onApprove, extra, onEdit, onDelete, what }) {
   return (
     <div className="flex flex-wrap items-center gap-1">
-      {sortable && (
+      {!onApprove && (
         <>
+          {count > 8 && (
+            <select aria-label="Position in the list" value={i} onChange={(e) => move(i, Number(e.target.value) - i)} className="min-h-10 rounded-full border border-ink/15 bg-transparent px-2 text-sm tabular-nums">
+              {Array.from({ length: count }, (_, k) => <option key={k} value={k}>{k + 1}</option>)}
+            </select>
+          )}
           <IconButton label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>{Icon.up}</IconButton>
           <IconButton label="Move down" disabled={i === count - 1} onClick={() => move(i, 1)}>{Icon.down}</IconButton>
         </>
       )}
       {extra}
-      <label className="ml-1 flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-3 text-sm hover:bg-ink/5">
-        <input type="checkbox" checked={published} onChange={(e) => onPublish(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
-        Live
-      </label>
+      {onApprove ? (
+        <Button onClick={onApprove}>Approve</Button>
+      ) : (
+        <label className="ml-1 flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-3 text-sm hover:bg-ink/5">
+          <input type="checkbox" checked={published} onChange={(e) => onPublish(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
+          Live
+        </label>
+      )}
       <Button variant="ghost" onClick={onEdit}>Edit</Button>
       <ConfirmDelete what={what} onConfirm={onDelete} />
     </div>
@@ -168,8 +192,7 @@ function RowControls({ i, count, move, published, onPublish, extra, onEdit, onDe
 }
 
 function Journeys({ toast, startNew, clearStartNew }) {
-  const { items: raw, error, setError, load, move } = useList('journeys')
-  const items = raw && byRoute(raw) // same west-to-east order as the website
+  const { items, error, setError, load, move } = useList('journeys')
   const [editing, setEditing] = useState(startNew ? 'new' : null)
 
   useEffect(() => {
@@ -205,7 +228,7 @@ function Journeys({ toast, startNew, clearStartNew }) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="display text-5xl text-ink">Journeys</h1>
-          <p className="mt-2 text-muted">On the home page, journeys run west to east along the map’s route, so a new journey slots in by its location. Add a journey to add a new place: the slider, Atlas map, tour list and itinerary menu all update by themselves. The starred journey is the one the home page itinerary opens on.</p>
+          <p className="mt-2 text-muted">This is the order visitors see: in the places slider, the tour list, the itinerary menu and the site menu. Use the arrows, or pick a number to jump further. Add a journey to add a new place, and it joins at the end. Only the gold line on the globe keeps its own order, west to east. The starred journey is the one the home page itinerary opens on.</p>
         </div>
         <Button onClick={() => setEditing('new')}>{Icon.plus} New journey</Button>
       </div>
@@ -227,7 +250,6 @@ function Journeys({ toast, startNew, clearStartNew }) {
               </p>
             </div>
             <RowControls
-              sortable={false}
               i={i}
               count={items.length}
               move={move}
@@ -271,6 +293,9 @@ function SimpleList({ kind, title, intro, fields, blank, summary, toast }) {
     setStart(JSON.stringify(x))
     setEditing(x)
   }
+
+  // Stories sent in by visitors sit on top until they are approved. They have no place in the order yet.
+  const waiting = items?.filter((x) => x.waiting).length || 0
 
   const save = async (e) => {
     e.preventDefault()
@@ -331,12 +356,24 @@ function SimpleList({ kind, title, intro, fields, blank, summary, toast }) {
           editing?.id === x.id ? (
             <li key={x.id}>{form}</li>
           ) : (
-            <li key={x.id} className={`flex flex-col gap-4 rounded-lg border border-ink/10 bg-shell p-4 lg:flex-row lg:items-center ${x.published ? '' : 'opacity-60'}`}>
+            <li key={x.id} className={`flex flex-col gap-4 rounded-lg border border-ink/10 bg-shell p-4 lg:flex-row lg:items-center ${x.waiting ? 'border-sun bg-sun/10' : x.published ? '' : 'opacity-60'}`}>
               {summary(x)}
               <RowControls
-                i={i}
-                count={items.length}
-                move={move}
+                i={i - waiting}
+                count={items.length - waiting}
+                move={(k, d) => move(k + waiting, d)}
+                onApprove={
+                  x.waiting &&
+                  (async () => {
+                    try {
+                      await api(`/admin/${kind}/${x.id}/approve`, { method: 'POST', body: {} })
+                      toast('Approved. It is on the website now.')
+                    } catch (e) {
+                      setError(e.message)
+                    }
+                    load()
+                  })
+                }
                 published={x.published}
                 onPublish={async (v) => {
                   await api(`/admin/${kind}/${x.id}`, { method: 'PATCH', body: { published: v } }).catch((e) => setError(e.message))
@@ -493,8 +530,10 @@ export default function Admin() {
   const clearStartNew = useCallback(() => setStartNew(false), [])
 
   // Keep the public site in step with edits.
+  const [overview, recount] = useOverview(!!admin, tab)
   const notify = (msg, tone) => {
     toast(msg, tone)
+    recount()
     if (tone !== 'error') content?.reload()
   }
 
@@ -524,6 +563,9 @@ export default function Admin() {
               className={`min-h-11 shrink-0 rounded-md px-4 text-left text-sm font-semibold transition-colors ${tab === t.id ? 'bg-sand text-deep' : 'text-sand/80 hover:bg-sand/10 hover:text-sand'}`}
             >
               {t.label}
+              {overview?.[NEW_IN[t.id]] > 0 && (
+                <span className="ml-2 inline-flex min-w-6 justify-center rounded-full bg-brass px-1.5 text-xs font-bold leading-5 tabular-nums text-deep">{overview[NEW_IN[t.id]]}<span className="sr-only"> new</span></span>
+              )}
             </button>
           ))}
         </nav>
@@ -542,7 +584,7 @@ export default function Admin() {
         </div>
       </aside>
       <main id="main" className="px-5 py-10 md:px-10 lg:py-14">
-        {tab === 'overview' && <Overview go={go} />}
+        {tab === 'overview' && <Overview go={go} o={overview} />}
         {tab === 'journeys' && <Journeys toast={notify} startNew={startNew} clearStartNew={clearStartNew} />}
         {tab === 'experiences' && (
           <SimpleList
@@ -572,7 +614,7 @@ export default function Admin() {
           <SimpleList
             kind="testimonials"
             title="Testimonials"
-            intro="Quotes from travellers, shown one at a time on the home page."
+            intro="Quotes from travellers, shown one at a time on the home page. Stories that visitors send in wait at the top until you approve them."
             blank={{ quote: '', name: '', trip: '' }}
             fields={[
               { k: 'quote', label: 'Quote', multiline: true },
@@ -581,15 +623,16 @@ export default function Admin() {
             ]}
             summary={(x) => (
               <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 text-ink">&ldquo;{x.quote}&rdquo;</p>
-                <p className="mt-1 text-sm text-muted">{x.name} · {x.trip}</p>
+                {x.waiting && <p className="mb-1 text-sm font-bold text-sun-deep">Waiting for your approval</p>}
+                <p className={`${x.waiting ? '' : 'line-clamp-2'} text-ink`}>&ldquo;{x.quote}&rdquo;</p>
+                <p className="mt-1 text-sm text-muted">{x.name} · {x.trip}{x.email && <> · <a href={`mailto:${x.email}`} className="font-semibold text-teal underline">{x.email}</a></>}</p>
               </div>
             )}
             toast={notify}
           />
         )}
         {tab === 'requests' && <Requests toast={notify} />}
-        {tab === 'enquiries' && <Enquiries toast={toast} />}
+        {tab === 'enquiries' && <Enquiries toast={notify} />}
         {tab === 'newsletter' && <Newsletter toast={toast} />}
         {tab === 'site' && <SiteContent toast={notify} />}
       </main>

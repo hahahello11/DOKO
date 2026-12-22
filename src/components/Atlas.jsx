@@ -1,74 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { geoEqualEarth, geoGraticule10, geoPath } from 'd3-geo'
-import { feature } from 'topojson-client'
-import land110 from 'world-atlas/land-110m.json'
-import { gsap } from 'gsap'
-import { useGSAP } from '@gsap/react'
 import { img } from '../lib/media'
 import { useNear } from '../lib/near'
 import { useContent } from '../lib/store'
 import { byRoute } from '../lib/route'
 import { Heading, Lines } from './Rich'
 import ChapterLine from './ChapterLine'
+import Globe from './Globe'
 
 // Card slides in from the side you're heading towards.
 const slide = {
   enter: (d) => ({ opacity: 0, x: 24 * d }),
   center: { opacity: 1, x: 0 },
   leave: (d) => ({ opacity: 0, x: -24 * d }),
-}
-
-const W = 960
-const H = 500
-const PIN_R = 10
-// Rough width of a 14px Source Sans 3 label.
-const labelWidth = (text) => text.length * 7.2 + 4
-// Candidate spots around a pin, tried in order: above, right, left, below, then further out.
-const SPOTS = [
-  { x: 0, y: -16, a: 'middle' },
-  { x: 13, y: 4, a: 'start' },
-  { x: -13, y: 4, a: 'end' },
-  { x: 0, y: 24, a: 'middle' },
-  { x: 13, y: -12, a: 'start' },
-  { x: -13, y: -12, a: 'end' },
-  { x: 13, y: 18, a: 'start' },
-  { x: -13, y: 18, a: 'end' },
-]
-const boxFor = ([px, py], spot, w) => {
-  const left = spot.a === 'middle' ? px + spot.x - w / 2 : spot.a === 'start' ? px + spot.x : px + spot.x - w
-  return { l: left, r: left + w, t: py + spot.y - 11, b: py + spot.y + 3 }
-}
-const hit = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t
-
-/** Give every pin a label spot that avoids other pins, other labels and the map edge. */
-function placeLabels(points) {
-  const pins = points.map((p) => ({ l: p.xy[0] - PIN_R, r: p.xy[0] + PIN_R, t: p.xy[1] - PIN_R, b: p.xy[1] + PIN_R }))
-  const placed = []
-  const out = {}
-  // Crowded pins first, so they get the best spots.
-  const order = points
-    .map((p, i) => ({ p, i, near: points.filter((q) => Math.hypot(q.xy[0] - p.xy[0], q.xy[1] - p.xy[1]) < 120).length }))
-    .sort((a, b) => b.near - a.near)
-  for (const { p, i } of order) {
-    const w = labelWidth(p.place)
-    let best = null
-    let bestScore = Infinity
-    for (const [k, spot] of SPOTS.entries()) {
-      const box = boxFor(p.xy, spot, w)
-      let score = k // prefer earlier spots
-      if (box.l < 4 || box.r > W - 4 || box.t < 2 || box.b > H - 2) score += 1000
-      score += placed.filter((o) => hit(o, box)).length * 500
-      score += pins.filter((o, j) => j !== i && hit(o, box)).length * 300
-      if (score < bestScore) {
-        bestScore = score
-        best = { spot, box }
-      }
-    }
-    placed.push(best.box)
-    out[p.slug] = best.spot
-  }
-  return out
 }
 
 export default function Atlas({ onOpen }) {
@@ -78,49 +22,15 @@ export default function Atlas({ onOpen }) {
   const sec = site.sections.atlas
   const [active, setActive] = useState(featured.slug)
 
-  const { landPath, gratPath, routePath, points } = useMemo(() => {
-    const land = feature(land110, land110.objects.land)
-    const projection = geoEqualEarth().fitExtent([[10, 10], [W - 10, H - 10]], { type: 'Sphere' })
-    const path = geoPath(projection)
-    // West-to-east by longitude, so the line never wraps across the antimeridian.
-    const coords = byRoute(journeys).map((j) => j.coords)
-    return {
-      landPath: path(land),
-      gratPath: path(geoGraticule10()),
-      routePath: path({ type: 'LineString', coordinates: coords }),
-      // West to east, so the pins open in the order the line reaches them.
-      points: byRoute(journeys).map((j) => ({ ...j, xy: projection(j.coords) })),
-    }
-  }, [journeys])
-  const labels = useMemo(() => placeLabels(points), [points])
-  const ends = useMemo(() => {
-    const byLng = byRoute(journeys)
-    return [byLng[0]?.place, byLng.at(-1)?.place]
-  }, [journeys])
-
-  useGSAP(
-    () => {
-      const route = root.current.querySelector('[data-route]')
-      const len = route.getTotalLength()
-      gsap.set(route, { strokeDasharray: len, strokeDashoffset: len })
-      const mm = gsap.matchMedia()
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
-        // Plays by itself once the map is in view, and again if the visitor scrolls back up and returns.
-        gsap
-          .timeline({ scrollTrigger: { trigger: '[data-map]', start: 'top 65%', toggleActions: 'play none none reset' } })
-          .to(route, { strokeDashoffset: 0, duration: 4, ease: 'none' }, 0)
-          .from('[data-pin]', { scale: 0, transformOrigin: 'center', stagger: { amount: 3.6 }, duration: 0.6, ease: 'back.out(1.6)' }, 0)
-      })
-      mm.add('(prefers-reduced-motion: reduce)', () => gsap.set(route, { strokeDashoffset: 0 }))
-    },
-    { scope: root, dependencies: [routePath], revertOnUpdate: true },
-  )
-
   const current = journeys.find((j) => j.slug === active) || featured
   // Previous / next follow the gold route: west to east around the world.
   const order = useMemo(() => byRoute(journeys), [journeys])
   const idx = Math.max(0, order.findIndex((j) => j.slug === current.slug))
   const [dir, setDir] = useState(1)
+  const pick = (slug) => {
+    setDir(order.findIndex((j) => j.slug === slug) < idx ? -1 : 1)
+    setActive(slug)
+  }
   const step = (d) => {
     setDir(d)
     setActive(order[(idx + d + order.length) % order.length].slug)
@@ -134,34 +44,6 @@ export default function Atlas({ onOpen }) {
     for (const d of [1, -1]) new Image().src = img(order[(idx + d + order.length) % order.length].image, 800, 520)
   }, [near, order, idx])
 
-  // On a small screen the map shrinks, so pins and the name are drawn larger to stay the same size to the eye.
-  const map = useRef(null)
-  const [unit, setUnit] = useState(1) // map units per screen pixel
-  useEffect(() => {
-    const ro = new ResizeObserver(([e]) => e.contentRect.width && setUnit(W / e.contentRect.width))
-    ro.observe(map.current)
-    return () => ro.disconnect()
-  }, [])
-  const small = unit > 1.6
-  // Fingers are wider than the gaps between pins: a tap picks the nearest one.
-  const tapNearest = (e) => {
-    if (!small) return
-    const box = map.current.getBoundingClientRect()
-    const x = (e.clientX - box.left) * unit
-    const y = (e.clientY - box.top) * unit
-    const far = (p) => Math.hypot(p.xy[0] - x, p.xy[1] - y)
-    const best = points.reduce((a, b) => (far(b) < far(a) ? b : a))
-    if (far(best) < 36 * unit) setActive(best.slug)
-  }
-  // The chosen place is drawn last on phones, so its pin and name sit on top.
-  const pins = small ? [...points].sort((a, b) => (a.slug === active) - (b.slug === active)) : points
-  const nameSpot = (p) => {
-    if (!small) return labels[p.slug]
-    const half = (p.place.length * 8.5 * unit) / 2
-    const x = Math.min(W - 6 - half, Math.max(6 + half, p.xy[0])) - p.xy[0]
-    return { x, y: (p.xy[1] < 30 * unit ? 30 : -17) * unit, a: 'middle' }
-  }
-
   return (
     <section ref={root} id="atlas" aria-labelledby="atlas-title" className="relative bg-shell px-5 pb-28 pt-10 md:px-10 md:pb-48 md:pt-14">
       <div className="mx-auto max-w-[1600px]">
@@ -174,60 +56,21 @@ export default function Atlas({ onOpen }) {
           </div>
           <p className="max-w-md text-muted md:col-span-4 md:col-start-9">
             <Lines
-              text={sec.intro.replace('{route}', ends[0] && ends[1] && ends[0] !== ends[1] ? `, from ${ends[0]} to ${ends[1]}` : '')}
+              text={sec.intro.replace('{route}', order.length > 1 ? `, from ${order[0].place} to ${order.at(-1).place}` : '')}
               count={journeys.length}
             />
           </p>
         </div>
 
         <div className="mt-14 grid gap-8 lg:grid-cols-12">
-          <div data-map className="relative lg:col-span-8">
-            <svg ref={map} onClick={tapNearest} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full overflow-visible" role="group" aria-label="World map of DOKO destinations">
-              <path d={gratPath} fill="none" stroke="#0b7375" strokeOpacity="0.12" strokeWidth="0.6" />
-              <path d={landPath} fill="#e9e0cd" stroke="#d3c6ad" strokeWidth="0.6" />
-              <path data-route d={routePath} fill="none" stroke="#a8834a" strokeWidth="1.4" strokeLinecap="round" />
-              {pins.map((p) => {
-                const on = p.slug === active
-                const name = nameSpot(p)
-                return (
-                  <g
-                    key={p.slug}
-                    data-pin
-                    role="button"
-                    tabIndex={0}
-                    aria-pressed={on}
-                    aria-label={`${p.place}, ${p.region}`}
-                    transform={`translate(${p.xy[0]} ${p.xy[1]})`}
-                    onClick={() => !small && setActive(p.slug)}
-                    onMouseEnter={() => !small && setActive(p.slug)}
-                    onFocus={(e) => e.target.matches(':focus-visible') && setActive(p.slug)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
-                        onOpen(p.slug)
-                      }
-                    }}
-                    className="cursor-pointer outline-none [&:focus-visible_circle.ring]:stroke-focus"
-                  >
-                    <circle r={small ? 12 * unit : 16} fill="transparent" />
-                    {on && <circle r={small ? 12 * unit : 13} fill="none" stroke="#0b3a3a" strokeOpacity="0.35" className="animate-ping origin-center [transform-box:fill-box]" />}
-                    <circle className="ring" r={small ? (on ? 9 : 6) * unit : on ? 9 : 6} fill={on ? '#0b3a3a' : '#fbf8f2'} stroke="#0b3a3a" strokeWidth={small ? 1.8 * unit : 2} style={{ transition: 'r .3s' }} />
-                    <text
-                      x={name.x}
-                      y={name.y}
-                      textAnchor={name.a}
-                      className="select-none"
-                      style={{ display: small && !on ? 'none' : undefined, font: `500 ${small ? 16 * unit : 14}px "Source Sans 3", sans-serif`, paintOrder: 'stroke', stroke: small ? '#fbfaf6' : 'none', strokeWidth: small ? 4 * unit : 0, fill: on ? '#0b3a3a' : '#4a5f5c', opacity: on ? 1 : 0.85 }}
-                    >
-                      {p.place}
-                    </text>
-                  </g>
-                )
-              })}
-            </svg>
+          <div data-map className="flex items-center justify-center lg:col-span-8">
+            <div className="w-full max-w-[40rem]">
+            <Globe places={order} active={current.slug} onPick={pick} onOpen={onOpen} label="Globe of DOKO destinations" />
+            </div>
           </div>
 
-          <div className="lg:col-span-4">
+          {/* A steady height, so the globe beside it stays put as the text changes. */}
+          <div className="lg:col-span-4 lg:min-h-[47rem]">
             {order.length > 1 && (
               <div
                 className="flex items-center justify-between gap-4 border-t border-ink/15 py-4"

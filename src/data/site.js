@@ -14,7 +14,6 @@ export const SITE_DEFAULTS = {
     phone: '+977 1 555 0199',
     offices: 'Kathmandu · Lisbon',
     hours: 'Monday to Friday, 9:00 to 17:30',
-    loading: 'Unpacking the map, folding the itinerary, checking the weather in Patagonia.',
     loader: true, // show the loading screen, once per visit
   },
   seo: {
@@ -78,7 +77,7 @@ export const SITE_DEFAULTS = {
       accent: 'we love.',
       after: '',
       intro: 'From the high Khumbu to the Namib, these are the places we have walked for years. Pick one to see its journey.',
-      seconds: 5,
+      seconds: 3,
     },
     atlas: {
       chapter: 'The Atlas',
@@ -90,7 +89,7 @@ export const SITE_DEFAULTS = {
     journeys: { chapter: 'Journeys', before: 'Tours, ', accent: 'written slowly.', after: '', seconds: 8, perPage: 6 },
     itinerary: { chapter: 'A detailed itinerary', pick: 'Show the plan for' },
     experiences: { chapter: 'Travel experiences', before: 'The parts that ', accent: 'aren’t', after: ' on the itinerary.' },
-    testimonials: { chapter: 'Voices from the road', seconds: 8, photo: '1606312563142-6647e31eaf6b' },
+    testimonials: { chapter: 'Voices from the road', seconds: 5, photo: '1606312563142-6647e31eaf6b' },
     planner: { chapter: 'Trip planner', before: 'Sketch your journey. ', accent: 'We’ll draw the map.', after: '' },
     footer: { chapter: 'The next one', before: 'Where to ', accent: 'next?', after: '' },
   },
@@ -271,7 +270,7 @@ Write to us to see, correct or delete what we hold about you.`,
     menu: {
       destinations: 'Destinations', tours: 'Tours', atlas: 'Atlas', experiences: 'Experiences', stories: 'Stories', services: 'Services', contact: 'Contact', plan: 'Plan a trip',
       journeys: 'Journeys', signIn: 'Sign in', myTrips: 'My trips', about: 'About us', faq: 'FAQ', allTours: 'All tours', terms: 'Terms', privacy: 'Privacy', staff: 'Staff sign-in',
-      tagline: 'TOURS & TRAVELS', photoCredits: 'Photo credits', loadingTitle: 'Where', loadingAccent: 'to?',
+      tagline: 'TOURS & TRAVELS', photoCredits: 'Photo credits',
     },
     buttons: {
       explore: 'Start exploring', seeJourney: 'See the journey', fullDetails: 'Full journey details', seeAll: 'See all {count} tours', allTours: 'See all tours', planJourney: 'Plan this journey', talk: 'Talk to a designer',
@@ -288,10 +287,14 @@ Write to us to see, correct or delete what we hold about you.`,
     },
     planner: {
       step1: 'Landscape', step2: 'Timing', step3: 'Travellers', step4: 'Details', ask1: 'What calls to you?', ask2: 'When, and for how long?', ask3: 'Who is coming along?', ask4: 'Where can we reach you?',
-      many: 'Choose as many as you like.', month: 'Month of travel', length: 'Length of journey', yourDate: 'Your departure', otherDates: 'Choose another time instead', travellers: 'Travellers', pace: 'Pace', comfort: 'Comfort',
+      many: 'Choose as many as you like.', places: 'Or choose a destination', recommended: 'Recommended', morePlaces: 'Show all {count} destinations', fewerPlaces: 'Show fewer', month: 'Month of travel', length: 'Length of journey', yourDate: 'Your departure', otherDates: 'Choose another time instead', travellers: 'Travellers', pace: 'Pace', comfort: 'Comfort',
       name: 'Full name', email: 'Email', notes: 'Anything we should know?', notesHint: 'A birthday on the trail, dietary needs, a dream you’ve had since childhood…',
       best: 'Best match', chosen: 'Your journey', when: 'When', duration: 'Length', perPerson: 'Estimated, per person', total: 'Total', also: 'Also worth a look:',
       received: 'Request received', thanks: 'Thank you, {name}.', reply: 'A trip designer who has walked {place} will email you within one working day with a first draft.', confirmation: 'We’ve emailed you a confirmation.', reference: 'Your reference: {ref}',
+    },
+    stories: {
+      share: 'Share your story', title: 'Tell us how it was.', intro: 'A few sentences are plenty. We read every story before it appears here.', trip: 'Your trip', tripHint: 'For example: Khumbu, April', story: 'Your story',
+      emailNote: 'Only we see this.', send: 'Send my story', thanks: 'Thank you for telling us.', soon: 'We will read it, and it will appear here once we have.', close: 'Close',
     },
     enquiry: {
       need: 'What do you need?', general: 'General question', phone: 'Phone', message: 'Your message', thanks: 'Thank you. We have it.', soon: 'We will write back soon. Nothing has been booked or charged.',

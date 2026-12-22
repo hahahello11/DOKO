@@ -79,9 +79,14 @@ test('an older database is backed up before it is upgraded, and keeps its edits'
   const file = path.join(old.dir, 'doko.db')
   const db = new DatabaseSync(file)
   db.exec("PRAGMA user_version = 0; DROP TABLE IF EXISTS subscribers; DROP TABLE IF EXISTS slug_redirects; DELETE FROM journeys WHERE slug = 'bali'")
+  // The review table as it was, and a site saved with the old standard timing for places but its own for reviews.
+  db.exec('ALTER TABLE testimonials DROP COLUMN waiting; ALTER TABLE testimonials DROP COLUMN email')
+  db.prepare("INSERT INTO settings (key, data) VALUES ('site', ?)").run(JSON.stringify({ sections: { destinations: { seconds: 5 }, testimonials: { seconds: 12 } } }))
   db.close()
   const again = await startServer({ dataDir: old.dir })
   assert.equal((await again.call('/api/content')).json.journeys.length, 20)
+  const { site: upgraded, testimonials } = (await again.call('/api/content')).json
+  assert.deepEqual([upgraded.sections.destinations.seconds, upgraded.sections.testimonials.seconds, testimonials.length], [3, 12, 3])
   assert.ok(readdirSync(path.join(old.dir, 'backups')).some((f) => f.startsWith('before-upgrade')))
   await again.stop()
 })

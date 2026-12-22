@@ -4,19 +4,17 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import { img } from '../lib/media'
 import { useContent } from '../lib/store'
-import { byRoute } from '../lib/route'
 import { StepButton } from './Controls'
 import ChapterLine from './ChapterLine'
 
 
 export default function Itinerary({ onOpen }) {
   const root = useRef(null)
-  const { featured: main, journeys, site } = useContent()
+  const { featured: main, journeys: places, site } = useContent()
   const { tourPage, buttons } = site.words
   const sec = site.sections.itinerary
   // Opens on the admin's featured journey; the visitor can switch to any other.
   const [picked, setPicked] = useState(null)
-  const places = byRoute(journeys)
   const featured = places.find((j) => j.slug === picked) || main
   const at = places.findIndex((j) => j.slug === featured.slug)
   const [active, setActive] = useState(0) // follows scrolling

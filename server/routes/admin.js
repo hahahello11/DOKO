@@ -26,6 +26,7 @@ r.get('/overview', (_req, res) => {
     requests: count('SELECT COUNT(*) n FROM requests'),
     newRequests: count("SELECT COUNT(*) n FROM requests WHERE status = 'received'"),
     newEnquiries: count("SELECT COUNT(*) n FROM enquiries WHERE status = 'new'"),
+    waitingStories: count('SELECT COUNT(*) n FROM testimonials WHERE waiting = 1'),
     subscribers: count('SELECT COUNT(*) n FROM subscribers'),
     lastBackup: lastBackup(),
   })
@@ -115,6 +116,11 @@ function simpleCrud(name, table, input, list) {
   })
 }
 simpleCrud('experiences', 'experiences', experienceInput, listExperiences)
+// Approving a visitor's story publishes it and takes it off the waiting list.
+r.post('/testimonials/:id/approve', (req, res) => {
+  const info = db.prepare('UPDATE testimonials SET waiting = 0, published = 1 WHERE id = ?').run(req.params.id)
+  info.changes ? res.json({ ok: true }) : notFound(res)
+})
 simpleCrud('testimonials', 'testimonials', testimonialInput, listTestimonials)
 
 // Reorder any list: body { ids: [3, 1, 2] }

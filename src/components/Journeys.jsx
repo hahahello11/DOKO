@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { img } from '../lib/media'
 import { useNear } from '../lib/near'
 import { useContent } from '../lib/store'
-import { byRoute } from '../lib/route'
 import { Heading, Lines } from './Rich'
 import ChapterLine from './ChapterLine'
 import { HeartButton } from './Account'
@@ -19,8 +18,8 @@ export default function Journeys({ onOpen }) {
   const sec = site.sections.journeys
   const [filter, setFilter] = useState('all')
 
-  // Same order as the Atlas route (west to east), so the list and the map read alike.
-  const matching = byRoute(journeys).filter((j) =>
+  // In the admin's order, like every list of tours. Only the Atlas route runs west to east.
+  const matching = journeys.filter((j) =>
     filter === 'short' ? j.days < 10 : filter === 'long' ? j.days >= 10 : filter === 'easy' ? j.level.startsWith('Easy') : true,
   )
 

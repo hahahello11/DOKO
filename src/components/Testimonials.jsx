@@ -1,24 +1,29 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { img } from '../lib/media'
 import { useContent } from '../lib/store'
 import { useAutoplay } from '../lib/autoplay'
 import ChapterLine from './ChapterLine'
 import { PlayButton } from './Controls'
+import ShareStory from './ShareStory'
 
 export default function Testimonials() {
   const { testimonials, site } = useContent()
   const [i, setI] = useState(0)
   const root = useRef(null)
-  const t = testimonials[i % Math.max(1, testimonials.length)]
-  const go = (d) => setI((v) => (v + d + testimonials.length) % testimonials.length)
+  const [writing, setWriting] = useState(false)
+  const n = testimonials.length
+  const at = i % n // stories come and go while the page is open
+  const t = testimonials[at]
+  const go = (d) => setI((at + d + n) % n)
 
-  // Hovering doesn't pause: this section fills a laptop screen, so the pointer is nearly always on it.
-  const { playing, running, toggle } = useAutoplay(root, {
+  // Pressing and holding the story pauses it. Hovering doesn't: this section fills a laptop screen,
+  // so the pointer is nearly always on it.
+  const { playing, running, toggle, press } = useAutoplay(root, {
     seconds: site.sections.testimonials.seconds,
-    step: i,
+    step: at,
     next: () => go(1),
-    enabled: testimonials.length > 1,
+    enabled: n > 1 && !writing,
   })
 
   return (
@@ -34,21 +39,21 @@ export default function Testimonials() {
         <ChapterLine n="07" title={site.sections.testimonials.chapter} light className="" />
         <h2 id="voices-title" className="sr-only">Testimonials</h2>
 
-        <div className="mt-14 min-h-[22rem] md:mt-20 md:min-h-[26rem]" aria-live={running ? 'off' : 'polite'}>
+        <div {...press} className="mt-14 min-h-[22rem] [-webkit-touch-callout:none] md:mt-20 md:min-h-[26rem] [@media(hover:none)]:select-none" aria-live={running ? 'off' : 'polite'}>
           <AnimatePresence mode="wait">
             <motion.figure
-              key={i}
+              key={t.id}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.4 }}
             >
-              <blockquote className="display max-w-6xl text-4xl leading-[1.08] md:text-[4.4vw]">
+              <blockquote className={`display max-w-6xl leading-[1.08] ${t.quote.length > 200 ? 'text-3xl md:text-[2.8vw]' : 'text-4xl md:text-[4.4vw]'}`}>
                 <span className="text-brass">&ldquo;</span>
                 {t.quote.split(' ').map((w, k, all) => (
-                  <span key={k} className="inline-block overflow-hidden align-bottom">
+                  <Fragment key={k}><span className="inline-block overflow-hidden align-bottom">
                     <motion.span
-                      className="inline-block pr-[0.22em]"
+                      className="inline-block pr-[0.02em]"
                       initial={{ y: '100%' }}
                       animate={{ y: 0 }}
                       transition={{ duration: 0.8, delay: k * 0.018, ease: [0.16, 1, 0.3, 1] }}
@@ -56,7 +61,7 @@ export default function Testimonials() {
                       {w}
                       {k === all.length - 1 && <span className="text-brass">&rdquo;</span>}
                     </motion.span>
-                  </span>
+                  </span>{' '}</Fragment>
                 ))}
               </blockquote>
               <figcaption className="mt-10 flex items-center gap-4">
@@ -72,30 +77,31 @@ export default function Testimonials() {
           </AnimatePresence>
         </div>
 
-        <div className="mt-10 flex items-center gap-3">
+        <div className="mt-10 flex flex-wrap items-center gap-3">
           <button onClick={() => go(-1)} aria-label="Previous story" className="flex h-12 w-12 items-center justify-center rounded-full border border-sand/40 transition-colors hover:bg-sand hover:text-deep">
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
           </button>
           <button onClick={() => go(1)} aria-label="Next story" className="flex h-12 w-12 items-center justify-center rounded-full border border-sand/40 transition-colors hover:bg-sand hover:text-deep">
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </button>
-          {testimonials.length > 1 && <PlayButton playing={playing} onClick={toggle} what="the stories" light />}
+          {n > 1 && <PlayButton playing={playing} onClick={toggle} what="the stories" light />}
           <div className="ml-1 flex gap-2 sm:ml-4">
             {testimonials.map((_, k) => (
               <button
                 key={k}
                 onClick={() => setI(k)}
                 aria-label={`Show story ${k + 1}`}
-                aria-current={k === i}
+                aria-current={k === at}
                 className="flex h-11 w-8 items-center"
               >
-                <span className={`block h-0.5 w-full transition-colors ${k === i ? 'bg-brass' : 'bg-sand/30'}`} />
+                <span className={`block h-0.5 w-full transition-colors ${k === at ? 'bg-brass' : 'bg-sand/30'}`} />
               </button>
             ))}
           </div>
-          <p className="ml-auto hidden shrink-0 whitespace-nowrap tabular-nums text-sand/70 sm:block">
-            {i + 1} of {testimonials.length}
+          <p className="ml-3 hidden shrink-0 whitespace-nowrap tabular-nums text-sand/70 sm:block">
+            {at + 1} of {n}
           </p>
+          <div className="w-full pt-5 sm:ml-auto sm:w-auto sm:pt-0"><ShareStory onOpenChange={setWriting} /></div>
         </div>
       </div>
     </section>
