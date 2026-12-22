@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { useContent } from '../lib/store'
 import LocationPicker from './LocationPicker'
-import { activities, landscapes, months } from '../data/content'
+import { months } from '../data/options'
+import { mayLeave, useUnsaved } from './unsaved'
 import { Button, Chips, Err, IconButton, Icon, ImageInput, Text } from './ui'
 
 const blank = {
@@ -34,8 +35,12 @@ function Section({ title, children, note }) {
 
 export default function JourneyEditor({ item, onClose, onSaved }) {
   const content = useContent()
+  const { landscapes, activities } = content.site.lists
   const isNew = !item
   const [f, setF] = useState(() => (item ? { ...blank, ...item, rate: item.rate ?? '', includes: item.includes?.length ? item.includes : [''] } : blank))
+  const [start] = useState(() => JSON.stringify(f))
+  useUnsaved(JSON.stringify(f) !== start)
+  const cancel = () => mayLeave() && onClose()
   const [slugTouched, setSlugTouched] = useState(!isNew)
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
@@ -95,11 +100,11 @@ export default function JourneyEditor({ item, onClose, onSaved }) {
     <form onSubmit={save} noValidate className="mx-auto max-w-4xl space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <button type="button" onClick={onClose} className="text-sm font-semibold text-teal hover:text-ocean">← All journeys</button>
+          <button type="button" onClick={cancel} className="text-sm font-semibold text-teal hover:text-ocean">← All journeys</button>
           <h1 ref={top} tabIndex={-1} className="display mt-2 text-5xl text-ink outline-none">{isNew ? 'New journey' : f.title || 'Edit journey'}</h1>
         </div>
         {!isNew && (
-          <a href={`#/journey/${item.slug}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-teal hover:text-ocean">
+          <a href={`/tours/${item.slug}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-teal hover:text-ocean">
             View on site ↗
           </a>
         )}
@@ -114,7 +119,7 @@ export default function JourneyEditor({ item, onClose, onSaved }) {
         </div>
         <Text
           label="Web address"
-          hint={`(doko.travel/#/journey/${f.slug || '…'})`}
+          hint={`(${window.location.host}/tours/${f.slug || '…'}${!isNew && f.slug !== item.slug ? ', the old address will lead here' : ''})`}
           value={f.slug}
           onChange={(e) => {
             setSlugTouched(true)
@@ -275,7 +280,7 @@ export default function JourneyEditor({ item, onClose, onSaved }) {
       <div className="sticky bottom-0 z-10 -mx-5 flex items-center justify-between gap-4 border-t border-ink/10 bg-sand/95 px-5 py-4 backdrop-blur">
         <p role="alert" className="text-sm font-medium text-[#9b2c1c]">{message}</p>
         <div className="flex gap-2">
-          <Button variant="quiet" onClick={onClose}>Cancel</Button>
+          <Button variant="quiet" onClick={cancel}>Cancel</Button>
           <Button type="submit" busy={busy}>{isNew ? 'Create journey' : 'Save changes'}</Button>
         </div>
       </div>

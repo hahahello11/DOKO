@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { img, srcSet } from '../data/content'
+import { img, srcSet } from '../lib/media'
 import { useAutoplay } from '../lib/autoplay'
+import { useNear } from '../lib/near'
 import { useContent } from '../lib/store'
 import { byRoute } from '../lib/route'
 import { Heading, Lines } from './Rich'
@@ -14,6 +15,7 @@ const SIZES = [600, 1000, 1600]
 export default function Destinations({ onOpen }) {
   const root = useRef(null)
   const { homeJourneys, site } = useContent()
+  const { tours } = site.words
   const sec = site.sections.destinations
   const places = byRoute(homeJourneys)
   const n = places.length
@@ -24,7 +26,9 @@ export default function Destinations({ onOpen }) {
   const { playing, running, toggle } = useAutoplay(root, { seconds: sec.seconds, step: at, next: () => go(at + 1), enabled: n > 1 })
 
   // Fetch the neighbours early so a change never opens on an empty frame.
+  const near = useNear(root)
   useEffect(() => {
+    if (!near) return
     for (const k of [at + 1, at - 1]) {
       const p = places[(k + n) % n]
       const im = new Image()
@@ -32,7 +36,7 @@ export default function Destinations({ onOpen }) {
       im.srcset = srcSet(p.image, SIZES)
       im.src = img(p.image, 1000)
     }
-  }, [at, homeJourneys])
+  }, [near, at, homeJourneys])
 
   const touch = useRef(null)
   const onTouchEnd = (e) => {
@@ -64,7 +68,7 @@ export default function Destinations({ onOpen }) {
 
           <div role="group" aria-roledescription="carousel" aria-label="Places" className="min-w-0 lg:col-span-8">
             <a
-              href={`#/journey/${j.slug}`}
+              href={`/tours/${j.slug}`}
               onClick={(e) => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey) return
                 e.preventDefault()
@@ -85,6 +89,7 @@ export default function Destinations({ onOpen }) {
                   className="absolute inset-0"
                 >
                   <motion.img
+                    loading="lazy"
                     src={img(j.image, 1000)}
                     srcSet={srcSet(j.image, SIZES)}
                     sizes="(min-width:1024px) 66vw, 100vw"
@@ -102,7 +107,7 @@ export default function Destinations({ onOpen }) {
                       <p className="mt-3 max-w-md text-sand/85">{j.kicker}</p>
                     </div>
                     <span className="hidden shrink-0 border-b border-sand/50 pb-1 transition-colors duration-300 group-hover:border-brass group-hover:text-brass md:block">
-                      {j.days} days, from ${j.price.toLocaleString()}
+                      {j.days} {tours.days}, {tours.from} ${j.price.toLocaleString()}
                     </span>
                   </div>
                 </motion.div>

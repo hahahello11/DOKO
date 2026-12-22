@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { credits } from '../data/content'
+import { credits } from '../data/options'
 import { useContent } from '../lib/store'
 import { Heading } from './Rich'
 import ChapterLine from './ChapterLine'
@@ -11,6 +11,7 @@ export default function Footer({ goTo, chapter = false }) {
   const site = content?.site ?? SITE_DEFAULTS
   const { brand, newsletter } = site
   const sec = site.sections.footer
+  const { menu: w, buttons } = site.words
   const filmCredits = [...new Set(site.hero.clips.map((c) => c.credit).filter(Boolean))].join(', ')
   const photographers = [...new Set([...(content?.journeys || []).map((j) => j.credit).filter(Boolean), ...credits])]
   const [email, setEmail] = useState('')
@@ -65,14 +66,14 @@ export default function Footer({ goTo, chapter = false }) {
 
           <nav aria-label="Footer" className="grid grid-cols-2 gap-8 text-sm md:col-span-4">
             <ul className="space-y-3">
-              {[['destinations', 'Destinations'], ['atlas', 'Atlas'], ['planner', 'Plan a trip']].map(([id, l]) => (
+              {[['destinations', w.destinations], ['atlas', w.atlas], ['planner', w.plan]].map(([id, l]) => (
                 <li key={id}>
-                  <a href={`#${id}`} onClick={(e) => { e.preventDefault(); goTo(id) }} className="link-underline text-sand/85 hover:text-sand">{l}</a>
+                  <a href={`/#${id}`} onClick={(e) => { e.preventDefault(); goTo(id) }} className="link-underline text-sand/85 hover:text-sand">{l}</a>
                 </li>
               ))}
-              {[['tours', 'All tours'], ['services', 'Services'], ['about', 'About us'], ['contact', 'Contact'], ['faq', 'FAQ']].map(([to, l]) => (
+              {[['tours', w.allTours], ['services', w.services], ['about', w.about], ['contact', w.contact], ['faq', w.faq]].map(([to, l]) => (
                 <li key={to}>
-                  <a href={`#/${to}`} className="link-underline text-sand/85 hover:text-sand">{l}</a>
+                  <a href={`/${to}`} className="link-underline text-sand/85 hover:text-sand">{l}</a>
                 </li>
               ))}
             </ul>
@@ -105,15 +106,15 @@ export default function Footer({ goTo, chapter = false }) {
                     aria-invalid={state === 'error'}
                     aria-describedby={state === 'error' ? 'news-err' : undefined}
                     placeholder="you@example.com"
-                    className="min-h-12 flex-1 bg-transparent text-sand outline-none placeholder:text-sand/50"
+                    className="min-h-12 min-w-0 flex-1 bg-transparent text-sand outline-none placeholder:text-sand/50"
                   />
                   <button
                     type="submit"
                     disabled={state === 'sending'}
-                    className="flex min-h-12 items-center gap-2 px-2 font-medium text-brass transition-colors hover:text-sand disabled:cursor-wait disabled:opacity-70"
+                    className="flex min-h-12 shrink-0 items-center gap-2 px-2 font-medium text-brass transition-colors hover:text-sand disabled:cursor-wait disabled:opacity-70"
                   >
                     {state === 'sending' && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brass/30 border-t-brass" aria-hidden="true" />}
-                    {state === 'sending' ? 'Joining…' : 'Subscribe'}
+                    {state === 'sending' ? 'Joining…' : buttons.subscribe}
                   </button>
                 </div>
                 {state === 'error' && <p id="news-err" role="alert" className="mt-2 text-sm text-brass">{message}</p>}
@@ -123,18 +124,19 @@ export default function Footer({ goTo, chapter = false }) {
         </div>
 
         <div className="mt-16 flex flex-col gap-4 border-t border-sand/15 pt-8 text-xs text-sand/60 md:flex-row md:justify-between">
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-2 self-start">
             <span>© {new Date().getFullYear()} {brand.name}.</span>
-            <a href="#/admin" className="link-underline inline-flex min-h-6 items-center text-sand/70 transition-colors hover:text-sand">
-              Staff sign-in
+            <a href="/admin" className="link-underline inline-flex min-h-6 items-center text-sand/70 transition-colors hover:text-sand">
+              {w.staff}
             </a>
-            {[['terms', 'Terms'], ['privacy', 'Privacy']].map(([to, l]) => (
-              <a key={to} href={`#/${to}`} className="link-underline inline-flex min-h-6 items-center text-sand/70 transition-colors hover:text-sand">{l}</a>
+            {[['terms', w.terms], ['privacy', w.privacy]].map(([to, l]) => (
+              <a key={to} href={`/${to}`} className="link-underline inline-flex min-h-6 items-center text-sand/70 transition-colors hover:text-sand">{l}</a>
             ))}
           </p>
-          <p className="max-w-3xl md:text-right">
-            Photography via Unsplash: {photographers.join(', ')}. {filmCredits && <>Films: {filmCredits}.</>}
-          </p>
+          <details className="max-w-3xl md:text-right">
+            <summary className="min-h-6 cursor-pointer text-sand/70 transition-colors hover:text-sand">{w.photoCredits}</summary>
+            <p className="mt-3">Photography via Unsplash: {photographers.join(', ')}. {filmCredits && <>Films: {filmCredits}.</>}</p>
+          </details>
         </div>
       </div>
     </footer>

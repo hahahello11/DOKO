@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { gsap } from 'gsap'
 import { useGSAP } from '@gsap/react'
-import { img } from '../data/content'
+import { img } from '../lib/media'
 import { prefersReducedMotion, scrollToId } from '../lib/scroll'
 import { useContent } from '../lib/store'
 import { Lines } from './Rich'
@@ -20,7 +20,9 @@ export default function Hero({ ready }) {
   const lines = [hero.line1, hero.line2, hero.line3].filter(Boolean)
   const root = useRef(null)
   const videos = useRef([])
-  const [playing, setPlaying] = useState(!prefersReducedMotion())
+  // Films wait for a tap when the visitor asked for less motion or is saving data.
+  const [calm] = useState(() => prefersReducedMotion() || !!navigator.connection?.saveData)
+  const [playing, setPlaying] = useState(!calm)
   const [active, setActive] = useState(0)
   // Later clips only start downloading once the first one is playing.
   const [loaded, setLoaded] = useState(() => clips.map((_, i) => i === 0))
@@ -99,12 +101,12 @@ export default function Hero({ ready }) {
             className="absolute inset-0 h-full w-full object-cover transition-opacity ease-in-out"
             style={{ opacity: i === active ? 1 : 0, transitionDuration: `${FADE_MS}ms` }}
             src={loaded[i] ? (small && c.small) || c.video : undefined}
-            poster={i === 0 ? img(hero.poster, 1920) : undefined}
-            autoPlay={i === 0 && !prefersReducedMotion()}
+            poster={i === 0 ? img(hero.poster, small ? 900 : 1920) : undefined}
+            autoPlay={i === 0 && !calm}
             muted
             loop
             playsInline
-            preload={i === 0 ? 'metadata' : 'auto'}
+            preload={calm ? 'none' : i === 0 ? 'metadata' : 'auto'}
             aria-hidden="true"
             onPlaying={i === 0 ? () => setLoaded((l) => l.map(() => true)) : undefined}
             onCanPlayThrough={() => setCanPlay((r) => (r[i] ? r : r.map((x, j) => (j === i ? true : x))))}
@@ -162,7 +164,7 @@ export default function Hero({ ready }) {
               onClick={() => scrollToId('destinations')}
               className="group flex min-h-12 shrink-0 whitespace-nowrap items-center gap-3 bg-sand px-6 font-medium text-deep transition-colors duration-200 hover:bg-brass"
             >
-              Start exploring
+              {site.words.buttons.explore}
               <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg>
             </button>
             <button

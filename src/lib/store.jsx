@@ -1,10 +1,10 @@
 // Site-wide state: editable content (from the API) and the signed-in visitor/admin.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api'
-import * as fallback from '../data/content'
 import { mergeSite } from '../data/site'
 
 const ContentCtx = createContext(null)
+const OfflineCtx = createContext(null)
 const AuthCtx = createContext(null)
 const REFRESH_MS = 2 * 60 * 1000
 
@@ -18,10 +18,11 @@ const initialsOf = (name) =>
     .join('')
 
 // Shape API content the way components expect (numbers, initials, a featured journey).
-function normalise({ journeys, experiences, testimonials, site }) {
+function normalise({ journeys, experiences, testimonials, site, redirects = {} }) {
   const featured = journeys.find((j) => j.featured) || journeys[0]
   return {
     site: mergeSite(site),
+    redirects,
     journeys,
     // The home page shows a selection; the Tours page shows everything.
     homeJourneys: journeys.filter((j) => j.onHome !== false || j === featured),
@@ -31,10 +32,24 @@ function normalise({ journeys, experiences, testimonials, site }) {
   }
 }
 
-export function ContentProvider({ children }) {
-  const [content, setContent] = useState(null)
+const rawOf = (d) => JSON.stringify([d.journeys, d.experiences, d.testimonials, d.site, d.redirects])
 
-  const lastRaw = useRef('')
+/** The live server puts the content inside the page, so the first draw needs no extra request. */
+function embedded() {
+  try {
+    const data = JSON.parse(document.getElementById('content')?.textContent || 'null')
+    return data?.journeys?.length ? data : null
+  } catch {
+    return null
+  }
+}
+
+export function ContentProvider({ children }) {
+  const [first] = useState(embedded)
+  const [content, setContent] = useState(() => (first ? normalise(first) : null))
+  const [down, setDown] = useState(false)
+
+  const lastRaw = useRef(first ? rawOf(first) : '')
   const retry = useRef({ timer: null, wait: 3000 })
 
   const load = useCallback(async () => {
@@ -42,15 +57,16 @@ export function ContentProvider({ children }) {
       const data = await api('/content')
       if (!data.journeys?.length) throw new Error('empty')
       retry.current.wait = 3000
+      setDown(false)
       // Only re-render when something actually changed.
-      const raw = JSON.stringify([data.journeys, data.experiences, data.testimonials, data.site])
+      const raw = rawOf(data)
       if (raw === lastRaw.current) return
       lastRaw.current = raw
       setContent(normalise(data))
     } catch {
-      // API down: show the launch content so the site still works,
-      // and keep trying (3s, 6s, 12s… up to a minute) until the real content arrives.
-      setContent((c) => c || normalise(fallback))
+      // Keep whatever is on screen. With nothing yet, App says so: old demo prices must never show.
+      // Try again after 3s, 6s, 12s… up to a minute.
+      setDown(true)
       clearTimeout(retry.current.timer)
       retry.current.timer = setTimeout(load, retry.current.wait)
       retry.current.wait = Math.min(60000, retry.current.wait * 2)
@@ -58,7 +74,7 @@ export function ContentProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    load()
+    if (!first) load()
     // Pick up admin edits on pages that are already open:
     // every couple of minutes while visible, and whenever the visitor comes back to the tab.
     const every = setInterval(() => {
@@ -79,20 +95,19 @@ export function ContentProvider({ children }) {
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('focus', onVisible)
     }
-  }, [load])
-
-  // Keep the search description in step with the admin's settings (App sets the tab title).
-  useEffect(() => {
-    const seo = content?.site?.seo
-    if (!seo) return
-    document.querySelector('meta[name="description"]')?.setAttribute('content', seo.description)
-  }, [content])
+  }, [load, first])
 
   const value = useMemo(() => (content ? { ...content, reload: load } : null), [content, load])
-  return <ContentCtx.Provider value={value}>{children}</ContentCtx.Provider>
+  return (
+    <ContentCtx.Provider value={value}>
+      <OfflineCtx.Provider value={down ? load : null}>{children}</OfflineCtx.Provider>
+    </ContentCtx.Provider>
+  )
 }
 
 export const useContent = () => useContext(ContentCtx)
+/** Null while the server answers; otherwise a function that tries again. */
+export const useOffline = () => useContext(OfflineCtx)
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)

@@ -1,0 +1,42 @@
+// Page addresses, shared by the browser and the server. No browser APIs in here.
+export const tourPath = (slug) => `/tours/${slug}`
+
+export const PAGES = ['tours', 'services', 'about', 'contact', 'faq', 'terms', 'privacy', 'login', 'signup', 'forgot', 'reset', 'account', 'admin']
+/** Pages that search engines should leave alone. */
+export const PRIVATE_PAGES = ['login', 'signup', 'forgot', 'reset', 'account', 'admin']
+
+export function matchRoute(pathname) {
+  const p = pathname.replace(/\/+$/, '') || '/'
+  if (p === '/') return { name: 'home' }
+  const tour = p.match(/^\/tours\/([a-z0-9-]+)$/)
+  if (tour) return { name: 'journey', slug: tour[1] }
+  const n = p.slice(1)
+  return PAGES.includes(n) ? { name: n } : { name: 'missing' }
+}
+
+/** Addresses used to look like "/#/journey/khumbu". Returns today's address, or null. */
+export function legacyPath(hash) {
+  if (!hash.startsWith('#/')) return null
+  const [path, query = ''] = hash.slice(1).split('?')
+  const token = path === '/reset' && new URLSearchParams(query).get('token')
+  if (token) return `/reset#token=${token}`
+  return path.replace(/^\/journey\//, '/tours/') + (query ? `?${query}` : '')
+}
+
+/** Name and description of a page, the same whether the server or the browser sets them. */
+export function describePage(route, { site, journeys }) {
+  const { seo, brand, words, pages } = site
+  const named = (name, description) => ({ name, title: `${name} | ${brand.name}`, description: description || seo.description })
+  if (route.name === 'home') return { name: '', title: seo.title, description: seo.description }
+  if (route.name === 'journey') {
+    const j = journeys.find((x) => x.slug === route.slug)
+    if (!j) return { ...named(pages.notFound.title), missing: true }
+    const short = j.summary.length > 160 ? `${j.summary.slice(0, 157).replace(/\s+\S*$/, '')}…` : j.summary
+    return { ...named(j.place === j.region ? `${j.title}, ${j.region}` : `${j.title}, ${j.place}`, short), journey: j }
+  }
+  if (route.name === 'missing') return { ...named(pages.notFound.title), missing: true }
+  if (route.name === 'admin') return named('Admin')
+  if (route.name === 'account') return named(words.menu.myTrips)
+  if (route.name === 'tours') return named(words.menu.allTours, pages.tours.intro)
+  return named(words.account[route.name] || words.menu[route.name], pages[route.name]?.intro)
+}

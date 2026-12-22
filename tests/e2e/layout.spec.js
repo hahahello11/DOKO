@@ -1,0 +1,84 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, PAGES, settle, test } from './base.js'
+
+const SIZES = [[320, 640], [375, 812], [768, 1024], [1024, 768], [1440, 900]]
+
+/** Text and controls past the edge. Photos are left out: their frames crop them on purpose. */
+const offSide = () => {
+  const w = document.documentElement.clientWidth
+  const wide = document.documentElement.scrollWidth > w ? ['the page itself'] : []
+  for (const el of document.querySelectorAll('main :is(h1,h2,p,button,input,select,textarea), footer :is(p,button,input,a)')) {
+    const b = el.getBoundingClientRect()
+    if (b.width > 1 && b.left > -100 && b.right > w + 1 && !el.closest('[aria-hidden]')) wide.push(`${el.tagName} ${el.textContent.slice(0, 30)}`)
+  }
+  return wide
+}
+
+// Each page is opened once and checked at every size.
+for (const path of PAGES) {
+  test(`${path} fits every screen and follows the accessibility rules`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto(path)
+    await settle(page)
+    await page.waitForTimeout(900) // entrance movement finishes
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(150)
+      expect(await page.evaluate(offSide), `off the side at ${width}px`).toEqual([])
+      if (width !== 375 && width !== 1440) continue
+      // Text over photos can't be measured by this tool, so contrast is checked by eye.
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).disableRules(['color-contrast']).analyze()
+      expect(violations.map((v) => `${v.id}: ${v.nodes.map((x) => x.target).join(' | ')}`), `accessibility at ${width}px`).toEqual([])
+    }
+  })
+}
+
+test('the open menu keeps the keyboard, and Escape gives it back', async ({ page }) => {
+  await page.goto('/about')
+  await settle(page)
+  const toggle = page.getByRole('button', { name: 'Open menu' })
+  await toggle.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#menu')).toBeVisible()
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => !!document.activeElement.closest('#page'))).toBe(false)
+  }
+  await page.keyboard.press('Escape')
+  await expect(toggle).toBeFocused()
+  await expect(page.locator('#menu')).toHaveCount(0)
+  expect(await page.evaluate(() => document.getElementById('page').inert)).toBe(false)
+})
+
+test('phone map: only the chosen place is named, and a tap picks the nearest pin', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.locator('[data-map]').scrollIntoViewIfNeeded()
+  const names = page.locator('[data-map] text:visible')
+  await expect(names).toHaveCount(1)
+  const pin = page.locator('[data-pin][aria-label="Patagonia, Chile"], [data-pin][aria-label^="Patagonia"]').first()
+  const b = await pin.locator('.ring').boundingBox()
+  expect(b.width).toBeGreaterThan(11)
+  await page.mouse.click(b.x + b.width / 2 + 12, b.y + b.height / 2)
+  await expect(names).toHaveText('Patagonia')
+  const label = await names.boundingBox()
+  expect(label.height).toBeGreaterThan(13)
+  expect(label.x).toBeGreaterThanOrEqual(0)
+  expect(label.x + label.width).toBeLessThanOrEqual(375)
+})
+
+test.describe('with motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+  test('phone: the caption in “Our way” stays clear of the numbers', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/')
+  await settle(page)
+  const caption = page.locator('figcaption').first()
+  await caption.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(600)
+  const c = await caption.boundingBox()
+  const d = await page.locator('section[aria-labelledby=manifesto-title] dl').boundingBox()
+  expect(c.y + c.height).toBeLessThanOrEqual(d.y)
+})
+})

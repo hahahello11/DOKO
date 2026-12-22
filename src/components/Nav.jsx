@@ -1,23 +1,26 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { lockScroll } from '../lib/scroll'
 import { useAuth, useContent } from '../lib/store'
 import { byRoute } from '../lib/route'
 
+// `id` is a chapter of the home page, `href` a page of its own. Names come from the admin.
 const links = [
-  { id: 'destinations', label: 'Destinations' },
-  { href: '#/tours', label: 'Tours' },
-  { id: 'atlas', label: 'Atlas' },
-  { id: 'experiences', label: 'Experiences', menuOnly: true },
-  { id: 'voices', label: 'Stories' },
-  { href: '#/services', label: 'Services' },
-  { href: '#/contact', label: 'Contact' },
+  { id: 'destinations', word: 'destinations' },
+  { href: '/tours', word: 'tours' },
+  { id: 'atlas', word: 'atlas' },
+  { id: 'experiences', word: 'experiences', menuOnly: true },
+  { id: 'voices', word: 'stories' },
+  { href: '/services', word: 'services' },
+  { href: '/contact', word: 'contact' },
 ]
 const ease = [0.76, 0, 0.24, 1]
 
 export default function Nav({ goTo, solid = false }) {
   const { homeJourneys, site } = useContent()
   const { brand } = site
+  const w = site.words.menu
+  const toggle = useRef(null)
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -39,9 +42,20 @@ export default function Nav({ goTo, solid = false }) {
 
   useEffect(() => {
     lockScroll(open)
-    const onKey = (e) => e.key === 'Escape' && setOpen(false)
+    if (!open) return
+    // The page behind the open menu can't be reached by keyboard or screen reader.
+    const page = document.getElementById('page')
+    page.inert = true
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      toggle.current?.focus()
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      page.inert = false
+      window.removeEventListener('keydown', onKey)
+    }
   }, [open])
 
   const go = (id) => {
@@ -63,7 +77,7 @@ export default function Nav({ goTo, solid = false }) {
           }`}
         >
           <a
-            href="#/"
+            href="/"
             onClick={(e) => {
               e.preventDefault()
               go('top')
@@ -73,14 +87,14 @@ export default function Nav({ goTo, solid = false }) {
           >
             <Logo />
             <span className="text-sm font-bold tracking-[0.3em]">DOKO</span>
-            <span className="hidden text-[0.65rem] tracking-[0.2em] text-sand/70 sm:inline">TOURS &amp; TRAVELS</span>
+            <span className="hidden text-[0.65rem] tracking-[0.2em] text-sand/70 sm:inline">{w.tagline}</span>
           </a>
 
           <ul className="hidden items-center gap-7 lg:flex">
             {links.filter((l) => !l.menuOnly).map((l) => (
-              <li key={l.label}>
+              <li key={l.word}>
                 <a
-                  href={l.href || `#${l.id}`}
+                  href={l.href || `/#${l.id}`}
                   onClick={(e) => {
                     if (l.href) return
                     e.preventDefault()
@@ -88,7 +102,7 @@ export default function Nav({ goTo, solid = false }) {
                   }}
                   className="link-underline py-1 text-sm text-sand/90 transition-colors hover:text-sand"
                 >
-                  {l.label}
+                  {w[l.word]}
                 </a>
               </li>
             ))}
@@ -96,7 +110,7 @@ export default function Nav({ goTo, solid = false }) {
 
           <div className="flex items-center gap-2">
             <a
-              href={user ? '#/account' : '#/login'}
+              href={user ? '/account' : '/login'}
               onClick={() => setOpen(false)}
               className="flex min-h-11 items-center gap-2 rounded-full px-3 text-sm text-sand/90 transition-colors hover:bg-sand/10 hover:text-sand"
             >
@@ -105,14 +119,14 @@ export default function Nav({ goTo, solid = false }) {
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sand text-xs font-bold text-deep" aria-hidden="true">
                     {user.name.charAt(0).toUpperCase()}
                   </span>
-                  <span className="hidden md:inline">My trips</span>
-                  <span className="sr-only md:hidden">My trips</span>
+                  <span className="hidden md:inline">{w.myTrips}</span>
+                  <span className="sr-only md:hidden">{w.myTrips}</span>
                 </>
               ) : (
                 <>
                   <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
-                  <span className="hidden md:inline">Sign in</span>
-                  <span className="sr-only md:hidden">Sign in</span>
+                  <span className="hidden md:inline">{w.signIn}</span>
+                  <span className="sr-only md:hidden">{w.signIn}</span>
                 </>
               )}
             </a>
@@ -120,9 +134,10 @@ export default function Nav({ goTo, solid = false }) {
               onClick={() => go('planner')}
               className="mr-2 hidden min-h-11 border border-sand/45 px-6 text-sm text-sand transition-colors duration-300 hover:border-sand hover:bg-sand hover:text-deep sm:block"
             >
-              Plan a trip
+              {w.plan}
             </button>
             <button
+              ref={toggle}
               onClick={() => setOpen((o) => !o)}
               aria-expanded={open}
               aria-controls="menu"
@@ -140,8 +155,7 @@ export default function Nav({ goTo, solid = false }) {
         {open && (
           <motion.div
             id="menu"
-            role="dialog"
-            aria-modal="true"
+            role="group"
             aria-label="Site menu"
             initial={{ clipPath: 'circle(0% at calc(100% - 3rem) 2.6rem)' }}
             animate={{ clipPath: 'circle(150% at calc(100% - 3rem) 2.6rem)' }}
@@ -154,15 +168,15 @@ export default function Nav({ goTo, solid = false }) {
             <div aria-hidden="true" className="pointer-events-none sticky top-0 z-10 -mb-24 h-24 bg-gradient-to-b from-deep via-deep/95 to-deep/0" />
             <div className="mx-auto grid min-h-full max-w-7xl gap-12 px-6 pb-12 pt-28 md:grid-cols-[1.4fr_1fr] md:px-10">
               <ul className="flex flex-col gap-1">
-                {[...links, { id: 'planner', label: 'Plan a trip' }].map((l, i) => (
+                {[...links, { id: 'planner', word: 'plan' }].map((l, i) => (
                   <motion.li
-                    key={l.label}
+                    key={l.word}
                     initial={{ opacity: 0, y: 40 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.25 + i * 0.06, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
                   >
                     <a
-                      href={l.href || `#${l.id}`}
+                      href={l.href || `/#${l.id}`}
                       onClick={(e) => {
                         if (l.href) return setOpen(false)
                         e.preventDefault()
@@ -172,7 +186,7 @@ export default function Nav({ goTo, solid = false }) {
                     >
                       <span className="eyebrow w-8 text-brass">0{i + 1}</span>
                       <span className="display text-5xl transition-colors duration-300 group-hover:text-brass md:text-7xl">
-                        {l.label}
+                        {w[l.word]}
                       </span>
                     </a>
                   </motion.li>
@@ -184,12 +198,12 @@ export default function Nav({ goTo, solid = false }) {
                 transition={{ delay: 0.6 }}
                 className="flex flex-col justify-end gap-6"
               >
-                <p className="eyebrow text-brass">Journeys</p>
+                <p className="eyebrow text-brass">{w.journeys}</p>
                 <ul className="space-y-3">
                   {byRoute(homeJourneys).map((j) => (
                     <li key={j.slug}>
                       <a
-                        href={`#/journey/${j.slug}`}
+                        href={`/tours/${j.slug}`}
                         onClick={() => setOpen(false)}
                         className="link-underline text-lg text-sand/85 hover:text-sand"
                       >
@@ -199,8 +213,8 @@ export default function Nav({ goTo, solid = false }) {
                   ))}
                 </ul>
                 <p className="flex gap-6 text-lg text-sand/85">
-                  <a href="#/about" onClick={() => setOpen(false)} className="link-underline hover:text-sand">About us</a>
-                  <a href="#/faq" onClick={() => setOpen(false)} className="link-underline hover:text-sand">FAQ</a>
+                  <a href="/about" onClick={() => setOpen(false)} className="link-underline hover:text-sand">{w.about}</a>
+                  <a href="/faq" onClick={() => setOpen(false)} className="link-underline hover:text-sand">{w.faq}</a>
                 </p>
                 <p className="text-sm text-sand/60">{[brand.email, brand.phone].filter(Boolean).join(' · ')}</p>
               </motion.div>

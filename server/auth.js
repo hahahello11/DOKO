@@ -2,6 +2,7 @@
 import { randomBytes, scrypt as _scrypt, timingSafeEqual, createHash } from 'node:crypto'
 import { promisify } from 'node:util'
 import { db } from './db.js'
+import { siteOrigin } from './config.js'
 
 const scrypt = promisify(_scrypt)
 const KEYLEN = 64
@@ -44,15 +45,22 @@ export function rateLimited(key, max = 5, windowMs = 10 * 60 * 1000) {
   return list.length > max
 }
 export const clearRate = (key) => hits.delete(key)
+/** How many hits a key has in its window, without adding one. */
+export const rateCount = (key, windowMs) => (hits.get(key) || []).filter((t) => Date.now() - t < windowMs).length
+const LONGEST_WINDOW = 24 * 60 * 60 * 1000
 
 // ---- sessions -------------------------------------------------------------------
-const isProd = () => process.argv.includes('--prod')
-
 function readCookie(req, name) {
   const raw = req.headers.cookie || ''
   for (const part of raw.split(';')) {
     const [k, ...v] = part.trim().split('=')
-    if (k === name) return decodeURIComponent(v.join('='))
+    if (k === name) {
+      try {
+        return decodeURIComponent(v.join('='))
+      } catch {
+        return null // damaged cookie: treat as signed out
+      }
+    }
   }
   return null
 }
@@ -65,7 +73,7 @@ function setCookie(res, value, maxAgeMs) {
     'SameSite=Lax',
     `Max-Age=${Math.floor(maxAgeMs / 1000)}`,
   ]
-  if (isProd()) attrs.push('Secure')
+  if (siteOrigin().startsWith('https:')) attrs.push('Secure')
   res.append('Set-Cookie', attrs.join('; '))
 }
 
@@ -110,7 +118,7 @@ export function sameOrigin(req, res, next) {
   if (!origin) return next() // same-origin fetches from older browsers / curl
   try {
     const host = new URL(origin).host
-    const allowed = [req.headers.host, req.headers['x-forwarded-host']].filter(Boolean)
+    const allowed = [req.headers.host, new URL(siteOrigin()).host]
     if (allowed.includes(host)) return next()
   } catch {
     /* fall through */
@@ -121,6 +129,7 @@ export function sameOrigin(req, res, next) {
 // Periodic cleanup of expired sessions and reset tokens.
 setInterval(() => {
   const now = Date.now()
+  for (const [key, list] of hits) if (now - list.at(-1) > LONGEST_WINDOW) hits.delete(key)
   db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now)
   db.prepare('DELETE FROM password_resets WHERE expires_at < ?').run(now)
 }, 60 * 60 * 1000).unref()

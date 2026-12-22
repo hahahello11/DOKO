@@ -1,12 +1,18 @@
 // DOKO admin: edit journeys, experiences and testimonials; follow trip requests.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { useAuth, useContent } from '../lib/store'
 import { byRoute } from '../lib/route'
-import { img } from '../data/content'
+import { img } from '../lib/media'
 import JourneyEditor from './JourneyEditor'
 import SiteContent from './SiteContent'
 import Enquiries from './Enquiries'
+import Newsletter from './Newsletter'
+import '@fontsource/playfair-display/400.css'
+import '@fontsource/playfair-display/400-italic.css'
+import { navigate, useAddress } from '../lib/nav'
+import { showDate } from '../lib/estimate'
+import { mayLeave, useUnsaved } from './unsaved'
 import { Button, ConfirmDelete, IconButton, Icon, ImageInput, Text, useToast } from './ui'
 
 const TABS = [
@@ -16,6 +22,7 @@ const TABS = [
   { id: 'testimonials', label: 'Testimonials' },
   { id: 'requests', label: 'Trip requests' },
   { id: 'enquiries', label: 'Enquiries' },
+  { id: 'newsletter', label: 'Newsletter' },
   { id: 'site', label: 'Site content' },
 ]
 
@@ -48,7 +55,7 @@ function AdminLogin({ onDone }) {
           {error && <p role="alert" className="text-sm font-medium text-[#9b2c1c]">{error}</p>}
           <Button type="submit" busy={busy} className="w-full min-h-12">Sign in</Button>
         </div>
-        <a href="#/" className="mt-6 block text-center text-sm font-semibold text-teal hover:text-ocean">← Back to the website</a>
+        <a href="/" className="mt-6 block text-center text-sm font-semibold text-teal hover:text-ocean">← Back to the website</a>
       </form>
     </main>
   )
@@ -65,6 +72,7 @@ function Overview({ go }) {
         { n: o.newRequests, label: 'New trip requests', tab: 'requests', hot: o.newRequests > 0 },
         { n: o.newEnquiries, label: 'New enquiries', tab: 'enquiries', hot: o.newEnquiries > 0 },
         { n: o.requests, label: 'Requests in total', tab: 'requests' },
+        { n: o.subscribers, label: 'Newsletter sign-ups', tab: 'newsletter' },
         { n: o.users, label: 'Visitor accounts' },
       ]
     : []
@@ -72,7 +80,7 @@ function Overview({ go }) {
     <div>
       <h1 className="display text-5xl text-ink">Good to see you.</h1>
       <p className="mt-3 max-w-xl text-muted">Changes you save here appear on the website straight away. Hidden items stay in the admin until you publish them.</p>
-      <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {stats.map((s) => (
           <button
             key={s.label}
@@ -105,6 +113,11 @@ function Overview({ go }) {
           <span className="text-2xl text-teal">→</span>
         </button>
       </div>
+      {o && (
+        <p className="mt-8 text-sm text-muted">
+          {o.lastBackup ? `Last database backup: ${new Date(o.lastBackup).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}. One is made every day and the last 14 are kept.` : 'No database backup yet.'}
+        </p>
+      )}
     </div>
   )
 }
@@ -248,8 +261,16 @@ function Journeys({ toast, startNew, clearStartNew }) {
 function SimpleList({ kind, title, intro, fields, blank, summary, toast }) {
   const { items, error, setError, load, move } = useList(kind)
   const [editing, setEditing] = useState(null) // { id?, ...data }
+  const [start, setStart] = useState('')
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
+  useUnsaved(!!editing && JSON.stringify(editing) !== start)
+  const edit = (x) => {
+    if (!mayLeave()) return
+    setErrors({})
+    setStart(JSON.stringify(x))
+    setEditing(x)
+  }
 
   const save = async (e) => {
     e.preventDefault()
@@ -287,7 +308,7 @@ function SimpleList({ kind, title, intro, fields, blank, summary, toast }) {
         ),
       )}
       <div className="flex justify-end gap-2">
-        <Button variant="quiet" onClick={() => setEditing(null)}>Cancel</Button>
+        <Button variant="quiet" onClick={() => edit(null)}>Cancel</Button>
         <Button type="submit" busy={busy}>Save</Button>
       </div>
     </form>
@@ -300,7 +321,7 @@ function SimpleList({ kind, title, intro, fields, blank, summary, toast }) {
           <h1 className="display text-5xl text-ink">{title}</h1>
           <p className="mt-2 text-muted">{intro}</p>
         </div>
-        <Button onClick={() => { setErrors({}); setEditing({ ...blank }) }} disabled={!!editing && !editing.id}>{Icon.plus} Add</Button>
+        <Button onClick={() => edit({ ...blank })} disabled={!!editing && !editing.id}>{Icon.plus} Add</Button>
       </div>
       {error && <p role="alert" className="mt-6 text-[#9b2c1c]">{error}</p>}
       {editing && !editing.id && <div className="mt-8">{form}</div>}
@@ -321,7 +342,7 @@ function SimpleList({ kind, title, intro, fields, blank, summary, toast }) {
                   await api(`/admin/${kind}/${x.id}`, { method: 'PATCH', body: { published: v } }).catch((e) => setError(e.message))
                   load()
                 }}
-                onEdit={() => { setErrors({}); setEditing({ ...x }) }}
+                onEdit={() => edit({ ...x })}
                 what="this"
                 onDelete={async () => {
                   await api(`/admin/${kind}/${x.id}`, { method: 'DELETE' }).catch((e) => setError(e.message))
@@ -408,7 +429,7 @@ function Requests({ toast }) {
                   {r.name} <span className="font-normal text-muted">→ {r.title}</span>
                 </p>
                 <p className="text-sm text-muted">
-                  {r.month} · {r.days} days · {r.travellers} travellers · est. {money(r.total)}
+                  {r.departure ? `Departs ${showDate(r.departure)}` : r.month} · {r.days} days · {r.travellers} travellers · est. {money(r.total)}
                   {r.hasAccount && <span className="ml-2 rounded-full bg-teal/15 px-2 py-0.5 text-xs font-semibold text-teal">Has account</span>}
                 </p>
               </button>
@@ -429,6 +450,7 @@ function Requests({ toast }) {
               <dl className="mt-4 grid gap-x-8 gap-y-3 rounded-md bg-sand/70 p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 {[
                   ['Email', <a key="e" className="font-semibold text-teal underline" href={`mailto:${r.email}?subject=${encodeURIComponent(`Your DOKO trip ${r.ref}`)}`}>{r.email}</a>],
+                  ...(r.departure ? [['Departure', showDate(r.departure)]] : []),
                   ['Landscapes', (r.landscapes || []).join(', ') || '—'],
                   ['Pace', <span key="p" className="capitalize">{r.pace}</span>],
                   ['Comfort', <span key="c" className="capitalize">{r.comfort}</span>],
@@ -456,7 +478,16 @@ function Requests({ toast }) {
 export default function Admin() {
   const { admin, checked, refresh } = useAuth()
   const content = useContent()
-  const [tab, setTab] = useState('overview')
+  // The open tab is part of the address (/admin?tab=requests), so reloading keeps it.
+  const wanted = new URLSearchParams(useAddress().split('?')[1]).get('tab')
+  const tab = TABS.some((t) => t.id === wanted) ? wanted : 'overview'
+  const tabs = useRef(null)
+  useEffect(() => {
+    // On a phone the tab bar scrolls sideways: keep the open one in view.
+    const bar = tabs.current
+    const on = bar?.querySelector('[aria-current]')
+    if (on) bar.scrollTo({ left: on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2 })
+  }, [tab, admin, checked])
   const [startNew, setStartNew] = useState(false)
   const [toast, toastNode] = useToast()
   const clearStartNew = useCallback(() => setStartNew(false), [])
@@ -471,7 +502,7 @@ export default function Admin() {
   if (!admin) return <AdminLogin onDone={refresh} />
 
   const go = (t, extra) => {
-    setTab(t)
+    navigate(t === 'overview' ? '/admin' : `/admin?tab=${t}`)
     setStartNew(extra === 'new')
     window.scrollTo({ top: 0 })
   }
@@ -480,10 +511,10 @@ export default function Admin() {
     <div className="min-h-screen bg-sand lg:grid lg:grid-cols-[15rem_1fr]">
       <aside className="grain bg-deep text-sand lg:sticky lg:top-0 lg:h-screen">
         <div className="flex items-center justify-between p-5 lg:block lg:p-7">
-          <a href="#/" className="display text-3xl">DOKO</a>
+          <a href="/" className="display text-3xl">DOKO</a>
           <p className="eyebrow mt-1 hidden text-sea lg:block">Admin</p>
         </div>
-        <nav aria-label="Admin" className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-4">
+        <nav ref={tabs} aria-label="Admin" className="relative no-scrollbar flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-4">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -497,7 +528,7 @@ export default function Admin() {
           ))}
         </nav>
         <div className="flex gap-1 px-3 pb-3 lg:absolute lg:bottom-6 lg:block lg:w-full lg:space-y-1 lg:px-4">
-          <a href="#/" className="flex min-h-11 items-center rounded-md px-4 text-sm text-sand/80 hover:bg-sand/10 hover:text-sand">View website ↗</a>
+          <a href="/" className="flex min-h-11 items-center rounded-md px-4 text-sm text-sand/80 hover:bg-sand/10 hover:text-sand">View website ↗</a>
           <button
             type="button"
             onClick={async () => {
@@ -559,6 +590,7 @@ export default function Admin() {
         )}
         {tab === 'requests' && <Requests toast={notify} />}
         {tab === 'enquiries' && <Enquiries toast={toast} />}
+        {tab === 'newsletter' && <Newsletter toast={toast} />}
         {tab === 'site' && <SiteContent toast={notify} />}
       </main>
       {toastNode}

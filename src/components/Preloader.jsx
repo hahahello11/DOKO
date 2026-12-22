@@ -2,19 +2,16 @@ import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useContent } from '../lib/store'
 import { SITE_DEFAULTS } from '../data/site'
-import { prefersReducedMotion } from '../lib/scroll'
 
 const ease = [0.76, 0, 0.24, 1]
 
-export default function Preloader({ onDone }) {
-  const brand = (useContent()?.site ?? SITE_DEFAULTS).brand
+/** Counts to 100, then lifts. `waiting` holds it there until the content has arrived. */
+export default function Preloader({ onDone, waiting }) {
+  const { brand, words } = useContent()?.site ?? SITE_DEFAULTS
   const [count, setCount] = useState(0)
+  const [counted, setCounted] = useState(false)
 
   useEffect(() => {
-    if (prefersReducedMotion()) {
-      onDone()
-      return
-    }
     let raf
     const start = performance.now()
     const dur = 1700
@@ -22,11 +19,17 @@ export default function Preloader({ onDone }) {
       const p = Math.min(1, (now - start) / dur)
       setCount(Math.round((1 - Math.pow(1 - p, 3)) * 100))
       if (p < 1) raf = requestAnimationFrame(tick)
-      else setTimeout(onDone, 250)
+      else setCounted(true)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [onDone])
+  }, [])
+
+  useEffect(() => {
+    if (!counted || waiting) return
+    const id = setTimeout(onDone, 250)
+    return () => clearTimeout(id)
+  }, [counted, waiting, onDone])
 
   return (
     <motion.div
@@ -47,7 +50,7 @@ export default function Preloader({ onDone }) {
           transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
           className="display text-[18vw] leading-none md:text-[12vw]"
         >
-          Where <em>to?</em>
+          {words.menu.loadingTitle} <em>{words.menu.loadingAccent}</em>
         </motion.p>
       </div>
       <div className="flex items-end justify-between">

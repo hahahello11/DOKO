@@ -1,0 +1,6 @@
+# Same line endings on every computer, so changes show only what changed.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.woff2 binary

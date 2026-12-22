@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { gsap } from 'gsap'
 import { useGSAP } from '@gsap/react'
-import { img } from '../data/content'
+import { img } from '../lib/media'
 import { useContent } from '../lib/store'
 import ChapterLine from './ChapterLine'
 
@@ -24,6 +24,9 @@ export default function Manifesto() {
             scrollTrigger: { trigger: '[data-manifesto]', start: 'top 80%', end: 'bottom 45%', scrub: true },
           },
         )
+      })
+      // The drifting photos need room around them, which phones don't have.
+      mm.add('(prefers-reduced-motion: no-preference) and (min-width: 768px)', () => {
         gsap.utils.toArray('[data-float]').forEach((el) => {
           gsap.fromTo(
             el,

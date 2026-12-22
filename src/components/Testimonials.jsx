@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { img } from '../data/content'
+import { img } from '../lib/media'
 import { useContent } from '../lib/store'
 import { useAutoplay } from '../lib/autoplay'
 import ChapterLine from './ChapterLine'
@@ -29,7 +29,7 @@ export default function Testimonials() {
       aria-roledescription="carousel"
       className="grain relative overflow-hidden bg-ocean px-5 pb-24 pt-10 text-sand md:px-10 md:pb-40 md:pt-14"
     >
-      <img src={img('1606312563142-6647e31eaf6b', 1920)} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-15 mix-blend-luminosity" />
+      {site.sections.testimonials.photo && <img src={img(site.sections.testimonials.photo, 1920)} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-15 mix-blend-luminosity" />}
       <div className="relative mx-auto max-w-[1600px]">
         <ChapterLine n="07" title={site.sections.testimonials.chapter} light className="" />
         <h2 id="voices-title" className="sr-only">Testimonials</h2>

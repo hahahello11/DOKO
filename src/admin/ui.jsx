@@ -2,7 +2,8 @@
 import { useId, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { api } from '../lib/api'
-import { img } from '../data/content'
+import { shrink } from './photo'
+import { img } from '../lib/media'
 
 export const inputCls = (err) =>
   `mt-1.5 w-full rounded-md border bg-shell px-3 py-2.5 text-ink outline-none transition-colors focus:border-ocean focus:ring-2 focus:ring-ocean/15 ${
@@ -118,7 +119,7 @@ export function ImageInput({ label, value, onChange, error, compact = false }) {
     setUpErr('')
     try {
       const form = new FormData()
-      form.append('file', f)
+      form.append('file', await shrink(f), 'photo')
       const r = await api('/admin/upload', { method: 'POST', form })
       onChange(r.url)
     } catch (err) {
@@ -149,7 +150,7 @@ export function ImageInput({ label, value, onChange, error, compact = false }) {
             <Button variant="ghost" busy={busy} onClick={() => file.current?.click()}>
               {busy ? 'Uploading…' : 'Upload photo'}
             </Button>
-            {!compact && <span className="text-xs text-muted">JPG, PNG or WebP, up to 8 MB</span>}
+            {!compact && <span className="text-xs text-muted">JPG, PNG or WebP. Large photos are made smaller for you.</span>}
           </div>
         </div>
       </div>

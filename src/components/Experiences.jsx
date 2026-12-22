@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { gsap } from 'gsap'
 import { useGSAP } from '@gsap/react'
-import { img, srcSet } from '../data/content'
+import { img, srcSet } from '../lib/media'
 import { useContent } from '../lib/store'
 import { Heading } from './Rich'
 import ChapterLine from './ChapterLine'

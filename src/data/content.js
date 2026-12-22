@@ -1,17 +1,5 @@
+// Launch content. Only the server reads this, once, to fill an empty database.
 import { moreJourneys } from './more-journeys.js'
-
-// All photography: Unsplash (credited in the footer). `auto=format` serves WebP/AVIF.
-// An image is an Unsplash photo id, an uploaded file (/uploads/...) or a full https URL.
-const isUnsplashId = (id) => typeof id === 'string' && /^[\w-]{6,80}$/.test(id)
-
-export const img = (id, w = 1600, h) => {
-  if (!id) return ''
-  if (!isUnsplashId(id)) return id
-  return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}${h ? `&h=${h}` : ''}&q=72`
-}
-
-export const srcSet = (id, widths = [640, 1080, 1600, 2200]) =>
-  isUnsplashId(id) ? widths.map((w) => `${img(id, w)} ${w}w`).join(', ') : undefined
 
 // Hero text and films are edited in the admin panel (Site content); defaults live in site.js.
 
@@ -284,40 +272,6 @@ export const launchActivities = {
 
 export const journeys = [...launchJourneys.map((j) => ({ ...j, activities: launchActivities[j.slug] || [] })), ...moreJourneys]
 
-// Filters on the Tours page.
-export const activities = [
-  { id: 'trekking', label: 'Trekking' },
-  { id: 'culture', label: 'Culture' },
-  { id: 'wildlife', label: 'Wildlife' },
-  { id: 'food', label: 'Food' },
-  { id: 'beach', label: 'Beach' },
-  { id: 'wellness', label: 'Wellness' },
-  { id: 'adventure', label: 'Adventure' },
-  { id: 'family', label: 'Family' },
-]
-
-// Enquiry form: which questions each service asks. The server validates with the same list.
-// Service names and descriptions are editable (Site content), the ids are fixed.
-export const enquiryFields = {
-  flights: { from: 'Flying from', to: 'Flying to', start: 'Departure date', end: 'Return date', travellers: 'Travellers', required: ['from', 'to', 'start'] },
-  hotels: { to: 'Town or city', start: 'Check-in', end: 'Check-out', travellers: 'Guests', required: ['to', 'start', 'end'] },
-  car: { from: 'Pick-up place', to: 'Drop-off place', start: 'Pick-up date', end: 'Return date', required: ['from', 'start', 'end'] },
-  visa: { from: 'Passport country', to: 'Travelling to', start: 'Travel date', travellers: 'Travellers', required: ['from', 'to'] },
-  insurance: { to: 'Travelling to', start: 'Leaving', end: 'Returning', travellers: 'Travellers', required: ['to', 'start', 'end'] },
-  general: { required: ['message'] },
-}
-
-export const chapters = [
-  { id: 'top', label: 'Departure' },
-  { id: 'destinations', label: 'Destinations' },
-  { id: 'atlas', label: 'The Atlas' },
-  { id: 'journeys', label: 'Journeys' },
-  { id: 'itinerary', label: 'Itinerary' },
-  { id: 'experiences', label: 'Experiences' },
-  { id: 'voices', label: 'Voices' },
-  { id: 'planner', label: 'Plan' },
-]
-
 export const experiences = [
   { n: '01', title: 'Sleep where the road ends', text: 'Teahouses, rorbu cabins, desert fly-camps. We pick places that belong to the landscape around them.', image: '1574545190393-e60e486e9d6a', alt: 'Footprints crossing orange sand dunes' },
   { n: '02', title: 'Walk with those who were born there', text: 'Every guide is from the region they lead in, and they are paid well above the local standard.', image: '1544735716-392fe2489ffa', alt: 'A Buddhist stupa with prayer flags beneath Himalayan peaks' },
@@ -329,24 +283,4 @@ export const testimonials = [
   { quote: 'Ama Dablam turned pink at 5 am and our guide just made tea and let us watch. Nothing was rushed or staged, and that is what I remember most.', name: 'Clara M.', trip: 'Khumbu, April', initials: 'CM' },
   { quote: 'I have travelled for thirty years and nobody has looked after me as well. In Patagonia the itinerary changed twice for the weather, and both times it got better.', name: 'Rahul & Anaya S.', trip: 'Patagonia, January', initials: 'RS' },
   { quote: 'Two nights in the dunes with no generator. Our daughter counted shooting stars until she fell asleep. We\u2019re already planning Namibia.', name: 'The Okafor family', trip: 'Morocco, November', initials: 'OF' },
-]
-
-export const landscapes = [
-  { id: 'mountains', label: 'Mountains' },
-  { id: 'coast', label: 'Coastlines' },
-  { id: 'desert', label: 'Deserts' },
-  { id: 'islands', label: 'Islands' },
-  { id: 'culture', label: 'Old cities' },
-  { id: 'arctic', label: 'High north & south' },
-]
-
-export const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-export const credits = [
-  'Rohit Tandon', 'Sebastian Pena Lambarri', 'Samuel Chenard', 'Daniel Arroyo', 'Robert Bye', 'Cosmic Timetraveler',
-  'David Emrich', 'Svetlana Gumerova', 'Linus Mimietz', 'Il Vagabiondo', 'Jordan Steranka', 'Alessio Bachetti',
-  'Silas Baisch', 'Anna Garden', 'David Becker', 'Fabian Jung', 'Grant Durr', 'Joshua Kettle', 'Sasha / Make Stories Studio',
-  // second photos of the newer journeys
-  'Sylwia Bartyzel', 'NepTrek', 'Long Nguyen', 'Mayur Sable', 'Nature Photographer', 'digitalarbyter', 'Mario La Pergola',
-  'Ugyen Tenzin', 'Matt Dany', 'Sandro Scalco', 'The DK Photography',
 ]

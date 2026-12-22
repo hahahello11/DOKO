@@ -1,5 +1,5 @@
 // Sanitisers for admin-edited content. Each returns { data } or { errors }.
-import { activities as activityList, enquiryFields, landscapes, months } from '../src/data/content.js'
+import { enquiryFields, months } from '../src/data/options.js'
 import { SITE_DEFAULTS } from '../src/data/site.js'
 
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -41,7 +41,8 @@ const int = (v, min, max) => {
   return Number.isInteger(n) && n >= min && n <= max ? n : null
 }
 
-export function journeyInput(body, { existingSlug } = {}) {
+/** `lists` holds the admin's landscapes and activities. */
+export function journeyInput(body, { existingSlug, lists } = {}) {
   const e = {}
   const slug = str(body.slug, 60).toLowerCase()
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) e.slug = 'Use lowercase letters, numbers and hyphens, e.g. "lofoten-winter".'
@@ -73,12 +74,12 @@ export function journeyInput(body, { existingSlug } = {}) {
   const lng = blank(body.coords?.[0]) ? NaN : Number(body.coords[0])
   if (!(lat >= -90 && lat <= 90) || !(lng >= -180 && lng <= 180)) e.coords = 'Latitude must be -90 to 90 and longitude -180 to 180.'
 
-  const landscape = (Array.isArray(body.landscape) ? body.landscape : []).filter((l) => landscapes.some((x) => x.id === l))
+  const landscape = (Array.isArray(body.landscape) ? body.landscape : []).filter((l) => lists.landscapes.some((x) => x.id === l))
   if (!landscape.length) e.landscape = 'Pick at least one landscape.'
   const ms = (Array.isArray(body.months) ? body.months : []).filter((m) => months.includes(m))
   if (!ms.length) e.months = 'Pick at least one good month.'
 
-  const activities = (Array.isArray(body.activities) ? body.activities : []).filter((a) => activityList.some((x) => x.id === a))
+  const activities = (Array.isArray(body.activities) ? body.activities : []).filter((a) => lists.activities.some((x) => x.id === a))
 
   const image = imageRef(body.image)
   if (!image) e.image = 'Add a cover photo.'
@@ -104,7 +105,8 @@ export function journeyInput(body, { existingSlug } = {}) {
     const status = DEPARTURE_STATUSES.includes(d?.status) ? d.status : 'open'
     if (!ok) e[`departures.${i}`] = 'Pick a date.'
     else if (d?.price !== '' && d?.price != null && dPrice === null) e[`departures.${i}`] = 'Price must be a whole number.'
-    else departures.push({ date, status, ...(dPrice !== null ? { price: dPrice } : {}), ...(seats !== null ? { seats } : {}) })
+    else if (departures.some((x) => x.date === date)) e[`departures.${i}`] = 'This date is already in the list.'
+    else departures.push({ date, status: seats === 0 ? 'soldout' : status, ...(dPrice !== null ? { price: dPrice } : {}), ...(seats !== null ? { seats } : {}) })
   }
   departures.sort((a, b) => a.date.localeCompare(b.date))
 
@@ -149,13 +151,14 @@ const isoDate = (v) => {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(t) && new Date(t).toISOString().startsWith(s) ? s : ''
 }
 
-/** Service and contact enquiries. `services` is the admin's list of { id, label }. */
-export function enquiryInput(body, services) {
+/** Service and contact enquiries, worded with the admin's service names and form labels. */
+export function enquiryInput(body, site) {
+  const services = site.pages.services.items
   const e = {}
   const service = line(body.service, 20)
-  const label = service === 'general' ? 'General question' : services.find((s) => s.id === service)?.label
+  const label = service === 'general' ? site.words.enquiry.general : services.find((s) => s.id === service)?.label
   if (!label) return { errors: { service: 'Choose what you need help with.' } }
-  const fields = enquiryFields[service]
+  const fields = { ...Object.fromEntries(enquiryFields[service].asks.map((k) => [k, site.forms[service][k]])), required: enquiryFields[service].required }
   const needs = (k) => fields.required.includes(k)
 
   const name = line(body.name, 80)
@@ -197,6 +200,11 @@ export function enquiryInput(body, services) {
 const LONG = new Set(['about', 'loading', 'description', 'subtitle', 'text', 'intro', 'depositNote', 'noDates', 'body'])
 const IMAGE_KEYS = new Set(['poster', 'image1', 'image2', 'photo'])
 
+// Wording that would leave a gap if blank goes back to its original.
+const REFILL = /^(words|forms|emails)\./
+const REQUIRED = { 'brand.name': 'The business needs a name.', 'seo.title': 'The page needs a title.' }
+const slugOf = (s) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
+
 export function siteInput(body) {
   const errors = {}
   const clean = (input, base, at) => {
@@ -207,13 +215,17 @@ export function siteInput(body) {
       if (k === 'clips') out[k] = clips(v, key)
       else if (k === 'stats') out[k] = (Array.isArray(v) ? v : def).slice(0, 4).map((x) => ({ value: line(x?.value, 12), label: line(x?.label, 40) })).filter((x) => x.value || x.label)
       else if (k === 'questions') out[k] = (Array.isArray(v) ? v : def).slice(0, 60).map((x) => ({ q: line(x?.q, 200), a: str(x?.a, 1500) })).filter((x) => x.q && x.a)
+      else if (at === 'lists') out[k] = choices(v, key)
       else if (k === 'items') out[k] = services(v, def)
       else if (k === 'offices' && Array.isArray(def)) out[k] = offices(v, key)
       else if (k === 'paces' || k === 'comforts') out[k] = options(v, def, key)
       else if (def && typeof def === 'object' && !Array.isArray(def)) out[k] = clean(v, def, key)
+      else if (typeof def === 'boolean') out[k] = typeof v === 'boolean' ? v : def
       else if (typeof def === 'number') {
         const n = Number(v)
         out[k] = Number.isFinite(n) ? Math.min(30, Math.max(3, Math.round(n))) : def
+      } else if (REFILL.test(key)) {
+        out[k] = (def.length > 60 ? str(v, 1500) : line(v, 200)) || def
       } else if (IMAGE_KEYS.has(k)) {
         const ref = imageRef(v)
         if (!ref) errors[key] = 'Add a photo (upload, Unsplash ID or https link).'
@@ -226,6 +238,7 @@ export function siteInput(body) {
         // Headings keep a leading/trailing space or line break deliberately.
         const raw = String(v ?? '').slice(0, k === 'body' ? 20000 : LONG.has(k) ? 1500 : 200)
         out[k] = ['before', 'after'].includes(k) ? raw.replace(/\r/g, '') : LONG.has(k) ? raw.trim() : raw.trim().replace(/[\r\n]+/g, ' ')
+        if (REQUIRED[key] && !out[k]) errors[key] = REQUIRED[key]
       }
     }
     return out
@@ -267,6 +280,19 @@ export function siteInput(body) {
       }
       return o
     })
+  // Landscapes and activities: ids stay fixed once made, because tours are tagged with them.
+  const choices = (v, key) => {
+    const list = []
+    for (const x of (Array.isArray(v) ? v : []).slice(0, 20)) {
+      const label = line(x?.label, 40)
+      if (!label) continue
+      let id = /^[a-z0-9-]{1,40}$/.test(x.id || '') ? x.id : slugOf(label) || `choice-${list.length + 1}`
+      while (list.some((y) => y.id === id)) id += '-2'
+      list.push({ id, label })
+    }
+    if (!list.length) errors[key] = 'Keep at least one.'
+    return list
+  }
   const data = clean(body, SITE_DEFAULTS, '')
   return Object.keys(errors).length ? { errors } : { data }
 }

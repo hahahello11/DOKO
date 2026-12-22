@@ -1,22 +1,25 @@
 import { useMemo } from 'react'
-import { activities, img, srcSet } from '../data/content'
+import { img, srcSet } from '../lib/media'
+import { navigate } from '../lib/nav'
 import { useContent } from '../lib/store'
 import { HeartButton } from './Account'
 import PageHeader from './PageHeader'
 import { Heading } from './Rich'
 
 const SORTS = {
-  name: { label: 'Place, A to Z', by: (a, b) => a.place.localeCompare(b.place) },
-  price: { label: 'Lowest price', by: (a, b) => a.price - b.price },
-  short: { label: 'Shortest first', by: (a, b) => a.days - b.days },
-  long: { label: 'Longest first', by: (a, b) => b.days - a.days },
+  name: { label: 'byName', by: (a, b) => a.place.localeCompare(b.place) },
+  price: { label: 'byPrice', by: (a, b) => a.price - b.price },
+  short: { label: 'byShort', by: (a, b) => a.days - b.days },
+  long: { label: 'byLong', by: (a, b) => b.days - a.days },
 }
 const selectCls = 'mt-2 min-h-12 w-full border border-ink/25 bg-shell px-5 text-ink outline-none transition-colors hover:border-ocean focus-visible:border-ocean'
 
-/** Every live journey. Filters live in the address (#/tours?country=Nepal&activity=trekking) so they can be shared. */
+/** Every live journey. Filters live in the address (/tours?country=Nepal&activity=trekking) so they can be shared. */
 export default function Tours({ params, onOpen }) {
   const { journeys, site } = useContent()
   const page = site.pages.tours
+  const { activities } = site.lists
+  const { tours: w, buttons, menu } = site.words
   const activity = activities.find((a) => a.id === params.get('activity'))?.id || ''
   const country = params.get('country') || ''
   const sort = Object.hasOwn(SORTS, params.get('sort') || '') ? params.get('sort') : 'name'
@@ -30,18 +33,18 @@ export default function Tours({ params, onOpen }) {
     const next = new URLSearchParams(params)
     v ? next.set(k, v) : next.delete(k)
     // replace: filtering shouldn't fill up the Back button's history
-    window.location.replace(`#/tours${next.size ? `?${next}` : ''}`)
+    navigate(`/tours${next.size ? `?${next}` : ''}`, { replace: true })
   }
 
   return (
     <main id="main" tabIndex={-1} className="bg-sand outline-none">
-      <PageHeader eyebrow="All tours" title={<Heading h={page} count={journeys.length} />} intro={page.intro} />
+      <PageHeader eyebrow={menu.allTours} title={<Heading h={page} count={journeys.length} />} intro={page.intro} />
 
       <section aria-label="Tours" className="px-5 py-14 md:px-10 md:py-20">
         <div className="mx-auto max-w-[1600px]">
           <div className="grid gap-6 lg:grid-cols-[1fr_15rem_15rem] lg:items-end">
             <div role="group" aria-label="Filter by activity" className="order-last flex flex-wrap gap-2 lg:order-first">
-              {[{ id: '', label: 'Everything' }, ...activities].map((a) => {
+              {[{ id: '', label: w.everything }, ...activities].map((a) => {
                 const on = activity === a.id
                 const n = a.id ? inCountry.filter((j) => has(j, a.id)).length : inCountry.length
                 return (
@@ -59,17 +62,17 @@ export default function Tours({ params, onOpen }) {
               })}
             </div>
             <label className="text-sm font-semibold text-ink">
-              Country
+              {w.country}
               <select value={country} onChange={(e) => set('country', e.target.value)} className={selectCls}>
-                <option value="">All countries</option>
+                <option value="">{w.allCountries}</option>
                 {country && !countries.includes(country) && <option value={country}>{country}</option>}
                 {countries.map((c) => <option key={c}>{c}</option>)}
               </select>
             </label>
             <label className="text-sm font-semibold text-ink">
-              Sort by
+              {w.sort}
               <select value={sort} onChange={(e) => set('sort', e.target.value === 'name' ? '' : e.target.value)} className={selectCls}>
-                {Object.entries(SORTS).map(([id, s]) => <option key={id} value={id}>{s.label}</option>)}
+                {Object.entries(SORTS).map(([id, s]) => <option key={id} value={id}>{w[s.label]}</option>)}
               </select>
             </label>
           </div>
@@ -77,22 +80,22 @@ export default function Tours({ params, onOpen }) {
           <p role="status" className="mt-10 border-t border-ink/15 pt-5 text-muted">
             {shown.length} {shown.length === 1 ? 'tour' : 'tours'}
             {(country || activity) && (
-              <button type="button" onClick={() => window.location.replace('#/tours')} className="ml-4 min-h-6 font-semibold text-teal underline underline-offset-4 hover:text-ocean">Clear filters</button>
+              <button type="button" onClick={() => navigate('/tours', { replace: true })} className="ml-4 min-h-6 font-semibold text-teal underline underline-offset-4 hover:text-ocean">{buttons.clear}</button>
             )}
           </p>
 
           {shown.length === 0 ? (
             <div className="py-16">
-              <h2 className="display text-4xl text-ink">Nothing matches yet.</h2>
-              <p className="mt-4 max-w-md text-muted">Clear the filters, or tell us what you have in mind and we will plan it with you.</p>
-              <a href="#/contact" className="mt-8 inline-flex min-h-12 items-center bg-ocean px-6 font-medium text-sand transition-colors hover:bg-teal">Ask us</a>
+              <h2 className="display text-4xl text-ink">{w.none}</h2>
+              <p className="mt-4 max-w-md text-muted">{w.noneText}</p>
+              <a href="/contact" className="mt-8 inline-flex min-h-12 items-center bg-ocean px-6 font-medium text-sand transition-colors hover:bg-teal">{buttons.ask}</a>
             </div>
           ) : (
             <ul className="mt-8 grid gap-x-6 gap-y-14 sm:grid-cols-2 xl:grid-cols-3">
               {shown.map((j, i) => (
                 <li key={j.slug} className="relative">
                   <a
-                    href={`#/journey/${j.slug}`}
+                    href={`/tours/${j.slug}`}
                     onClick={(e) => {
                       if (e.metaKey || e.ctrlKey || e.shiftKey) return
                       e.preventDefault()
@@ -114,9 +117,9 @@ export default function Tours({ params, onOpen }) {
                     <h2 className="display mt-2 pr-12 text-3xl text-ink transition-colors group-hover:text-teal md:text-4xl">{j.title}</h2>
                     <p className="mt-2 text-muted">{j.kicker}</p>
                     <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink">
-                      <span>{j.days} days</span>
+                      <span>{j.days} {w.days}</span>
                       <span>{j.level}</span>
-                      <span className="font-semibold">From ${j.price.toLocaleString()}</span>
+                      <span className="font-semibold"><span className="first-letter:uppercase inline-block">{w.from}</span> ${j.price.toLocaleString()}</span>
                     </p>
                   </a>
                   <div className="absolute right-3 top-3 rounded-full bg-sand/90"><HeartButton slug={j.slug} /></div>

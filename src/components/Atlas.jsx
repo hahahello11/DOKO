@@ -5,7 +5,8 @@ import { feature } from 'topojson-client'
 import land110 from 'world-atlas/land-110m.json'
 import { gsap } from 'gsap'
 import { useGSAP } from '@gsap/react'
-import { img } from '../data/content'
+import { img } from '../lib/media'
+import { useNear } from '../lib/near'
 import { useContent } from '../lib/store'
 import { byRoute } from '../lib/route'
 import { Heading, Lines } from './Rich'
@@ -73,6 +74,7 @@ function placeLabels(points) {
 export default function Atlas({ onOpen }) {
   const root = useRef(null)
   const { homeJourneys: journeys, featured, site } = useContent()
+  const { tours, buttons } = site.words
   const sec = site.sections.atlas
   const [active, setActive] = useState(featured.slug)
 
@@ -125,13 +127,40 @@ export default function Atlas({ onOpen }) {
   }
   const nextPlace = order[(idx + 1) % order.length]
 
-  // Warm every place's photo so stepping through never shows an empty frame.
+  // Warm the photos on either side, so stepping through never shows an empty frame.
+  const near = useNear(root)
   useEffect(() => {
-    journeys.forEach((j) => {
-      const im = new Image()
-      im.src = img(j.image, 800, 520)
-    })
-  }, [journeys])
+    if (!near) return
+    for (const d of [1, -1]) new Image().src = img(order[(idx + d + order.length) % order.length].image, 800, 520)
+  }, [near, order, idx])
+
+  // On a small screen the map shrinks, so pins and the name are drawn larger to stay the same size to the eye.
+  const map = useRef(null)
+  const [unit, setUnit] = useState(1) // map units per screen pixel
+  useEffect(() => {
+    const ro = new ResizeObserver(([e]) => e.contentRect.width && setUnit(W / e.contentRect.width))
+    ro.observe(map.current)
+    return () => ro.disconnect()
+  }, [])
+  const small = unit > 1.6
+  // Fingers are wider than the gaps between pins: a tap picks the nearest one.
+  const tapNearest = (e) => {
+    if (!small) return
+    const box = map.current.getBoundingClientRect()
+    const x = (e.clientX - box.left) * unit
+    const y = (e.clientY - box.top) * unit
+    const far = (p) => Math.hypot(p.xy[0] - x, p.xy[1] - y)
+    const best = points.reduce((a, b) => (far(b) < far(a) ? b : a))
+    if (far(best) < 36 * unit) setActive(best.slug)
+  }
+  // The chosen place is drawn last on phones, so its pin and name sit on top.
+  const pins = small ? [...points].sort((a, b) => (a.slug === active) - (b.slug === active)) : points
+  const nameSpot = (p) => {
+    if (!small) return labels[p.slug]
+    const half = (p.place.length * 8.5 * unit) / 2
+    const x = Math.min(W - 6 - half, Math.max(6 + half, p.xy[0])) - p.xy[0]
+    return { x, y: (p.xy[1] < 30 * unit ? 30 : -17) * unit, a: 'middle' }
+  }
 
   return (
     <section ref={root} id="atlas" aria-labelledby="atlas-title" className="relative bg-shell px-5 pb-28 pt-10 md:px-10 md:pb-48 md:pt-14">
@@ -153,12 +182,13 @@ export default function Atlas({ onOpen }) {
 
         <div className="mt-14 grid gap-8 lg:grid-cols-12">
           <div data-map className="relative lg:col-span-8">
-            <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="group" aria-label="World map of DOKO destinations">
+            <svg ref={map} onClick={tapNearest} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full overflow-visible" role="group" aria-label="World map of DOKO destinations">
               <path d={gratPath} fill="none" stroke="#0b7375" strokeOpacity="0.12" strokeWidth="0.6" />
               <path d={landPath} fill="#e9e0cd" stroke="#d3c6ad" strokeWidth="0.6" />
               <path data-route d={routePath} fill="none" stroke="#a8834a" strokeWidth="1.4" strokeLinecap="round" />
-              {points.map((p) => {
+              {pins.map((p) => {
                 const on = p.slug === active
+                const name = nameSpot(p)
                 return (
                   <g
                     key={p.slug}
@@ -168,9 +198,9 @@ export default function Atlas({ onOpen }) {
                     aria-pressed={on}
                     aria-label={`${p.place}, ${p.region}`}
                     transform={`translate(${p.xy[0]} ${p.xy[1]})`}
-                    onClick={() => setActive(p.slug)}
-                    onMouseEnter={() => setActive(p.slug)}
-                    onFocus={() => setActive(p.slug)}
+                    onClick={() => !small && setActive(p.slug)}
+                    onMouseEnter={() => !small && setActive(p.slug)}
+                    onFocus={(e) => e.target.matches(':focus-visible') && setActive(p.slug)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault()
@@ -179,15 +209,15 @@ export default function Atlas({ onOpen }) {
                     }}
                     className="cursor-pointer outline-none [&:focus-visible_circle.ring]:stroke-focus"
                   >
-                    <circle r="16" fill="transparent" />
-                    {on && <circle r="13" fill="none" stroke="#0b3a3a" strokeOpacity="0.35" className="animate-ping origin-center [transform-box:fill-box]" />}
-                    <circle className="ring" r={on ? 9 : 6} fill={on ? '#0b3a3a' : '#fbf8f2'} stroke="#0b3a3a" strokeWidth="2" style={{ transition: 'r .3s' }} />
+                    <circle r={small ? 12 * unit : 16} fill="transparent" />
+                    {on && <circle r={small ? 12 * unit : 13} fill="none" stroke="#0b3a3a" strokeOpacity="0.35" className="animate-ping origin-center [transform-box:fill-box]" />}
+                    <circle className="ring" r={small ? (on ? 9 : 6) * unit : on ? 9 : 6} fill={on ? '#0b3a3a' : '#fbf8f2'} stroke="#0b3a3a" strokeWidth={small ? 1.8 * unit : 2} style={{ transition: 'r .3s' }} />
                     <text
-                      x={labels[p.slug].x}
-                      y={labels[p.slug].y}
-                      textAnchor={labels[p.slug].a}
+                      x={name.x}
+                      y={name.y}
+                      textAnchor={name.a}
                       className="select-none"
-                      style={{ font: '500 14px "Source Sans 3", sans-serif', fill: on ? '#0b3a3a' : '#4a5f5c', opacity: on ? 1 : 0.85 }}
+                      style={{ display: small && !on ? 'none' : undefined, font: `500 ${small ? 16 * unit : 14}px "Source Sans 3", sans-serif`, paintOrder: 'stroke', stroke: small ? '#fbfaf6' : 'none', strokeWidth: small ? 4 * unit : 0, fill: on ? '#0b3a3a' : '#4a5f5c', opacity: on ? 1 : 0.85 }}
                     >
                       {p.place}
                     </text>
@@ -245,7 +275,7 @@ export default function Atlas({ onOpen }) {
                 className="pt-2"
               >
                 <div className="overflow-hidden rounded-sm">
-                  <img src={img(current.image, 800, 520)} alt={current.alt} className="aspect-[16/10] w-full object-cover" />
+                  <img loading="lazy" src={img(current.image, 800, 520)} alt={current.alt} className="aspect-[16/10] w-full object-cover" />
                 </div>
                 <p className="eyebrow mt-5 text-teal">
                   {current.region} · {current.coords[1].toFixed(1)}°, {current.coords[0].toFixed(1)}°
@@ -253,19 +283,19 @@ export default function Atlas({ onOpen }) {
                 <h3 className="display mt-2 text-4xl text-ink md:text-5xl">{current.title}</h3>
                 <p className="mt-3 text-muted">{current.summary}</p>
                 <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-ink">
-                  <span>{current.days} days</span>
+                  <span>{current.days} {tours.days}</span>
                   <span>{current.level}</span>
-                  <span>From ${current.price.toLocaleString()}</span>
+                  <span><span className="inline-block first-letter:uppercase">{tours.from}</span> ${current.price.toLocaleString()}</span>
                 </div>
                 <a
-                  href={`#/journey/${current.slug}`}
+                  href={`/tours/${current.slug}`}
                   onClick={(e) => {
                     e.preventDefault()
                     onOpen(current.slug)
                   }}
                   className="group mt-6 inline-flex min-h-12 items-center gap-3 bg-ocean px-6 font-medium text-sand transition-colors duration-200 hover:bg-teal"
                 >
-                  See the journey
+                  {buttons.seeJourney}
                   <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                 </a>
               </motion.article>

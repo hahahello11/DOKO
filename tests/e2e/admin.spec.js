@@ -1,0 +1,82 @@
+import { expect, settle, test } from './base.js'
+
+// These change shared wording, so they run one after another.
+test.describe.configure({ mode: 'serial' })
+
+test('unsaved edits are not lost by switching tab, Cancel or Back', async ({ page, admin }) => {
+  await admin('/overview')
+  await page.goto('/admin')
+  await page.getByRole('navigation', { name: 'Admin' }).getByRole('button', { name: 'Journeys' }).click()
+  await page.getByRole('button', { name: 'Edit' }).first().click()
+  const title = page.getByLabel('Title', { exact: true }).first()
+  await title.fill('Half-finished title')
+  let asked = 0
+  page.on('dialog', (d) => {
+    asked++
+    d.dismiss()
+  })
+  await page.getByRole('button', { name: 'Testimonials' }).click()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await page.goBack()
+  await expect(title).toHaveValue('Half-finished title')
+  await expect(page).toHaveURL('/admin?tab=journeys')
+  expect(asked).toBe(3)
+})
+
+test('the open tab survives a reload and is in view on a phone', async ({ page, admin }) => {
+  await admin('/overview')
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/admin?tab=site')
+  await expect(page.locator('h1')).toHaveText('Site content')
+  await page.reload()
+  await expect(page.locator('h1')).toHaveText('Site content')
+  await expect(page.locator('nav [aria-current]')).toBeInViewport({ ratio: 0.9 })
+})
+
+test('wording changed in the admin shows on the site', async ({ page, admin }) => {
+  await admin('/overview')
+  await page.goto('/admin?tab=site')
+  await page.getByText('Wording: buttons').click()
+  await page.getByLabel('Start exploring').fill('Look around')
+  await page.getByText('Choices: landscapes & activities').click()
+  await page.getByRole('button', { name: 'Add landscape' }).click()
+  await page.locator('fieldset', { hasText: 'landscapes' }).getByLabel('Name').last().fill('Volcanoes')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('All changes saved.')).toBeVisible()
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Look around' })).toBeVisible()
+  await expect(page.locator('#planner').getByRole('button', { name: 'Volcanoes' })).toHaveCount(1)
+})
+
+test.describe('switch', () => {
+  test.use({ skipIntro: false, contextOptions: { reducedMotion: 'no-preference' } })
+  test('the loading screen can be switched off', async ({ page, admin }) => {
+    const { site } = await admin('/site')
+    await admin('/site', 'PUT', { ...site, brand: { ...site.brand, loader: false } })
+    await page.goto('/about')
+    await expect(page.getByRole('status', { name: /^Loading/ })).toHaveCount(0)
+    await settle(page)
+    await admin('/site', 'PUT', site)
+  })
+})
+
+test('a big photo is made smaller before it is uploaded', async ({ page, admin }) => {
+  await admin('/overview')
+  await page.goto('/admin?tab=experiences')
+  await page.getByRole('button', { name: 'Edit' }).first().click()
+  const png = await page.evaluate(async () => {
+    const c = Object.assign(document.createElement('canvas'), { width: 4000, height: 3000 })
+    const g = c.getContext('2d')
+    for (let i = 0; i < 4000; i++) {
+      g.fillStyle = `hsl(${i % 360} 60% 50%)`
+      g.fillRect((i * 37) % 4000, (i * 91) % 3000, 90, 70)
+    }
+    const b = await new Promise((r) => c.toBlob(r, 'image/png'))
+    return [...new Uint8Array(await b.arrayBuffer())]
+  })
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: Buffer.from(png) })
+  const field = page.getByPlaceholder('Unsplash photo ID or image URL')
+  await expect(field).toHaveValue(/^\/uploads\/.+\.webp$/)
+  const size = await page.evaluate((src) => new Promise((r) => Object.assign(new Image(), { src, onload: (e) => r(e.target.naturalWidth) })), await field.inputValue())
+  expect(size).toBe(2400)
+})

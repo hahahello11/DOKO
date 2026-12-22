@@ -1,0 +1,142 @@
+import { expect, settle, signInAdmin, test } from './base.js'
+
+test('a departure goes from the tour page into the planner, the admin and My trips', async ({ page }) => {
+  await page.request.post('/api/auth/signup', { data: { name: 'Dep Tester', email: `dep${Date.now()}@example.com`, password: 'abcdefghij1' } })
+  await page.goto('/tours/khumbu')
+  const row = page.locator('label:has(input[name=departure])').filter({ hasNotText: 'Sold out' }).last()
+  const date = await row.locator('span.font-semibold').first().innerText()
+  const price = await row.locator('> span').last().innerText()
+  await row.click()
+  await page.getByRole('button', { name: 'Plan this journey' }).click()
+  const planner = page.locator('#planner')
+  await expect(planner.locator('fieldset')).toContainText(date)
+  await expect(planner.locator('aside')).toContainText(date)
+  await expect(planner.locator('aside')).toContainText(price)
+  await planner.getByRole('button', { name: 'Continue' }).click()
+  await expect(planner.getByRole('button', { name: 'More travellers' })).toBeVisible()
+  await planner.getByRole('button', { name: 'Continue' }).click()
+  await expect(planner.getByLabel('Full name')).toHaveValue('Dep Tester')
+  await expect(planner.getByRole('status')).toHaveCount(0) // not sent until the visitor sends it
+  await planner.getByRole('button', { name: 'Request my itinerary' }).click()
+  await expect(planner.getByRole('status')).toContainText(date)
+  const ref = (await planner.getByRole('status').innerText()).match(/DK-\w+/)[0]
+
+  await page.goto('/account')
+  await expect(page.locator('li', { hasText: ref })).toContainText(date)
+  const admin = await signInAdmin(page)
+  const saved = (await admin('/requests')).items.find((r) => r.ref === ref)
+  expect(`$${saved.perPerson.toLocaleString('en-US')}`).toBe(price)
+})
+
+test('a tour longer than 21 days can be planned at its own length', async ({ page, admin }) => {
+  const [first] = (await admin('/journeys')).items
+  const slug = `long-${Date.now()}`
+  await admin('/journeys', 'POST', { ...first, slug, title: 'The Long Way', days: 24, price: 9000, departures: [] })
+  await page.goto(`/tours/${slug}`)
+  await page.getByRole('button', { name: 'Plan this journey' }).click()
+  await expect(page.locator('#days')).toHaveValue('24')
+  await expect(page.locator('#planner aside')).toContainText('$9,000')
+})
+
+test('a problem found by the server opens the step where it can be fixed', async ({ page }) => {
+  await page.route('**/api/plan', (r) => r.fulfill({ status: 400, json: { ok: false, message: 'Please check the highlighted fields.', errors: { days: 'Length must be 5 to 21 days.' } } }))
+  await page.goto('/tours/lofoten')
+  await page.getByRole('button', { name: 'Plan this journey' }).click()
+  const p = page.locator('#planner')
+  await p.getByRole('button', { name: 'Choose another time instead' }).click()
+  await p.getByRole('button', { name: 'Continue' }).click()
+  await expect(p.getByRole('button', { name: 'More travellers' })).toBeVisible()
+  await p.getByRole('button', { name: 'Continue' }).click()
+  await p.getByLabel('Full name').fill('A')
+  await p.getByLabel('Email').fill('a@example.com')
+  await p.getByRole('button', { name: 'Request my itinerary' }).click()
+  await expect(p.locator('#days-err')).toHaveText('Length must be 5 to 21 days.')
+})
+
+test('every tour has its own address, title and description', async ({ page, request }) => {
+  const html = await (await request.get('/tours/khumbu')).text()
+  expect(html).toMatch(/<title>In the Shadow of Ama Dablam, Himalaya \| DOKO/)
+  expect(html).toContain('/tours/khumbu" />')
+  await page.goto('/tours')
+  await page.locator('a[href="/tours/iceland"]').first().click()
+  await expect(page).toHaveURL('/tours/iceland')
+  await expect(page).toHaveTitle(/Iceland \| DOKO/)
+  await page.goBack()
+  await expect(page).toHaveURL('/tours')
+  await expect(page.locator('h1')).toContainText('Every journey')
+})
+
+test('links from before still open, renamed tours redirect, wrong ones say so', async ({ page, request, admin }) => {
+  await page.goto('/#/journey/khumbu')
+  await expect(page).toHaveURL('/tours/khumbu')
+  await page.goto('/#/tours?country=Nepal')
+  await expect(page).toHaveURL('/tours?country=Nepal')
+
+  const j = (await admin('/journeys')).items.find((x) => x.slug === 'bali')
+  await admin(`/journeys/${j.id}`, 'PUT', { ...j, slug: 'bali-island' })
+  const r = await request.get('/tours/bali', { maxRedirects: 0 })
+  expect(r.status()).toBe(301)
+  expect(r.headers().location).toBe('/tours/bali-island')
+
+  expect((await page.goto('/tours/nowhere')).status()).toBe(404)
+  await expect(page.locator('h1')).toHaveText('This path has grown over.')
+})
+
+test('with the server down, no demo content or prices are shown', async ({ page }) => {
+  await page.route('**/api/content', (r) => r.abort())
+  await page.route('**/', async (r) => {
+    const x = await r.fetch()
+    await r.fulfill({ response: x, body: (await x.text()).replace(/<script type="application\/json" id="content">.*?<\/script>/s, '') })
+  })
+  await page.goto('/')
+  await expect(page.locator('h1')).toHaveText('We can’t reach the site.')
+  await expect(page.locator('body')).not.toContainText('$')
+  await page.unroute('**/api/content')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.locator('h1')).toContainText('Go where')
+})
+
+test('newsletter sign-ups reach the admin', async ({ page, admin }) => {
+  await page.goto('/faq')
+  await page.getByLabel('Field notes, once a month').fill('reader@example.com')
+  await page.getByRole('button', { name: 'Subscribe' }).click()
+  await expect(page.locator('footer').getByRole('status')).toBeVisible()
+  expect((await admin('/subscribers')).items.some((x) => x.email === 'reader@example.com')).toBe(true)
+})
+
+test('photos far down the home page wait until they are needed', async ({ page }) => {
+  let photos = 0
+  page.on('request', (r) => r.url().includes('images.unsplash.com') && photos++)
+  await page.goto('/')
+  await settle(page)
+  await page.waitForTimeout(1500)
+  expect(photos).toBeLessThan(12)
+})
+
+test.describe('loading screen', () => {
+  test.use({ skipIntro: false, contextOptions: { reducedMotion: 'no-preference' } })
+  test('shows once per visit', async ({ page }) => {
+    await page.goto('/about')
+    const intro = page.getByRole('status', { name: /^Loading/ })
+    await expect(intro).toBeVisible()
+    await expect(intro).toBeHidden({ timeout: 8000 })
+    await page.goto('/faq')
+    await settle(page)
+    await expect(intro).toHaveCount(0)
+  })
+})
+
+test('the first photo and the page code are asked for at once, in the size the page shows', async ({ page }) => {
+  const photos = []
+  page.on('request', (r) => r.resourceType() === 'image' && photos.push(r.url()))
+  await page.setViewportSize({ width: 375, height: 812 })
+  const html = await (await page.goto('/')).text()
+  expect(html).toMatch(/rel="modulepreload" href="\/assets\/Home-/)
+  const early = html.match(/media="\(max-width: 767px\)" href="([^"]+)"/)[1].replaceAll('&amp;', '&')
+  await settle(page)
+  // Any other address would be a second download. Repeats of the same one are not counted:
+  // the stand-in photos switch the browser's cache off, so they say nothing about real visits.
+  await expect(page.locator('main video').first()).toHaveAttribute('poster', early)
+  const samePhoto = photos.filter((u) => u.split('?')[0] === early.split('?')[0])
+  expect([...new Set(samePhoto)]).toEqual([early])
+})

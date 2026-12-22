@@ -4,6 +4,8 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { api } from '../lib/api'
 import { useContent } from '../lib/store'
 import { fillCount } from '../data/site'
+import { pricePerPerson } from '../lib/estimate'
+import { useUnsaved } from './unsaved'
 import { Button, Err, IconButton, Icon, ImageInput, Label, Text, VideoInput, inputCls } from './ui'
 
 const clone = (x) => JSON.parse(JSON.stringify(x))
@@ -119,16 +121,7 @@ export default function SiteContent({ toast }) {
 
   const dirty = useMemo(() => site && JSON.stringify(site) !== saved, [site, saved])
 
-  // Warn before leaving with unsaved edits.
-  useEffect(() => {
-    if (!dirty) return
-    const warn = (e) => {
-      e.preventDefault()
-      e.returnValue = ''
-    }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  useUnsaved(!!dirty)
 
   if (loadErr) return <p role="alert" className="text-[#9b2c1c]">{loadErr}</p>
   if (!site) return <p className="text-muted">Loading…</p>
@@ -148,9 +141,20 @@ export default function SiteContent({ toast }) {
   const reset = (group) => () => setSite((s) => ({ ...s, [group]: clone(defaults[group]) }))
   const resetSection = (key) => () => setSite((s) => ({ ...s, sections: { ...s.sections, [key]: clone(defaults.sections[key]) } }))
 
+  // For a group inside a group, such as words.menu
+  const resetIn = (group, key) => () => setSite((s) => ({ ...s, [group]: { ...s[group], [key]: clone(defaults[group][key]) } }))
   const resetPage = (key) => () => setSite((s) => ({ ...s, pages: { ...s.pages, [key]: clone(defaults.pages[key]) } }))
 
   const field = (path, label, extra = {}) => <Text label={label} value={get(path) ?? ''} onChange={set(path)} error={err(path)} {...extra} />
+
+  /** A field for every piece of wording in a group, each labelled with the original words. */
+  const wordFields = (group, key) => (
+    <div className="grid gap-5 md:grid-cols-2">
+      {Object.entries(defaults[group][key]).map(([k, original]) => (
+        <div key={k} className={original.length > 60 ? 'md:col-span-2' : ''}>{field(`${group}.${key}.${k}`, original, { multiline: original.length > 60 })}</div>
+      ))}
+    </div>
+  )
 
   const clips = site.hero.clips
   const setClip = (i, k, v) => set('hero.clips')(clips.map((c, j) => (j === i ? { ...c, [k]: v } : c)))
@@ -173,6 +177,13 @@ export default function SiteContent({ toast }) {
     } catch (er) {
       setErrors(er.errors || {})
       toast(Object.values(er.errors || {})[0] || er.message, 'error')
+      // The problem may be in a closed group: open it and go there.
+      requestAnimationFrame(() => {
+        const bad = document.querySelector('[aria-invalid="true"]')
+        if (!bad) return
+        bad.closest('details').open = true
+        bad.focus()
+      })
     } finally {
       setBusy(false)
     }
@@ -200,6 +211,10 @@ export default function SiteContent({ toast }) {
           {field('brand.offices', 'Offices', { hint: '(e.g. “Kathmandu · Lisbon”)' })}
           {field('brand.about', 'Footer description', { multiline: true })}
           {field('brand.loading', 'Loading screen line', { multiline: true })}
+          <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
+            <input type="checkbox" checked={site.brand.loader} onChange={(e) => set('brand.loader')(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
+            Show the loading screen, once per visit
+          </label>
         </Group>
 
         <Group title="Home page: hero & background films" onReset={reset('hero')} note="The films play one after another, each for the number of seconds below, with a slow fade between them.">
@@ -319,6 +334,7 @@ export default function SiteContent({ toast }) {
                   </div>
                 )}
                 {key === 'testimonials' && field('sections.testimonials.seconds', 'Seconds per story', { type: 'number', min: 3, max: 30, hint: '(3 to 30)' })}
+                {key === 'testimonials' && <ImageInput label="Background photo" value={h.photo} onChange={set('sections.testimonials.photo')} error={err('sections.testimonials.photo')} compact />}
                 {key === 'itinerary' && field('sections.itinerary.pick', 'Label above the place menu')}
                 {NOTES[key] && <p className="text-sm text-muted">{NOTES[key]}</p>}
                 <div className="flex justify-end">
@@ -338,7 +354,7 @@ export default function SiteContent({ toast }) {
         <Group
           title="Trip planner: pace & comfort pricing"
           onReset={reset('planner')}
-          note="The planner’s estimate is the journey’s daily rate × days × the comfort factor. 1 = the journey’s normal price; 1.45 = 45% more."
+          note="At a journey’s usual length, or on a chosen departure date, visitors see that journey’s own price. For any other length it is the daily rate × days. The comfort factor then changes it: 1 = the normal price; 1.45 = 45% more."
         >
           <div className="space-y-2">
             <p className="text-sm font-semibold text-ink">Pace options</p>
@@ -370,12 +386,57 @@ export default function SiteContent({ toast }) {
                 <Err>{err(`planner.comforts.${c.id}`)}</Err>
                 {sample && Number(c.factor) > 0 && (
                   <p className="mt-1 text-xs text-muted">
-                    e.g. {sample.title}, {sample.days} days: about ${(Math.round((sample.rate * sample.days * Number(c.factor)) / 10) * 10).toLocaleString()} per person
+                    e.g. {sample.title}, {sample.days} days: about ${pricePerPerson({ journey: sample, days: sample.days, factor: Number(c.factor) }).toLocaleString()} per person
                   </p>
                 )}
               </div>
             ))}
           </div>
+        </Group>
+
+        <Group title="Choices: landscapes & activities" onReset={reset('lists')} note="Landscapes are the first question in the trip planner; activities are the filters on the Tours page. After adding one, tick it on the journeys it fits. If you remove one that journeys use, choose another for them.">
+          {[['landscapes', 'landscape'], ['activities', 'activity']].map(([k, noun]) => (
+            <fieldset key={k}>
+              <legend className="mb-2 text-sm font-semibold capitalize text-ink">{k}</legend>
+              <Err>{err(`lists.${k}`)}</Err>
+              <Rows noun={noun} at={`lists.${k}`} errors={errors} value={site.lists[k]} onChange={set(`lists.${k}`)} fields={[['label', 'Name', true]]} />
+            </fieldset>
+          ))}
+        </Group>
+
+        {[
+          ['menu', 'Wording: menu & footer'], ['buttons', 'Wording: buttons', '{count} becomes the number of tours.'], ['planner', 'Wording: trip planner', '{name}, {place} and {ref} are filled in for each visitor.'],
+          ['tours', 'Wording: tour lists & filters'], ['tourPage', 'Wording: tour pages'], ['enquiry', 'Wording: enquiry & contact forms'], ['account', 'Wording: sign-in & My trips'],
+        ].map(([key, title, note]) => (
+          <Group key={key} title={title} onReset={resetIn('words', key)} note={`Each field is labelled with its original wording. Leave one empty to go back to it. ${note || ''}`}>
+            {wordFields('words', key)}
+          </Group>
+        ))}
+
+        <Group title="Wording: service form questions" onReset={reset('forms')} note="Each field is labelled with its original wording.">
+          {Object.keys(defaults.forms).map((key) => (
+            <fieldset key={key} className="rounded-md border border-ink/10 bg-sand/50 p-4">
+              <legend className="px-1 text-sm font-bold text-ink">{site.pages.services.items.find((x) => x.id === key)?.label || key}</legend>
+              {wordFields('forms', key)}
+            </fieldset>
+          ))}
+        </Group>
+
+        <Group title="Emails to visitors" onReset={reset('emails')} note="{name} is the visitor’s first name, {place} the journey’s place and {ref} the reference number. The trip details are added below your text.">
+          {[['trip', 'After a trip request'], ['enquiry', 'After an enquiry'], ['reset', 'Password reset']].map(([key, title]) => (
+            <fieldset key={key} className="space-y-4 rounded-md border border-ink/10 bg-sand/50 p-4">
+              <legend className="px-1 text-sm font-bold text-ink">{title}</legend>
+              {field(`emails.${key}.subject`, 'Subject')}
+              {field(`emails.${key}.text`, 'Text', { multiline: true })}
+              {key === 'reset' && field('emails.reset.button', 'Button')}
+              {field(`emails.${key}.note`, 'Small print', { multiline: true })}
+            </fieldset>
+          ))}
+        </Group>
+
+        <Group title="Page: not found" onReset={resetPage('notFound')} note="Shown when a link leads nowhere.">
+          {field('pages.notFound.title', 'Heading')}
+          {field('pages.notFound.intro', 'Text', { multiline: true })}
         </Group>
 
         <Group title="Page: All tours" onReset={resetPage('tours')} note="The tours, their photos and filters come from the Journeys tab.">
