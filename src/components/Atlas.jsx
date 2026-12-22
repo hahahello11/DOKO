@@ -9,7 +9,7 @@ import { img } from '../data/content'
 import { useContent } from '../lib/store'
 import { byRoute } from '../lib/route'
 import { Heading, Lines } from './Rich'
-import { ChapterMark } from './Manifesto'
+import ChapterLine from './ChapterLine'
 
 // Card slides in from the side you're heading towards.
 const slide = {
@@ -21,8 +21,8 @@ const slide = {
 const W = 960
 const H = 500
 const PIN_R = 10
-// Rough width of an uppercase 12px Source Sans 3 label with letter-spacing.
-const labelWidth = (text) => text.length * 8.4 + 4
+// Rough width of a 14px Source Sans 3 label.
+const labelWidth = (text) => text.length * 7.2 + 4
 // Candidate spots around a pin, tried in order: above, right, left, below, then further out.
 const SPOTS = [
   { x: 0, y: -16, a: 'middle' },
@@ -72,7 +72,7 @@ function placeLabels(points) {
 
 export default function Atlas({ onOpen }) {
   const root = useRef(null)
-  const { journeys, featured, site } = useContent()
+  const { homeJourneys: journeys, featured, site } = useContent()
   const sec = site.sections.atlas
   const [active, setActive] = useState(featured.slug)
 
@@ -86,7 +86,8 @@ export default function Atlas({ onOpen }) {
       landPath: path(land),
       gratPath: path(geoGraticule10()),
       routePath: path({ type: 'LineString', coordinates: coords }),
-      points: journeys.map((j) => ({ ...j, xy: projection(j.coords) })),
+      // West to east, so the pins open in the order the line reaches them.
+      points: byRoute(journeys).map((j) => ({ ...j, xy: projection(j.coords) })),
     }
   }, [journeys])
   const labels = useMemo(() => placeLabels(points), [points])
@@ -102,19 +103,11 @@ export default function Atlas({ onOpen }) {
       gsap.set(route, { strokeDasharray: len, strokeDashoffset: len })
       const mm = gsap.matchMedia()
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.to(route, {
-          strokeDashoffset: 0,
-          ease: 'none',
-          scrollTrigger: { trigger: '[data-map]', start: 'top 75%', end: 'bottom 40%', scrub: 1 },
-        })
-        gsap.from('[data-pin]', {
-          scale: 0,
-          transformOrigin: 'center',
-          stagger: 0.08,
-          duration: 0.6,
-          ease: 'back.out(2)',
-          scrollTrigger: { trigger: '[data-map]', start: 'top 70%' },
-        })
+        // Plays by itself once the map is in view, and again if the visitor scrolls back up and returns.
+        gsap
+          .timeline({ scrollTrigger: { trigger: '[data-map]', start: 'top 65%', toggleActions: 'play none none reset' } })
+          .to(route, { strokeDashoffset: 0, duration: 4, ease: 'none' }, 0)
+          .from('[data-pin]', { scale: 0, transformOrigin: 'center', stagger: { amount: 3.6 }, duration: 0.6, ease: 'back.out(1.6)' }, 0)
       })
       mm.add('(prefers-reduced-motion: reduce)', () => gsap.set(route, { strokeDashoffset: 0 }))
     },
@@ -141,13 +134,13 @@ export default function Atlas({ onOpen }) {
   }, [journeys])
 
   return (
-    <section ref={root} id="atlas" aria-labelledby="atlas-title" className="relative bg-shell px-5 py-24 md:px-10 md:py-36">
+    <section ref={root} id="atlas" aria-labelledby="atlas-title" className="relative bg-shell px-5 pb-28 pt-10 md:px-10 md:pb-48 md:pt-14">
       <div className="mx-auto max-w-[1600px]">
+        <ChapterLine n="03" title={sec.chapter} />
         <div className="grid gap-8 md:grid-cols-12 md:items-end">
           <div className="md:col-span-7">
-            <ChapterMark n="03" title={sec.chapter} />
-            <h2 id="atlas-title" className="display mt-6 text-6xl text-ink md:text-8xl">
-              <Heading h={sec} accentClass="text-teal" count={journeys.length} />
+            <h2 id="atlas-title" className="display text-6xl text-ink md:text-8xl">
+              <Heading h={sec} count={journeys.length} />
             </h2>
           </div>
           <p className="max-w-md text-muted md:col-span-4 md:col-start-9">
@@ -163,7 +156,7 @@ export default function Atlas({ onOpen }) {
             <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="group" aria-label="World map of DOKO destinations">
               <path d={gratPath} fill="none" stroke="#0b7375" strokeOpacity="0.12" strokeWidth="0.6" />
               <path d={landPath} fill="#e9e0cd" stroke="#d3c6ad" strokeWidth="0.6" />
-              <path data-route d={routePath} fill="none" stroke="#f2795b" strokeWidth="1.6" strokeLinecap="round" />
+              <path data-route d={routePath} fill="none" stroke="#a8834a" strokeWidth="1.4" strokeLinecap="round" />
               {points.map((p) => {
                 const on = p.slug === active
                 return (
@@ -184,7 +177,7 @@ export default function Atlas({ onOpen }) {
                         onOpen(p.slug)
                       }
                     }}
-                    className="cursor-pointer outline-none [&:focus-visible_circle.ring]:stroke-sun"
+                    className="cursor-pointer outline-none [&:focus-visible_circle.ring]:stroke-focus"
                   >
                     <circle r="16" fill="transparent" />
                     {on && <circle r="13" fill="none" stroke="#0b3a3a" strokeOpacity="0.35" className="animate-ping origin-center [transform-box:fill-box]" />}
@@ -194,9 +187,9 @@ export default function Atlas({ onOpen }) {
                       y={labels[p.slug].y}
                       textAnchor={labels[p.slug].a}
                       className="select-none"
-                      style={{ font: '600 12px "Source Sans 3", sans-serif', letterSpacing: '.08em', fill: on ? '#0b3a3a' : '#4a5f5c', opacity: on ? 1 : 0.85 }}
+                      style={{ font: '500 14px "Source Sans 3", sans-serif', fill: on ? '#0b3a3a' : '#4a5f5c', opacity: on ? 1 : 0.85 }}
                     >
-                      {p.place.toUpperCase()}
+                      {p.place}
                     </text>
                   </g>
                 )
@@ -270,7 +263,7 @@ export default function Atlas({ onOpen }) {
                     e.preventDefault()
                     onOpen(current.slug)
                   }}
-                  className="group mt-6 inline-flex min-h-12 items-center gap-3 rounded-full bg-ocean px-6 font-semibold text-sand transition-colors duration-200 hover:bg-teal"
+                  className="group mt-6 inline-flex min-h-12 items-center gap-3 bg-ocean px-6 font-medium text-sand transition-colors duration-200 hover:bg-teal"
                 >
                   See the journey
                   <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>

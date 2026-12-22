@@ -6,15 +6,17 @@ import { byRoute } from '../lib/route'
 
 const links = [
   { id: 'destinations', label: 'Destinations' },
-  { id: 'journeys', label: 'Journeys' },
+  { href: '#/tours', label: 'Tours' },
   { id: 'atlas', label: 'Atlas' },
-  { id: 'experiences', label: 'Experiences' },
+  { id: 'experiences', label: 'Experiences', menuOnly: true },
   { id: 'voices', label: 'Stories' },
+  { href: '#/services', label: 'Services' },
+  { href: '#/contact', label: 'Contact' },
 ]
 const ease = [0.76, 0, 0.24, 1]
 
-export default function Nav({ goTo }) {
-  const { journeys, site } = useContent()
+export default function Nav({ goTo, solid = false }) {
+  const { homeJourneys, site } = useContent()
   const { brand } = site
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
@@ -52,12 +54,12 @@ export default function Nav({ goTo }) {
       <motion.header
         animate={{ y: hidden && !open ? -110 : 0 }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className="fixed inset-x-3 top-3 z-50 md:inset-x-6 md:top-5"
+        className="fixed inset-x-0 top-0 z-50"
       >
         <nav
           aria-label="Primary"
-          className={`flex items-center justify-between rounded-full px-4 py-2.5 transition-colors duration-500 md:px-6 ${
-            scrolled && !open ? 'bg-deep/80 shadow-lg shadow-deep/10 backdrop-blur-md' : 'bg-transparent'
+          className={`flex items-center justify-between border-b px-5 transition-[background-color,border-color,padding] duration-700 md:px-10 ${
+            (scrolled || solid) && !open ? 'border-sand/10 bg-deep/95 py-2.5' : 'border-transparent py-4 md:py-6'
           }`}
         >
           <a
@@ -75,11 +77,12 @@ export default function Nav({ goTo }) {
           </a>
 
           <ul className="hidden items-center gap-7 lg:flex">
-            {links.map((l) => (
-              <li key={l.id}>
+            {links.filter((l) => !l.menuOnly).map((l) => (
+              <li key={l.label}>
                 <a
-                  href={`#${l.id}`}
+                  href={l.href || `#${l.id}`}
                   onClick={(e) => {
+                    if (l.href) return
                     e.preventDefault()
                     go(l.id)
                   }}
@@ -115,7 +118,7 @@ export default function Nav({ goTo }) {
             </a>
             <button
               onClick={() => go('planner')}
-              className="hidden min-h-11 rounded-full bg-sun px-5 text-sm font-semibold text-deep transition-colors duration-200 hover:bg-sand sm:block"
+              className="mr-2 hidden min-h-11 border border-sand/45 px-6 text-sm text-sand transition-colors duration-300 hover:border-sand hover:bg-sand hover:text-deep sm:block"
             >
               Plan a trip
             </button>
@@ -153,21 +156,22 @@ export default function Nav({ goTo }) {
               <ul className="flex flex-col gap-1">
                 {[...links, { id: 'planner', label: 'Plan a trip' }].map((l, i) => (
                   <motion.li
-                    key={l.id}
+                    key={l.label}
                     initial={{ opacity: 0, y: 40 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.25 + i * 0.06, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
                   >
                     <a
-                      href={`#${l.id}`}
+                      href={l.href || `#${l.id}`}
                       onClick={(e) => {
+                        if (l.href) return setOpen(false)
                         e.preventDefault()
                         go(l.id)
                       }}
                       className="group flex items-baseline gap-4"
                     >
-                      <span className="eyebrow w-8 text-sea">0{i + 1}</span>
-                      <span className="display text-5xl transition-colors duration-300 group-hover:italic group-hover:text-sun md:text-7xl">
+                      <span className="eyebrow w-8 text-brass">0{i + 1}</span>
+                      <span className="display text-5xl transition-colors duration-300 group-hover:text-brass md:text-7xl">
                         {l.label}
                       </span>
                     </a>
@@ -180,9 +184,9 @@ export default function Nav({ goTo }) {
                 transition={{ delay: 0.6 }}
                 className="flex flex-col justify-end gap-6"
               >
-                <p className="eyebrow text-sea">Journeys</p>
+                <p className="eyebrow text-brass">Journeys</p>
                 <ul className="space-y-3">
-                  {byRoute(journeys).map((j) => (
+                  {byRoute(homeJourneys).map((j) => (
                     <li key={j.slug}>
                       <a
                         href={`#/journey/${j.slug}`}
@@ -194,6 +198,10 @@ export default function Nav({ goTo }) {
                     </li>
                   ))}
                 </ul>
+                <p className="flex gap-6 text-lg text-sand/85">
+                  <a href="#/about" onClick={() => setOpen(false)} className="link-underline hover:text-sand">About us</a>
+                  <a href="#/faq" onClick={() => setOpen(false)} className="link-underline hover:text-sand">FAQ</a>
+                </p>
                 <p className="text-sm text-sand/60">{[brand.email, brand.phone].filter(Boolean).join(' · ')}</p>
               </motion.div>
             </div>

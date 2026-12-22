@@ -19,10 +19,13 @@ const initialsOf = (name) =>
 
 // Shape API content the way components expect (numbers, initials, a featured journey).
 function normalise({ journeys, experiences, testimonials, site }) {
+  const featured = journeys.find((j) => j.featured) || journeys[0]
   return {
     site: mergeSite(site),
     journeys,
-    featured: journeys.find((j) => j.featured) || journeys[0],
+    // The home page shows a selection; the Tours page shows everything.
+    homeJourneys: journeys.filter((j) => j.onHome !== false || j === featured),
+    featured,
     experiences: experiences.map((e, i) => ({ ...e, n: String(i + 1).padStart(2, '0') })),
     testimonials: testimonials.map((t) => ({ ...t, initials: initialsOf(t.name) })),
   }
@@ -78,11 +81,10 @@ export function ContentProvider({ children }) {
     }
   }, [load])
 
-  // Keep the browser tab title and search description in step with the admin's settings.
+  // Keep the search description in step with the admin's settings (App sets the tab title).
   useEffect(() => {
     const seo = content?.site?.seo
     if (!seo) return
-    document.title = seo.title
     document.querySelector('meta[name="description"]')?.setAttribute('content', seo.description)
   }, [content])
 

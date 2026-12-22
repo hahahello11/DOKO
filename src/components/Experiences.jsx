@@ -1,11 +1,12 @@
 import { useRef } from 'react'
 import { gsap } from 'gsap'
 import { useGSAP } from '@gsap/react'
-import { img } from '../data/content'
+import { img, srcSet } from '../data/content'
 import { useContent } from '../lib/store'
-import { Heading, Lines } from './Rich'
-import { ChapterMark } from './Manifesto'
+import { Heading } from './Rich'
+import ChapterLine from './ChapterLine'
 
+/** All experiences side by side, so the whole chapter reads in one screen. On phones: small photo left, words right. */
 export default function Experiences() {
   const root = useRef(null)
   const { experiences, site } = useContent()
@@ -15,80 +16,45 @@ export default function Experiences() {
     () => {
       const mm = gsap.matchMedia()
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        // Layered parallax: each layer drifts at its own speed.
-        gsap.utils.toArray('[data-speed]').forEach((el) => {
-          const s = Number(el.dataset.speed)
-          gsap.fromTo(el, { yPercent: s * 30 }, {
-            yPercent: -s * 30,
-            ease: 'none',
-            scrollTrigger: { trigger: el.closest('[data-row]'), start: 'top bottom', end: 'bottom top', scrub: true },
-          })
-        })
-        // Image reveal: clip opens from the bottom like a lifting shutter.
-        gsap.utils.toArray('[data-reveal]').forEach((el) => {
-          gsap.fromTo(el, { clipPath: 'inset(100% 0 0 0)' }, {
-            clipPath: 'inset(0% 0 0 0)',
-            duration: 1.4,
-            ease: 'expo.out',
-            scrollTrigger: { trigger: el, start: 'top 85%' },
-          })
-        })
-        gsap.utils.toArray('[data-rise]').forEach((el) => {
-          gsap.from(el, { y: 60, opacity: 0, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%' } })
-        })
+        // One reveal for the row: the photos open together, left to right.
+        gsap.fromTo(
+          '[data-reveal]',
+          { clipPath: 'inset(100% 0 0 0)' },
+          { clipPath: 'inset(0% 0 0 0)', duration: 1.2, stagger: 0.1, ease: 'expo.out', scrollTrigger: { trigger: '[data-row]', start: 'top 85%' } },
+        )
       })
     },
     { scope: root, dependencies: [experiences.length], revertOnUpdate: true },
   )
 
   return (
-    <section ref={root} id="experiences" aria-labelledby="exp-title" className="relative overflow-hidden bg-shell px-5 py-24 md:px-10 md:py-40">
+    <section ref={root} id="experiences" aria-labelledby="exp-title" className="relative overflow-hidden bg-shell px-5 pb-20 pt-10 md:px-10 md:pb-28 md:pt-14">
       <div className="mx-auto max-w-[1600px]">
-        <div className="max-w-3xl">
-          <ChapterMark n="06" title={sec.chapter} />
-          <h2 id="exp-title" className="display mt-6 text-6xl text-ink md:text-8xl">
-            <Heading h={sec} accentClass="text-teal" />
-          </h2>
-        </div>
+        <ChapterLine n="06" title={sec.chapter} className="mb-10 md:mb-14" />
+        <h2 id="exp-title" className="display text-5xl text-ink md:text-7xl">
+          <Heading h={sec} />
+        </h2>
 
-        <div className="mt-20 space-y-28 md:mt-32 md:space-y-44">
-          {experiences.map((e, i) => {
-            const flip = i % 2 === 1
-            return (
-              <article key={e.n} data-row className="relative grid grid-cols-12 items-center gap-y-8 md:gap-x-8">
-                <div
-                  className={`relative col-span-12 md:col-span-7 ${flip ? 'md:order-2 md:col-start-6' : ''}`}
-                >
-                  <div data-reveal className="overflow-hidden rounded-sm">
-                    <img
-                      data-speed="0.25"
-                      src={img(e.image, 1400, 1000)}
-                      alt={e.alt}
-                      loading="lazy"
-                      className="aspect-[7/5] w-full scale-[1.18] object-cover"
-                    />
-                  </div>
-                  <span
-                    data-speed="-0.6"
-                    aria-hidden="true"
-                    className={`display pointer-events-none absolute -top-16 text-[9rem] leading-none text-sun/60 md:-top-24 md:text-[14rem] ${flip ? '-left-2 md:-left-10' : '-right-2 md:-right-10'}`}
-                  >
-                    {e.n}
-                  </span>
-                </div>
-                <div
-                  data-speed="-0.35"
-                  className={`col-span-12 md:col-span-4 ${flip ? 'md:order-1 md:col-start-1' : 'md:col-start-9'}`}
-                >
-                  <div data-rise>
-                    <h3 className="display text-4xl text-ink md:text-6xl">{e.title}</h3>
-                    <p className="mt-5 max-w-sm text-muted">{e.text}</p>
-                  </div>
-                </div>
-              </article>
-            )
-          })}
-        </div>
+        <ul data-row className={`mt-10 grid gap-x-8 gap-y-8 md:mt-14 md:grid-cols-2 md:gap-y-12 ${experiences.length % 3 === 0 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
+          {experiences.map((e) => (
+            <li key={e.n} className="grid grid-cols-[6.5rem_1fr] items-start gap-5 lg:block">
+              <div data-reveal className="overflow-hidden">
+                <img
+                  src={img(e.image, 800, 640)}
+                  srcSet={srcSet(e.image, [240, 480, 800])}
+                  sizes="(min-width:1024px) 24vw, 6.5rem"
+                  alt={e.alt}
+                  loading="lazy"
+                  className="aspect-square w-full object-cover lg:aspect-[5/4]"
+                />
+              </div>
+              <div>
+                <h3 className="display text-2xl leading-[1.1]! text-ink lg:mt-5 lg:text-3xl">{e.title}</h3>
+                <p className="mt-2 max-w-md text-muted lg:mt-3">{e.text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )

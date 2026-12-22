@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { img } from '../data/content'
 import { useContent } from '../lib/store'
 import { byRoute } from '../lib/route'
 import { Heading, Lines } from './Rich'
-import { ChapterMark } from './Manifesto'
+import ChapterLine from './ChapterLine'
 import { HeartButton } from './Account'
+import { PlayButton, Progress, StepButton } from './Controls'
+import { useAutoplay } from '../lib/autoplay'
 
 const filters = [
   { id: 'all', label: 'All' },
@@ -15,31 +17,55 @@ const filters = [
 ]
 
 export default function Journeys({ onOpen }) {
+  const root = useRef(null)
   const { journeys, site } = useContent()
   const sec = site.sections.journeys
   const [filter, setFilter] = useState('all')
 
-  // Warm the preview photos so the reveal beside each title never opens empty.
-  useEffect(() => {
-    journeys.forEach((j) => {
-      const im = new Image()
-      im.src = img(j.image, 400, 300)
-    })
-  }, [journeys])
-
   // Same order as the Atlas route (west to east), so the list and the map read alike.
-  const shown = byRoute(journeys).filter((j) =>
+  const matching = byRoute(journeys).filter((j) =>
     filter === 'short' ? j.days < 10 : filter === 'long' ? j.days >= 10 : filter === 'easy' ? j.level.startsWith('Easy') : true,
   )
 
+  // A few tours at a time; the list moves on by itself until every tour has had its turn.
+  const per = sec.perPage
+  const pages = Math.max(1, Math.ceil(matching.length / per))
+  const [turn, setTurn] = useState(0)
+  const page = turn % pages
+  const go = (p) => setTurn((p + pages) % pages)
+  const shown = matching.slice(page * per, page * per + per)
+  const { playing, running, toggle, hold } = useAutoplay(root, { seconds: sec.seconds, step: `${filter}-${page}`, next: () => go(page + 1), enabled: pages > 1 })
+
+  // Keep the room of a full page, so a short last page doesn't move everything below it.
+  const box = useRef(null)
+  const [tallest, setTallest] = useState(0)
+  useEffect(() => {
+    const fit = () => setTallest(0)
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
+  useEffect(() => {
+    const id = setTimeout(() => setTallest((h) => Math.max(h, box.current?.firstElementChild?.offsetHeight || 0)), 600)
+    return () => clearTimeout(id)
+  }, [page, filter, tallest])
+
+  // Warm the photos of this page and the next, so the reveal beside each title never opens empty.
+  useEffect(() => {
+    const next = ((page + 1) % pages) * per
+    ;[...shown, ...matching.slice(next, next + per)].forEach((j) => {
+      const im = new Image()
+      im.src = img(j.image, 400, 300)
+    })
+  }, [journeys, filter, page, pages, per])
+
   return (
-    <section id="journeys" aria-labelledby="journeys-title" className="relative bg-sand px-5 py-24 md:px-10 md:py-36">
+    <section ref={root} id="journeys" aria-labelledby="journeys-title" className="relative bg-sand px-5 pb-28 pt-10 md:px-10 md:pb-48 md:pt-14">
       <div className="mx-auto max-w-[1600px]">
+        <ChapterLine n="04" title={sec.chapter} />
         <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
           <div>
-            <ChapterMark n="04" title={sec.chapter} />
-            <h2 id="journeys-title" className="display mt-6 text-6xl text-ink md:text-8xl">
-              <Heading h={sec} accentClass="text-teal" count={journeys.length} />
+            <h2 id="journeys-title" className="display text-6xl text-ink md:text-8xl">
+              <Heading h={sec} count={journeys.length} />
             </h2>
           </div>
           <div role="radiogroup" aria-label="Filter journeys" className="flex flex-wrap gap-2">
@@ -48,7 +74,10 @@ export default function Journeys({ onOpen }) {
                 key={f.id}
                 role="radio"
                 aria-checked={filter === f.id}
-                onClick={() => setFilter(f.id)}
+                onClick={() => {
+                  setFilter(f.id)
+                  setTurn(0)
+                }}
                 className={`min-h-11 rounded-full border px-4 text-sm transition-colors duration-200 ${
                   filter === f.id ? 'border-ocean bg-ocean text-sand' : 'border-ink/20 text-ink hover:border-ocean'
                 }`}
@@ -60,16 +89,15 @@ export default function Journeys({ onOpen }) {
         </div>
 
         <div className="relative mt-14">
-          <ul className="border-t border-ink/15">
-            <AnimatePresence initial={false}>
+          <div ref={box} style={{ minHeight: pages > 1 ? tallest : 0 }}>
+          <AnimatePresence mode="wait" initial={false}>
+          <motion.ul key={`${filter}-${page}`} exit={{ opacity: 0, transition: { duration: 0.3 } }} className="border-t border-ink/15" {...hold}>
               {shown.map((j, i) => (
                 <motion.li
                   key={j.slug}
-                  layout
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.35 }}
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.7, delay: i * 0.07, ease: [0.16, 1, 0.3, 1] }}
                   className="flex items-center gap-3 border-b border-ink/15"
                 >
                   <a
@@ -78,12 +106,12 @@ export default function Journeys({ onOpen }) {
                       e.preventDefault()
                       onOpen(j.slug)
                     }}
-                    className="group grid flex-1 grid-cols-[auto_1fr] items-center gap-x-5 gap-y-2 py-6 md:grid-cols-[4rem_2fr_0.8fr_7rem_8rem_3rem] md:py-8"
+                    className="group grid min-w-0 flex-1 grid-cols-[auto_1fr] items-center gap-x-5 gap-y-2 py-6 md:grid-cols-[2.5rem_minmax(0,2fr)_minmax(0,1fr)_4rem_6.5rem_2.75rem] lg:grid-cols-[4rem_minmax(0,2fr)_minmax(0,0.8fr)_7rem_8rem_3rem] md:py-8"
                   >
                     <img src={img(j.image, 200, 200)} alt="" className="h-16 w-16 rounded-sm object-cover md:hidden" loading="lazy" />
                     <span className="relative hidden h-full md:block">
                       <span className="eyebrow absolute left-0 top-1/2 -translate-y-1/2 text-muted transition-opacity duration-300 group-hover:opacity-0 group-focus-visible:opacity-0">
-                        {String(i + 1).padStart(2, '0')}
+                        {String(page * per + i + 1).padStart(2, '0')}
                       </span>
                       {/* Photo opens beside the title only while the row is hovered (or keyboard-focused). */}
                       <span
@@ -99,7 +127,7 @@ export default function Journeys({ onOpen }) {
                     </span>
                     <span>
                       <span className="eyebrow block text-teal md:hidden">{j.region}</span>
-                      <span className="display block text-3xl text-ink transition-[transform,color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:italic group-hover:text-teal md:text-[2.6rem] md:group-hover:translate-x-16 md:group-focus-visible:translate-x-16 motion-reduce:transition-none">
+                      <span className="display block text-3xl text-ink transition-[transform,color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:text-teal md:text-4xl lg:text-[2.9rem] md:group-hover:translate-x-16 md:group-focus-visible:translate-x-16 motion-reduce:transition-none">
                         {j.title}
                       </span>
                     </span>
@@ -116,8 +144,26 @@ export default function Journeys({ onOpen }) {
                   <HeartButton slug={j.slug} />
                 </motion.li>
               ))}
-            </AnimatePresence>
-          </ul>
+          </motion.ul>
+          </AnimatePresence>
+          </div>
+          {pages > 1 && (
+            <div className="mt-8 flex items-center gap-3">
+              <StepButton to="prev" label="Previous tours" onClick={() => go(page - 1)} />
+              <StepButton to="next" label="More tours" onClick={() => go(page + 1)} />
+              <PlayButton playing={playing} onClick={toggle} what="the tour list" />
+              <div className="ml-2 hidden flex-1 sm:block"><Progress running={running} seconds={sec.seconds} step={`${filter}-${page}`} /></div>
+              <p className="ml-auto tabular-nums text-muted sm:ml-4">
+                {page * per + 1} to {page * per + shown.length} of {matching.length}
+              </p>
+            </div>
+          )}
+          {journeys.length > per && (
+            <a href="#/tours" className="group mt-10 inline-flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal">
+              See all {journeys.length} tours
+              <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </a>
+          )}
         </div>
       </div>
     </section>

@@ -1,3 +1,5 @@
+import { moreJourneys } from './more-journeys.js'
+
 // All photography: Unsplash (credited in the footer). `auto=format` serves WebP/AVIF.
 // An image is an Unsplash photo id, an uploaded file (/uploads/...) or a full https URL.
 const isUnsplashId = (id) => typeof id === 'string' && /^[\w-]{6,80}$/.test(id)
@@ -13,7 +15,7 @@ export const srcSet = (id, widths = [640, 1080, 1600, 2200]) =>
 
 // Hero text and films are edited in the admin panel (Site content); defaults live in site.js.
 
-export const journeys = [
+const launchJourneys = [
   {
     slug: 'khumbu',
     region: 'Nepal',
@@ -267,6 +269,44 @@ export const journeys = [
   },
 ]
 
+// What people do on each launch journey (the newer ones carry their own list).
+export const launchActivities = {
+  khumbu: ['trekking', 'culture'],
+  patagonia: ['trekking', 'adventure'],
+  iceland: ['adventure', 'wellness'],
+  kyoto: ['culture', 'food', 'wellness'],
+  sahara: ['culture', 'adventure', 'family'],
+  lofoten: ['adventure', 'trekking'],
+  bali: ['beach', 'culture', 'wellness'],
+  namibia: ['wildlife', 'adventure'],
+  amalfi: ['trekking', 'food', 'beach'],
+}
+
+export const journeys = [...launchJourneys.map((j) => ({ ...j, activities: launchActivities[j.slug] || [] })), ...moreJourneys]
+
+// Filters on the Tours page.
+export const activities = [
+  { id: 'trekking', label: 'Trekking' },
+  { id: 'culture', label: 'Culture' },
+  { id: 'wildlife', label: 'Wildlife' },
+  { id: 'food', label: 'Food' },
+  { id: 'beach', label: 'Beach' },
+  { id: 'wellness', label: 'Wellness' },
+  { id: 'adventure', label: 'Adventure' },
+  { id: 'family', label: 'Family' },
+]
+
+// Enquiry form: which questions each service asks. The server validates with the same list.
+// Service names and descriptions are editable (Site content), the ids are fixed.
+export const enquiryFields = {
+  flights: { from: 'Flying from', to: 'Flying to', start: 'Departure date', end: 'Return date', travellers: 'Travellers', required: ['from', 'to', 'start'] },
+  hotels: { to: 'Town or city', start: 'Check-in', end: 'Check-out', travellers: 'Guests', required: ['to', 'start', 'end'] },
+  car: { from: 'Pick-up place', to: 'Drop-off place', start: 'Pick-up date', end: 'Return date', required: ['from', 'start', 'end'] },
+  visa: { from: 'Passport country', to: 'Travelling to', start: 'Travel date', travellers: 'Travellers', required: ['from', 'to'] },
+  insurance: { to: 'Travelling to', start: 'Leaving', end: 'Returning', travellers: 'Travellers', required: ['to', 'start', 'end'] },
+  general: { required: ['message'] },
+}
+
 export const chapters = [
   { id: 'top', label: 'Departure' },
   { id: 'destinations', label: 'Destinations' },
@@ -306,4 +346,7 @@ export const credits = [
   'Rohit Tandon', 'Sebastian Pena Lambarri', 'Samuel Chenard', 'Daniel Arroyo', 'Robert Bye', 'Cosmic Timetraveler',
   'David Emrich', 'Svetlana Gumerova', 'Linus Mimietz', 'Il Vagabiondo', 'Jordan Steranka', 'Alessio Bachetti',
   'Silas Baisch', 'Anna Garden', 'David Becker', 'Fabian Jung', 'Grant Durr', 'Joshua Kettle', 'Sasha / Make Stories Studio',
+  // second photos of the newer journeys
+  'Sylwia Bartyzel', 'NepTrek', 'Long Nguyen', 'Mayur Sable', 'Nature Photographer', 'digitalarbyter', 'Mario La Pergola',
+  'Ugyen Tenzin', 'Matt Dany', 'Sandro Scalco', 'The DK Photography',
 ]

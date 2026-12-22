@@ -53,7 +53,7 @@ function HeadingPreview({ h, count }) {
 }
 
 const SECTIONS = [
-  ['destinations', 'Destinations strip (Ch. 02)', true],
+  ['destinations', 'Places slider (Ch. 02)', true],
   ['atlas', 'The Atlas map (Ch. 03)', true],
   ['journeys', 'Journeys list (Ch. 04)', false],
   ['itinerary', 'Detailed itinerary (Ch. 05)', null],
@@ -63,9 +63,43 @@ const SECTIONS = [
   ['footer', 'Footer call to action (Ch. 09)', false],
 ]
 
+// Where the things shown in a section come from, when it isn't this page.
+const NOTES = {
+  destinations: 'The places are your journeys: open Journeys, then New journey, to add one. Untick “Show on the home page” on a journey to leave it out.',
+  atlas: 'Pins and the line follow your journeys. Add a journey, click its spot on the map and save: the Atlas redraws itself.',
+  journeys: 'Every live journey takes its turn in this list.',
+  itinerary: 'This opens on the starred journey (Journeys, star button). Visitors can switch to any other live journey.',
+}
+
+/** Add / edit / remove rows of small text fields (offices, questions). */
+function Rows({ value, onChange, fields, noun, errors = {}, at }) {
+  const edit = (i, k, v) => onChange(value.map((x, j) => (j === i ? { ...x, [k]: v } : x)))
+  return (
+    <div>
+      <ol className="space-y-3">
+        {value.map((x, i) => (
+          <li key={i} className="flex gap-2 rounded-md border border-ink/10 bg-sand/60 p-4">
+            <div className="grid flex-1 gap-4 md:grid-cols-2">
+              {fields.map(([k, label, wide]) => (
+                <div key={k} className={wide ? 'md:col-span-2' : ''}>
+                  <Text label={label} multiline={wide === 'long'} value={x[k] || ''} onChange={(e) => edit(i, k, e.target.value)} error={errors[`${at}.${i}.${k}`]} />
+                </div>
+              ))}
+            </div>
+            <IconButton label={`Remove ${noun} ${i + 1}`} onClick={() => onChange(value.filter((_, j) => j !== i))}>{Icon.x}</IconButton>
+          </li>
+        ))}
+      </ol>
+      <Button variant="ghost" className="mt-3" onClick={() => onChange([...value, Object.fromEntries(fields.map(([k]) => [k, '']))])}>{Icon.plus} Add {noun}</Button>
+    </div>
+  )
+}
+
+const BODY_HINT = '(blank line = new paragraph, “## ” = heading, “- ” = list item)'
+
 export default function SiteContent({ toast }) {
   const content = useContent()
-  const count = content?.journeys.length ?? 0
+  const count = content?.homeJourneys.length ?? 0
   const [site, setSite] = useState(null)
   const [saved, setSaved] = useState('')
   const [defaults, setDefaults] = useState(null)
@@ -114,6 +148,8 @@ export default function SiteContent({ toast }) {
   const reset = (group) => () => setSite((s) => ({ ...s, [group]: clone(defaults[group]) }))
   const resetSection = (key) => () => setSite((s) => ({ ...s, sections: { ...s.sections, [key]: clone(defaults.sections[key]) } }))
 
+  const resetPage = (key) => () => setSite((s) => ({ ...s, pages: { ...s.pages, [key]: clone(defaults.pages[key]) } }))
+
   const field = (path, label, extra = {}) => <Text label={label} value={get(path) ?? ''} onChange={set(path)} error={err(path)} {...extra} />
 
   const clips = site.hero.clips
@@ -149,7 +185,7 @@ export default function SiteContent({ toast }) {
       <h1 className="display text-5xl text-ink">Site content</h1>
       <p className="mt-2 max-w-2xl text-muted">
         All the fixed wording, contact details, background films and planner prices on the website. Changes go live when you press
-        Save. In headings, the <em>accent</em> is the italic coloured part; press Enter for a line break; <code>{'{count}'}</code> becomes the number of live journeys.
+        Save. In headings, the <em>accent</em> is the italic coloured part; press Enter for a line break; <code>{'{count}'}</code> becomes the number of journeys on the home page.
       </p>
 
       <div className="mt-8 space-y-4">
@@ -160,19 +196,20 @@ export default function SiteContent({ toast }) {
             {field('brand.email', 'Contact email', { type: 'email' })}
             {field('brand.phone', 'Phone')}
           </div>
+          {field('brand.hours', 'Opening hours')}
           {field('brand.offices', 'Offices', { hint: '(e.g. “Kathmandu · Lisbon”)' })}
           {field('brand.about', 'Footer description', { multiline: true })}
           {field('brand.loading', 'Loading screen line', { multiline: true })}
         </Group>
 
         <Group title="Home page: hero & background films" onReset={reset('hero')} note="The films play one after another, each for the number of seconds below, with a slow fade between them.">
-          {field('hero.chapter', 'Chapter name', { hint: '(“Chapter 01: …”)' })}
+          {field('hero.chapter', 'Chapter name', { hint: '(on the thin line at the bottom of the first screen)' })}
           <div className="grid gap-5 md:grid-cols-3">
             {field('hero.line1', 'Headline, line 1')}
             {field('hero.line2', 'Headline, line 2')}
-            {field('hero.line3', 'Headline, line 3', { hint: '(gold italic)' })}
+            {field('hero.line3', 'Headline, line 3', { hint: '(italic)' })}
           </div>
-          {field('hero.subtitle', 'Subtitle', { multiline: true, hint: '({count} = number of live journeys)' })}
+          {field('hero.subtitle', 'Subtitle', { multiline: true, hint: '({count} = journeys on the home page)' })}
           <p className="-mt-3 text-sm text-muted">Preview: {fillCount(site.hero.subtitle, count)}</p>
           <div className="grid gap-5 md:grid-cols-[1fr_12rem]">
             <ImageInput label="Still image shown before the first film loads" value={site.hero.poster} onChange={set('hero.poster')} error={err('hero.poster')} compact />
@@ -197,7 +234,7 @@ export default function SiteContent({ toast }) {
                     <VideoInput label="Film" value={c.video} onChange={(v) => setClip(i, 'video', v)} error={err(`hero.clips.${i}`)} />
                     <VideoInput label="Smaller version for phones" hint="(optional, e.g. 720p)" value={c.small} onChange={(v) => setClip(i, 'small', v)} />
                     <div className="grid gap-4 md:grid-cols-3">
-                      <Text label="Caption" hint="(side of the screen)" value={c.caption} onChange={(e) => setClip(i, 'caption', e.target.value)} />
+                      <Text label="Caption" hint="(beside the buttons, large screens)" value={c.caption} onChange={(e) => setClip(i, 'caption', e.target.value)} />
                       <Text label="Short name" value={c.label} onChange={(e) => setClip(i, 'label', e.target.value)} />
                       <Text label="Credit" hint="(footer)" value={c.credit} onChange={(e) => setClip(i, 'credit', e.target.value)} />
                     </div>
@@ -274,6 +311,16 @@ export default function SiteContent({ toast }) {
                     onChange={set(`sections.${key}.intro`)}
                   />
                 )}
+                {key === 'destinations' && field('sections.destinations.seconds', 'Seconds per place', { type: 'number', min: 3, max: 30, hint: '(3 to 30)' })}
+                {key === 'journeys' && (
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {field('sections.journeys.perPage', 'Tours shown at once', { type: 'number', min: 3, max: 30, hint: '(3 to 30)' })}
+                    {field('sections.journeys.seconds', 'Seconds before the next tours', { type: 'number', min: 3, max: 30, hint: '(3 to 30)' })}
+                  </div>
+                )}
+                {key === 'testimonials' && field('sections.testimonials.seconds', 'Seconds per story', { type: 'number', min: 3, max: 30, hint: '(3 to 30)' })}
+                {key === 'itinerary' && field('sections.itinerary.pick', 'Label above the place menu')}
+                {NOTES[key] && <p className="text-sm text-muted">{NOTES[key]}</p>}
                 <div className="flex justify-end">
                   <Button variant="quiet" onClick={resetSection(key)}>Restore original</Button>
                 </div>
@@ -330,6 +377,55 @@ export default function SiteContent({ toast }) {
             ))}
           </div>
         </Group>
+
+        <Group title="Page: All tours" onReset={resetPage('tours')} note="The tours, their photos and filters come from the Journeys tab.">
+          <div className="grid gap-3 md:grid-cols-3">
+            <Raw label="Heading start" value={site.pages.tours.before} onChange={set('pages.tours.before')} />
+            <Raw label="Accent" hint="(italic)" value={site.pages.tours.accent} onChange={set('pages.tours.accent')} />
+            <Raw label="Heading end" value={site.pages.tours.after} onChange={set('pages.tours.after')} />
+          </div>
+          <HeadingPreview h={site.pages.tours} count={count} />
+          {field('pages.tours.intro', 'Intro', { multiline: true })}
+        </Group>
+
+        <Group title="Page: About us" onReset={resetPage('about')}>
+          {field('pages.about.title', 'Heading')}
+          {field('pages.about.intro', 'Intro', { multiline: true })}
+          <ImageInput label="Photo" value={site.pages.about.photo} onChange={set('pages.about.photo')} error={err('pages.about.photo')} compact />
+          {field('pages.about.photoAlt', 'Describe the photo', { hint: '(screen readers)' })}
+          <Raw label="Text" rows={14} hint={BODY_HINT} value={site.pages.about.body} onChange={set('pages.about.body')} />
+        </Group>
+
+        <Group title="Page: Contact" onReset={resetPage('contact')} note="The main email, phone and opening hours are under “Business details & contact”.">
+          {field('pages.contact.title', 'Heading')}
+          {field('pages.contact.intro', 'Intro', { multiline: true })}
+          <Rows noun="office" at="pages.contact.offices" errors={errors} value={site.pages.contact.offices} onChange={set('pages.contact.offices')} fields={[['city', 'City'], ['phone', 'Phone'], ['address', 'Address'], ['email', 'Email']]} />
+        </Group>
+
+        <Group title="Page: Services" onReset={resetPage('services')} note="Each service has its own enquiry form. Enquiries arrive in the Enquiries tab.">
+          {field('pages.services.title', 'Heading')}
+          {field('pages.services.intro', 'Intro', { multiline: true })}
+          {site.pages.services.items.map((x, i) => (
+            <div key={x.id} className="grid gap-3 md:grid-cols-[12rem_1fr]">
+              {field(`pages.services.items.${i}.label`, `Service ${i + 1}`)}
+              {field(`pages.services.items.${i}.text`, 'Description')}
+            </div>
+          ))}
+        </Group>
+
+        <Group title="Page: FAQ" onReset={resetPage('faq')} note="Questions without an answer are dropped when you save.">
+          {field('pages.faq.title', 'Heading')}
+          {field('pages.faq.intro', 'Intro', { multiline: true })}
+          <Rows noun="question" at="pages.faq.questions" errors={errors} value={site.pages.faq.questions} onChange={set('pages.faq.questions')} fields={[['q', 'Question', true], ['a', 'Answer', 'long']]} />
+        </Group>
+
+        {[['terms', 'Page: Terms'], ['privacy', 'Page: Privacy']].map(([key, title]) => (
+          <Group key={key} title={title} onReset={resetPage(key)} note="This is sample wording, not legal advice. Have it checked before the site goes live.">
+            {field(`pages.${key}.title`, 'Heading')}
+            {field(`pages.${key}.updated`, 'Line under the heading', { hint: '(e.g. “Last updated 1 March 2027”)' })}
+            <Raw label="Text" rows={16} hint={BODY_HINT} value={site.pages[key].body} onChange={set(`pages.${key}.body`)} />
+          </Group>
+        ))}
 
         <Group title="Newsletter signup (footer)" onReset={reset('newsletter')}>
           {field('newsletter.title', 'Heading')}

@@ -1,5 +1,5 @@
 // Sanitisers for admin-edited content. Each returns { data } or { errors }.
-import { landscapes, months } from '../src/data/content.js'
+import { activities as activityList, enquiryFields, landscapes, months } from '../src/data/content.js'
 import { SITE_DEFAULTS } from '../src/data/site.js'
 
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -78,6 +78,8 @@ export function journeyInput(body, { existingSlug } = {}) {
   const ms = (Array.isArray(body.months) ? body.months : []).filter((m) => months.includes(m))
   if (!ms.length) e.months = 'Pick at least one good month.'
 
+  const activities = (Array.isArray(body.activities) ? body.activities : []).filter((a) => activityList.some((x) => x.id === a))
+
   const image = imageRef(body.image)
   if (!image) e.image = 'Add a cover photo.'
   const gallery = (Array.isArray(body.gallery) ? body.gallery : []).map(imageRef).filter(Boolean).slice(0, 4)
@@ -110,7 +112,7 @@ export function journeyInput(body, { existingSlug } = {}) {
   return {
     slug,
     data: {
-      region, place, title, kicker, coords: [lng, lat], landscape, days, level, group, price, rate,
+      region, place, title, kicker, coords: [lng, lat], landscape, activities, onHome: body.onHome !== false, days, level, group, price, rate,
       months: ms, image, alt, gallery: gallery.length ? gallery : [image], credit, summary, itinerary, includes, departures,
     },
     renamed: existingSlug && existingSlug !== slug,
@@ -141,10 +143,59 @@ export function testimonialInput(body) {
   return Object.keys(e).length ? { errors: e } : { data: { quote, name, trip } }
 }
 
+const isoDate = (v) => {
+  const s = str(v, 10)
+  const t = Date.parse(`${s}T00:00:00Z`)
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(t) && new Date(t).toISOString().startsWith(s) ? s : ''
+}
+
+/** Service and contact enquiries. `services` is the admin's list of { id, label }. */
+export function enquiryInput(body, services) {
+  const e = {}
+  const service = line(body.service, 20)
+  const label = service === 'general' ? 'General question' : services.find((s) => s.id === service)?.label
+  if (!label) return { errors: { service: 'Choose what you need help with.' } }
+  const fields = enquiryFields[service]
+  const needs = (k) => fields.required.includes(k)
+
+  const name = line(body.name, 80)
+  const email = line(body.email, 160)
+  const phone = line(body.phone, 40)
+  const message = str(body.message, 2000)
+  if (!name) e.name = 'Please tell us your name.'
+  if (!EMAIL.test(email)) e.email = 'Enter a valid email address.'
+  if (needs('message') && !message) e.message = 'Write a short message.'
+
+  const answers = []
+  for (const k of ['from', 'to']) {
+    if (!fields[k]) continue
+    const v = line(body[k], 100)
+    if (needs(k) && !v) e[k] = `${fields[k]} is required.`
+    if (v) answers.push([fields[k], v])
+  }
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10) // leeway for time zones
+  const dates = {}
+  for (const k of ['start', 'end']) {
+    if (!fields[k]) continue
+    const raw = str(body[k], 10)
+    dates[k] = isoDate(raw)
+    if (raw ? !dates[k] : needs(k)) e[k] = 'Pick a date.'
+    else if (dates[k] && dates[k] < yesterday) e[k] = 'Pick a date in the future.'
+    if (dates[k]) answers.push([fields[k], dates[k]])
+  }
+  if (!e.end && dates.start && dates.end && dates.end < dates.start) e.end = 'This is before the first date.'
+  if (fields.travellers) {
+    const n = int(body.travellers, 1, 50)
+    if (n === null) e.travellers = 'Enter a number from 1 to 50.'
+    else answers.push([fields.travellers, String(n)])
+  }
+  return Object.keys(e).length ? { errors: e } : { data: { service, label, name, email, phone, message, answers } }
+}
+
 // ---- Site content (admin "Site content" tab) -----------------------------------
 // Walks the defaults: only known fields are kept, each cleaned by type.
-const LONG = new Set(['about', 'loading', 'description', 'subtitle', 'text', 'intro', 'depositNote', 'noDates'])
-const IMAGE_KEYS = new Set(['poster', 'image1', 'image2'])
+const LONG = new Set(['about', 'loading', 'description', 'subtitle', 'text', 'intro', 'depositNote', 'noDates', 'body'])
+const IMAGE_KEYS = new Set(['poster', 'image1', 'image2', 'photo'])
 
 export function siteInput(body) {
   const errors = {}
@@ -155,6 +206,9 @@ export function siteInput(body) {
       const key = at ? `${at}.${k}` : k
       if (k === 'clips') out[k] = clips(v, key)
       else if (k === 'stats') out[k] = (Array.isArray(v) ? v : def).slice(0, 4).map((x) => ({ value: line(x?.value, 12), label: line(x?.label, 40) })).filter((x) => x.value || x.label)
+      else if (k === 'questions') out[k] = (Array.isArray(v) ? v : def).slice(0, 60).map((x) => ({ q: line(x?.q, 200), a: str(x?.a, 1500) })).filter((x) => x.q && x.a)
+      else if (k === 'items') out[k] = services(v, def)
+      else if (k === 'offices' && Array.isArray(def)) out[k] = offices(v, key)
       else if (k === 'paces' || k === 'comforts') out[k] = options(v, def, key)
       else if (def && typeof def === 'object' && !Array.isArray(def)) out[k] = clean(v, def, key)
       else if (typeof def === 'number') {
@@ -170,7 +224,7 @@ export function siteInput(body) {
         out[k] = m
       } else {
         // Headings keep a leading/trailing space or line break deliberately.
-        const raw = String(v ?? '').slice(0, LONG.has(k) ? 1500 : 200)
+        const raw = String(v ?? '').slice(0, k === 'body' ? 20000 : LONG.has(k) ? 1500 : 200)
         out[k] = ['before', 'after'].includes(k) ? raw.replace(/\r/g, '') : LONG.has(k) ? raw.trim() : raw.trim().replace(/[\r\n]+/g, ' ')
       }
     }
@@ -187,6 +241,20 @@ export function siteInput(body) {
     if (!list.length) errors[key] = 'Keep at least one background film.'
     return list
   }
+  // Services keep their ids: the enquiry form's questions depend on them.
+  const services = (v, def) =>
+    def.map((d) => {
+      const x = (Array.isArray(v) ? v : []).find((o) => o?.id === d.id) || {}
+      return { id: d.id, label: line(x.label, 40) || d.label, text: str(x.text, 300) }
+    })
+  const offices = (v, key) =>
+    (Array.isArray(v) ? v : []).slice(0, 12).flatMap((x, i) => {
+      const o = { city: line(x?.city, 60), address: line(x?.address, 200), phone: line(x?.phone, 40), email: line(x?.email, 160) }
+      if (!Object.values(o).some(Boolean)) return []
+      if (!o.city) errors[`${key}.${i}.city`] = 'Name the town or city.'
+      if (o.email && !EMAIL.test(o.email)) errors[`${key}.${i}.email`] = 'Enter a valid email address.'
+      return [o]
+    })
   // Planner options keep their ids (the planner and saved requests use them); labels and prices are editable.
   const options = (v, def, key) =>
     def.map((d) => {

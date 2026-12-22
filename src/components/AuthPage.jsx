@@ -55,7 +55,7 @@ export function SubmitButton({ busy, children, busyText = 'Please wait…' }) {
     <button
       type="submit"
       disabled={busy}
-      className="flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-ocean px-7 font-semibold text-sand transition-colors duration-200 hover:bg-teal disabled:cursor-wait disabled:opacity-70"
+      className="flex min-h-12 w-full items-center justify-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal disabled:cursor-wait disabled:opacity-70"
     >
       {busy && <span className="h-4 w-4 animate-spin rounded-full border-2 border-sand/30 border-t-sand" aria-hidden="true" />}
       {busy ? busyText : children}
@@ -137,7 +137,7 @@ export default function AuthPage({ mode, params }) {
         <div className="absolute inset-0 bg-gradient-to-t from-deep/85 via-deep/10 to-deep/40" />
         <div className="absolute inset-x-0 bottom-0 p-10 text-sand">
           <p className="display max-w-md text-5xl leading-[1.02]">
-            Save the places that call to you. <em className="text-sun">We&rsquo;ll keep the map.</em>
+            Save the places that call to you. <em>We&rsquo;ll keep the map.</em>
           </p>
           <p className="eyebrow mt-6 text-sand/70">{photo.place}, {photo.region}</p>
         </div>

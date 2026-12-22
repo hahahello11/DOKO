@@ -6,13 +6,14 @@ import { img } from '../data/content'
 import { prefersReducedMotion, scrollToId } from '../lib/scroll'
 import { useContent } from '../lib/store'
 import { Lines } from './Rich'
+import ChapterLine from './ChapterLine'
 
 const ease = [0.16, 1, 0.3, 1]
 const FADE_MS = 1400
 
 // Films and text come from the admin's Site content. Home remounts this when the film list changes.
 export default function Hero({ ready }) {
-  const { site, journeys } = useContent()
+  const { site, homeJourneys: journeys } = useContent()
   const hero = site.hero
   const clips = hero.clips.filter((c) => c.video)
   const HERO_CLIP_SECONDS = hero.seconds
@@ -116,26 +117,14 @@ export default function Hero({ ready }) {
         style={{ opacity: clip.bright ? 1 : 0, transitionDuration: `${FADE_MS}ms` }}
       />
       <div data-hero-shade className="absolute inset-0 bg-deep opacity-25" />
-      <div className="absolute inset-0 bg-gradient-to-b from-deep/50 via-transparent to-deep/80" />
+      <div className="absolute inset-0 bg-gradient-to-b from-deep/55 via-deep/20 to-deep/85" />
 
-      <div className="relative z-10 mx-auto flex h-full max-w-[1600px] flex-col justify-end px-5 pb-10 md:px-10 md:pb-14">
-        <div data-hero-meta>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={ready ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 1, ease, delay: 0.5 }}
-            className="eyebrow mb-6 flex items-center gap-3 text-sand/85"
-          >
-            <span className="inline-block h-px w-10 bg-sun" />
-            Chapter 01: {hero.chapter}
-          </motion.p>
-        </div>
-
-        <h1 data-hero-title className="display text-[17vw] leading-[0.86] md:text-[11.5vw]">
+      <div className="relative z-10 mx-auto flex h-full max-w-[1600px] flex-col justify-end px-5 pb-8 md:px-10 md:pb-10">
+        <h1 data-hero-title className="display hero-title leading-[0.86]!">
           {lines.map((l, i) => (
             <span key={i} className="-mb-[0.16em] block overflow-hidden pb-[0.22em]">
               <motion.span
-                className={`block ${i === 2 ? 'pl-[8vw] italic text-sun' : i === 1 ? 'pl-[22vw] md:pl-[30vw]' : ''}`}
+                className={`block ${i === 2 ? 'pl-[8vw] italic' : i === 1 ? 'pl-[22vw] md:pl-[30vw]' : ''}`}
                 initial={{ y: '110%' }}
                 animate={ready ? { y: 0 } : {}}
                 transition={{ duration: 1.3, ease, delay: 0.15 + i * 0.12 }}
@@ -157,9 +146,21 @@ export default function Hero({ ready }) {
             <Lines text={hero.subtitle} count={journeys.length} />
           </p>
           <div className="flex items-center gap-3">
+            <AnimatePresence mode="wait">
+              <motion.p
+                key={`${active}-${clip.caption}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.8 }}
+                className="mr-5 hidden text-[0.95rem] text-sand/80 lg:block"
+              >
+                {clip.caption}
+              </motion.p>
+            </AnimatePresence>
             <button
               onClick={() => scrollToId('destinations')}
-              className="group flex min-h-12 items-center gap-3 rounded-full bg-sand px-6 font-semibold text-deep transition-colors duration-200 hover:bg-sun"
+              className="group flex min-h-12 shrink-0 whitespace-nowrap items-center gap-3 bg-sand px-6 font-medium text-deep transition-colors duration-200 hover:bg-brass"
             >
               Start exploring
               <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg>
@@ -167,7 +168,7 @@ export default function Hero({ ready }) {
             <button
               onClick={toggle}
               aria-label={playing ? 'Pause background video' : 'Play background video'}
-              className="flex h-12 w-12 items-center justify-center rounded-full border border-sand/40 text-sand transition-colors hover:bg-sand/10"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-sand/40 text-sand transition-colors hover:bg-sand/10"
             >
               {playing ? (
                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
@@ -177,22 +178,10 @@ export default function Hero({ ready }) {
             </button>
           </div>
         </motion.div>
+        <motion.div initial={{ opacity: 0 }} animate={ready ? { opacity: 1 } : {}} transition={{ duration: 1.2, delay: 1.1 }}>
+          <ChapterLine n="01" title={hero.chapter} light className="mt-8 md:mt-12" />
+        </motion.div>
         </div>
-      </div>
-
-      <div className="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 md:right-10 md:block">
-        <AnimatePresence mode="wait">
-          <motion.p
-            key={`${active}-${clip.caption}`}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.6 }}
-            className="eyebrow text-sand/70 [writing-mode:vertical-rl]"
-          >
-            {clip.caption}
-          </motion.p>
-        </AnimatePresence>
       </div>
 
     </section>

@@ -2,19 +2,23 @@
 @import 'lenis/dist/lenis.css';
 
 @theme {
-  --color-sand: #f6f1e7;
+  --color-sand: #f4f2eb;
   --color-sand-2: #e9e0cd;
-  --color-shell: #fbf8f2;
+  --color-shell: #fbfaf6;
   --color-ink: #102a2a;
   --color-muted: #4a5f5c;
   --color-ocean: #0b3a3a;
   --color-deep: #072626;
   --color-teal: #0b7375;
   --color-sea: #7fcfc8;
+  /* Brass is the accent. Coral (sun) is kept for the logo, saved hearts and "few places left". */
+  --color-brass: #c9a96e;
+  --color-brass-deep: #7f6230;
+  --color-focus: #a8834a;
   --color-sun: #f2795b;
   --color-sun-deep: #a8402a;
 
-  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-display: 'Cormorant', 'Playfair Display', Georgia, 'Times New Roman', serif;
   --font-sans: 'Source Sans 3', system-ui, sans-serif;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -34,13 +38,12 @@
     overflow-x: clip;
   }
   ::selection {
-    background: var(--color-sun);
+    background: var(--color-brass);
     color: var(--color-deep);
   }
   :focus-visible {
-    outline: 2px solid var(--color-sun);
+    outline: 2px solid var(--color-focus);
     outline-offset: 3px;
-    border-radius: 4px;
   }
   button,
   [role='button'],
@@ -56,14 +59,33 @@
   .display {
     font-family: var(--font-display);
     font-weight: 400;
-    letter-spacing: -0.02em;
-    line-height: 0.92;
+    font-variant-numeric: lining-nums;
+    letter-spacing: -0.015em;
+    line-height: 0.98;
   }
   .eyebrow {
     font-family: var(--font-sans);
+    font-size: 0.95rem;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  /* The admin keeps its original look. */
+  .classic {
+    --color-sand: #f6f1e7;
+    --color-shell: #fbf8f2;
+    --color-focus: #f2795b;
+    --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  }
+  .classic .display {
+    font-variant-numeric: normal;
+    letter-spacing: -0.02em;
+    line-height: 0.92;
+  }
+  .classic .eyebrow {
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.22em;
+    line-height: inherit;
     text-transform: uppercase;
   }
   .grain::after {
@@ -85,6 +107,23 @@
   .link-underline:hover,
   .link-underline:focus-visible {
     background-size: 100% 1px;
+  }
+  /* First-screen headline: as large as the width allows, but always leaving clear air under the brand. */
+  .hero-title {
+    font-size: max(2.75rem, min(18.5vw, calc((max(100svh, 560px) - 25rem) / 2.76)));
+  }
+  @media (min-width: 768px) {
+    .hero-title {
+      font-size: max(3rem, min(11.5vw, calc((max(100svh, 560px) - 28rem) / 2.76)));
+    }
+  }
+  .autoplay-bar {
+    animation: autoplay-fill linear both;
+  }
+  @keyframes autoplay-fill {
+    from {
+      transform: scaleX(0);
+    }
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;

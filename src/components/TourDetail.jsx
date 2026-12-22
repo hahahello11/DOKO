@@ -65,17 +65,17 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
         <div className="absolute inset-0 bg-gradient-to-b from-deep/50 via-deep/25 to-deep/90" />
         <div data-hero-copy className="relative z-10 mx-auto flex h-full max-w-[1600px] flex-col justify-end px-5 pb-12 md:px-10 md:pb-16">
           <motion.a
-            href="#/"
+            href="#/tours"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.9 }}
-            className="eyebrow mb-8 inline-flex w-fit items-center gap-2 text-sand/85 hover:text-sun"
+            className="eyebrow mb-8 inline-flex w-fit items-center gap-2 text-sand/85 hover:text-brass"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
             All journeys
           </motion.a>
           <div className="flex items-center gap-4">
-            <p className="eyebrow text-sea">{j.region} · {j.place}</p>
+            <p className="eyebrow text-sand">{j.region} · {j.place}</p>
             <HeartButton slug={j.slug} light />
           </div>
           <h1 id="tour-title" className="display mt-4 max-w-6xl text-[14vw] leading-[0.88] md:text-[8.5vw]">
@@ -191,11 +191,11 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
       <section className="bg-deep px-5 py-24 text-sand md:px-10 md:py-32" aria-labelledby="book-title">
         <div className="mx-auto grid max-w-[1600px] gap-16 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <p className="eyebrow text-sea">What&rsquo;s included</p>
+            <p className="eyebrow text-brass">What&rsquo;s included</p>
             <ul className="mt-8 space-y-4">
               {j.includes.map((x) => (
                 <li key={x} className="flex items-start gap-4 border-b border-sand/15 pb-4">
-                  <svg className="mt-1 h-4 w-4 shrink-0 text-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M4 12l5 5L20 6" /></svg>
+                  <svg className="mt-1 h-4 w-4 shrink-0 text-brass" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M4 12l5 5L20 6" /></svg>
                   <span>{x}</span>
                 </li>
               ))}
@@ -204,7 +204,7 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
           <div className="lg:col-span-6 lg:col-start-7">
             <h2 id="book-title" className="display text-5xl md:text-7xl">Choose a departure</h2>
             {deps.length === 0 ? (
-              <p className="mt-8 max-w-md border-l-2 border-sun pl-5 text-sand/85">{booking.noDates}</p>
+              <p className="mt-8 max-w-md border-l-2 border-brass pl-5 text-sand/85">{booking.noDates}</p>
             ) : (
               <fieldset className="mt-8">
                 <legend className="sr-only">Departure dates</legend>
@@ -215,11 +215,11 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
                       <label
                         key={d.date + i}
                         className={`flex min-h-16 items-center justify-between gap-4 rounded-sm border px-5 py-4 transition-colors duration-200 ${
-                          sold ? 'cursor-not-allowed border-sand/10 opacity-55' : dep === i ? 'cursor-pointer border-sun bg-sand/5' : 'cursor-pointer border-sand/20 hover:border-sand/50'
+                          sold ? 'cursor-not-allowed border-sand/10 opacity-55' : dep === i ? 'cursor-pointer border-brass bg-sand/5' : 'cursor-pointer border-sand/20 hover:border-sand/50'
                         }`}
                       >
                         <span className="flex items-center gap-4">
-                          <input type="radio" name="departure" checked={dep === i} disabled={sold} onChange={() => setDep(i)} className="h-4 w-4 accent-[#f2795b]" />
+                          <input type="radio" name="departure" checked={dep === i} disabled={sold} onChange={() => setDep(i)} className="h-4 w-4 accent-[#c9a96e]" />
                           <span>
                             <span className={`block font-semibold ${sold ? 'line-through' : ''}`}>{fmt(toDate(d.date))}</span>
                             <span className={`block text-sm ${d.status === 'limited' ? 'text-sun' : 'text-sand/70'}`}>{seatText(d)}</span>
@@ -235,12 +235,12 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
             <div className="mt-8 flex flex-wrap gap-3">
               <button
                 onClick={() => onPlan(j.slug)}
-                className="group flex min-h-12 items-center gap-3 rounded-full bg-sun px-7 font-semibold text-deep transition-colors duration-200 hover:bg-sand"
+                className="group flex min-h-12 items-center gap-3 bg-sand px-7 font-medium text-deep transition-colors duration-200 hover:bg-brass"
               >
                 Plan this journey
                 <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
               </button>
-              <a href={`mailto:${brand.email}?subject=${encodeURIComponent(j.title)}`} className="flex min-h-12 items-center rounded-full border border-sand/40 px-7 font-semibold transition-colors hover:bg-sand hover:text-deep">
+              <a href={`mailto:${brand.email}?subject=${encodeURIComponent(j.title)}`} className="flex min-h-12 items-center border border-sand/40 px-7 font-medium transition-colors hover:bg-sand hover:text-deep">
                 Talk to a designer
               </a>
             </div>
@@ -263,8 +263,8 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
         <img data-next-img src={img(next.image, 1920)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-70 transition-opacity duration-700 group-hover:opacity-90" />
         <div className="absolute inset-0 bg-gradient-to-t from-deep/90 to-deep/20" />
         <div className="relative flex h-full flex-col items-center justify-center px-5 text-center">
-          <p className="eyebrow text-sea">Next journey</p>
-          <p className="display mt-4 text-[16vw] leading-none transition-all duration-500 group-hover:italic group-hover:text-sun md:text-[10vw]">{next.place}</p>
+          <p className="eyebrow text-brass">Next journey</p>
+          <p className="display mt-4 text-[16vw] leading-none transition-colors duration-500 group-hover:text-brass md:text-[10vw]">{next.place}</p>
           <p className="mt-4 text-sand/85">{next.title} · {next.days} days</p>
         </div>
       </a>

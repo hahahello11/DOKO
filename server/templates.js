@@ -26,8 +26,10 @@ const layout = (title, inner) => `<!doctype html><html><body style="margin:0;bac
 ${inner}
 </td></tr></table></td></tr></table></body></html>`
 
-const table = (d) =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e9e0cd;margin:20px 0">${rows(d)
+const table = (d) => tableOf(rows(d))
+
+const tableOf = (list) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e9e0cd;margin:20px 0">${list
     .map(([k, v]) => `<tr><td style="padding:10px 0;border-bottom:1px solid #e9e0cd;color:#4a5f5c;font-size:14px;width:120px">${k}</td><td style="padding:10px 0;border-bottom:1px solid #e9e0cd;font-size:14px">${esc(v)}</td></tr>`)
     .join('')}</table>`
 
@@ -55,6 +57,34 @@ export function travellerEmail(d) {
 <p style="font-size:13px;line-height:1.6;color:#4a5f5c;margin:0">The estimate is a guide only and will be confirmed in your itinerary. Reply to this email if anything needs changing. Reference ${d.ref}.</p>`,
     ),
     text: `Thank you, ${first}.\n\nWe've received your request. A trip designer will reply within one working day with a first draft of your itinerary.\n\n${textRows(d)}\n\nThe estimate is a guide only. Reference ${d.ref}.`,
+  }
+}
+
+const enquiryRows = (d) => [['About', d.label], ...d.answers, ...(d.phone ? [['Phone', d.phone]] : []), ...(d.message ? [['Message', d.message]] : [])]
+
+export function enquiryNotice(d) {
+  const list = enquiryRows(d)
+  return {
+    subject: `New enquiry ${d.ref}: ${d.label}`,
+    html: layout(
+      `New enquiry from ${esc(d.name)}`,
+      `<p style="font-size:15px;margin:0">Reply to this email to reach <a href="mailto:${esc(d.email)}" style="color:#0b7375">${esc(d.email)}</a>. Reference ${d.ref}.</p>${tableOf(list)}`,
+    ),
+    text: `New enquiry ${d.ref}\nFrom: ${d.name} <${d.email}>\n\n${list.map(([k, v]) => `${k}: ${v}`).join('\n')}`,
+  }
+}
+
+export function enquiryConfirmation(d) {
+  const first = d.name.split(' ')[0]
+  const list = enquiryRows(d)
+  return {
+    subject: `We have your enquiry (${d.ref})`,
+    html: layout(
+      `Thank you, ${esc(first)}.`,
+      `<p style="font-size:15px;line-height:1.6;margin:0">We have your enquiry and will reply soon. Nothing has been booked or charged.</p>${tableOf(list)}
+<p style="font-size:13px;line-height:1.6;color:#4a5f5c;margin:0">Reply to this email if anything needs changing. Reference ${d.ref}.</p>`,
+    ),
+    text: `Thank you, ${first}.\n\nWe have your enquiry and will reply soon. Nothing has been booked or charged.\n\n${list.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nReference ${d.ref}.`,
   }
 }
 

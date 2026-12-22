@@ -2,9 +2,9 @@
 import { Router } from 'express'
 import { db, getJourney, getSite, listExperiences, listJourneys, listTestimonials } from '../db.js'
 import { rateLimited } from '../auth.js'
-import { EMAIL, line } from '../validate.js'
+import { EMAIL, enquiryInput, line } from '../validate.js'
 import { landscapes, months } from '../../src/data/content.js'
-import { ownerEmail, subscriberNotice, travellerEmail } from '../templates.js'
+import { enquiryConfirmation, enquiryNotice, ownerEmail, subscriberNotice, travellerEmail } from '../templates.js'
 
 const r = Router()
 // Comfort price factors and paces come from the admin's Site content settings.
@@ -100,6 +100,34 @@ r.post('/plan', async (req, res) => {
     console.error('[mail] send failed:', err.message)
     res.json({ ok: true, ref: data.ref, emailed: false })
   }
+})
+
+// Flights, hotels, car hire, visa, insurance and general questions. Saved first, then emailed.
+r.post('/enquiry', async (req, res) => {
+  const { mailer } = req.app.locals
+  if (req.body?.website) return res.json({ ok: true }) // honeypot
+  if (rateLimited(`${req.ip}:enquiry`)) {
+    return res.status(429).json({ ok: false, message: 'Too many requests. Please try again in a few minutes.' })
+  }
+  const { errors, data } = enquiryInput(req.body || {}, getSite().pages.services.items)
+  if (errors) return res.status(400).json({ ok: false, message: 'Please check the highlighted fields.', errors })
+
+  const { service, name, email, ...rest } = data
+  const ref = `EQ-${Date.now().toString(36).toUpperCase()}`
+  db.prepare('INSERT INTO enquiries (ref, service, name, email, data) VALUES (?, ?, ?, ?, ?)').run(ref, service, name, email, JSON.stringify(rest))
+
+  let emailed = false
+  if (!mailer.ready) console.error('[mail] not configured: enquiry saved, but no email sent.')
+  else {
+    try {
+      await mailer.send({ to: process.env.MAIL_TO, replyTo: { name, address: email }, ...enquiryNotice({ ...data, ref }) })
+      await mailer.send({ to: email, replyTo: process.env.MAIL_TO, ...enquiryConfirmation({ ...data, ref }) })
+      emailed = true
+    } catch (err) {
+      console.error('[mail] enquiry email failed:', err.message) // already saved for the admin panel
+    }
+  }
+  res.json({ ok: true, ref, emailed })
 })
 
 r.post('/subscribe', async (req, res) => {

@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { useContent } from '../lib/store'
 import LocationPicker from './LocationPicker'
-import { landscapes, months } from '../data/content'
+import { activities, landscapes, months } from '../data/content'
 import { Button, Chips, Err, IconButton, Icon, ImageInput, Text } from './ui'
 
 const blank = {
   slug: '', title: '', place: '', region: '', kicker: '', summary: '',
   days: 7, level: 'Moderate', group: '2 to 10', price: 3000, rate: '',
-  coords: ['', ''], landscape: [], months: [], image: '', alt: '', gallery: [], credit: '',
+  coords: ['', ''], landscape: [], activities: [], onHome: true, months: [], image: '', alt: '', gallery: [], credit: '',
   itinerary: [{ day: '01', title: '', text: '', image: '' }], includes: [''],
   departures: [],
 }
@@ -134,6 +134,11 @@ export default function JourneyEditor({ item, onClose, onSaved }) {
           <Text label="Group size" value={f.group} onChange={set('group')} error={errors.group} />
         </div>
         <Chips label="Landscapes (used by the trip planner)" options={landscapes} value={f.landscape} onChange={set('landscape')} error={errors.landscape} />
+        <Chips label="Activities (filters on the Tours page)" options={activities} value={f.activities} onChange={set('activities')} error={errors.activities} />
+        <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
+          <input type="checkbox" checked={f.onHome !== false} onChange={(e) => setF((x) => ({ ...x, onHome: e.target.checked }))} className="h-4 w-4 accent-[#0b3a3a]" />
+          Show in the home page slider and on the Atlas map (the tour list and Tours page show every live journey either way)
+        </label>
         <Chips label="Best months to travel" options={months} value={f.months} onChange={set('months')} error={errors.months} />
       </Section>
 
