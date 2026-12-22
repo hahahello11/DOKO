@@ -318,6 +318,7 @@ export default function SiteContent({ toast }) {
                     {field('sections.journeys.seconds', 'Seconds before the next tours', { type: 'number', min: 3, max: 30, hint: '(3 to 30)' })}
                   </div>
                 )}
+                {key === 'testimonials' && field('sections.testimonials.seconds', 'Seconds per story', { type: 'number', min: 3, max: 30, hint: '(3 to 30)' })}
                 {key === 'itinerary' && field('sections.itinerary.pick', 'Label above the place menu')}
                 {NOTES[key] && <p className="text-sm text-muted">{NOTES[key]}</p>}
                 <div className="flex justify-end">

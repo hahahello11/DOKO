@@ -89,7 +89,7 @@ export const SITE_DEFAULTS = {
     journeys: { chapter: 'Journeys', before: 'Tours, ', accent: 'written slowly.', after: '', seconds: 8, perPage: 6 },
     itinerary: { chapter: 'A detailed itinerary', pick: 'Show the plan for' },
     experiences: { chapter: 'Travel experiences', before: 'The parts that ', accent: 'aren’t', after: ' on the itinerary.' },
-    testimonials: { chapter: 'Voices from the road' },
+    testimonials: { chapter: 'Voices from the road', seconds: 8 },
     planner: { chapter: 'Trip planner', before: 'Sketch your journey. ', accent: 'We’ll draw the map.', after: '' },
     footer: { chapter: 'The next one', before: 'Where to ', accent: 'next?', after: '' },
   },
