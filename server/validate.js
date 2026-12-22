@@ -145,6 +145,22 @@ export function testimonialInput(body) {
   return Object.keys(e).length ? { errors: e } : { data: { quote, name, trip } }
 }
 
+/** A story sent in by a visitor. Shorter than the admin's own, so it reads well at display size. */
+export const STORY_MAX = 400
+export function storyInput(body) {
+  const e = {}
+  const quote = line(body.quote, 5000)
+  const name = line(body.name, 80)
+  const trip = line(body.trip, 80)
+  const email = line(body.email, 160)
+  if (!quote) e.quote = 'Write a few words about your trip.'
+  else if (quote.length > STORY_MAX) e.quote = `Please keep it to ${STORY_MAX} characters.`
+  if (!name) e.name = 'Please tell us your name.'
+  if (!trip) e.trip = 'Which trip was it?'
+  if (!EMAIL.test(email)) e.email = 'Enter a valid email address.'
+  return Object.keys(e).length ? { errors: e } : { data: { quote, name, trip }, email }
+}
+
 const isoDate = (v) => {
   const s = str(v, 10)
   const t = Date.parse(`${s}T00:00:00Z`)
@@ -197,7 +213,7 @@ export function enquiryInput(body, site) {
 
 // ---- Site content (admin "Site content" tab) -----------------------------------
 // Walks the defaults: only known fields are kept, each cleaned by type.
-const LONG = new Set(['about', 'loading', 'description', 'subtitle', 'text', 'intro', 'depositNote', 'noDates', 'body'])
+const LONG = new Set(['about', 'description', 'subtitle', 'text', 'intro', 'depositNote', 'noDates', 'body'])
 const IMAGE_KEYS = new Set(['poster', 'image1', 'image2', 'photo'])
 
 // Wording that would leave a gap if blank goes back to its original.

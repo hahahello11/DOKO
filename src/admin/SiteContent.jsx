@@ -67,10 +67,10 @@ const SECTIONS = [
 
 // Where the things shown in a section come from, when it isn't this page.
 const NOTES = {
-  destinations: 'The places are your journeys: open Journeys, then New journey, to add one. Untick “Show on the home page” on a journey to leave it out.',
+  destinations: 'The places are your journeys, in the order of your Journeys list: open Journeys, then New journey, to add one. Untick “Show on the home page” on a journey to leave it out.',
   atlas: 'Pins and the line follow your journeys. Add a journey, click its spot on the map and save: the Atlas redraws itself.',
-  journeys: 'Every live journey takes its turn in this list.',
-  itinerary: 'This opens on the starred journey (Journeys, star button). Visitors can switch to any other live journey.',
+  journeys: 'Every live journey takes its turn, in the order of your Journeys list.',
+  itinerary: 'This opens on the starred journey (Journeys, star button). Visitors can switch to any other live journey, in the order of your Journeys list.',
 }
 
 /** Add / edit / remove rows of small text fields (offices, questions). */
@@ -210,7 +210,6 @@ export default function SiteContent({ toast }) {
           {field('brand.hours', 'Opening hours')}
           {field('brand.offices', 'Offices', { hint: '(e.g. “Kathmandu · Lisbon”)' })}
           {field('brand.about', 'Footer description', { multiline: true })}
-          {field('brand.loading', 'Loading screen line', { multiline: true })}
           <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
             <input type="checkbox" checked={site.brand.loader} onChange={(e) => set('brand.loader')(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
             Show the loading screen, once per visit
@@ -406,7 +405,7 @@ export default function SiteContent({ toast }) {
 
         {[
           ['menu', 'Wording: menu & footer'], ['buttons', 'Wording: buttons', '{count} becomes the number of tours.'], ['planner', 'Wording: trip planner', '{name}, {place} and {ref} are filled in for each visitor.'],
-          ['tours', 'Wording: tour lists & filters'], ['tourPage', 'Wording: tour pages'], ['enquiry', 'Wording: enquiry & contact forms'], ['account', 'Wording: sign-in & My trips'],
+          ['tours', 'Wording: tour lists & filters'], ['tourPage', 'Wording: tour pages'], ['stories', 'Wording: “Share your story” form'], ['enquiry', 'Wording: enquiry & contact forms'], ['account', 'Wording: sign-in & My trips'],
         ].map(([key, title, note]) => (
           <Group key={key} title={title} onReset={resetIn('words', key)} note={`Each field is labelled with its original wording. Leave one empty to go back to it. ${note || ''}`}>
             {wordFields('words', key)}

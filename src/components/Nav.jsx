@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { lockScroll } from '../lib/scroll'
 import { useAuth, useContent } from '../lib/store'
-import { byRoute } from '../lib/route'
 
 // `id` is a chapter of the home page, `href` a page of its own. Names come from the admin.
 const links = [
@@ -200,7 +199,7 @@ export default function Nav({ goTo, solid = false }) {
               >
                 <p className="eyebrow text-brass">{w.journeys}</p>
                 <ul className="space-y-3">
-                  {byRoute(homeJourneys).map((j) => (
+                  {homeJourneys.map((j) => (
                     <li key={j.slug}>
                       <a
                         href={`/tours/${j.slug}`}

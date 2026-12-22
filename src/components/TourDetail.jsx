@@ -6,7 +6,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { img, srcSet } from '../lib/media'
 import { useContent } from '../lib/store'
 import { showDate } from '../lib/estimate'
-import { byRoute } from '../lib/route'
 import { HeartButton } from './Account'
 
 const ease = [0.16, 1, 0.3, 1]
@@ -29,9 +28,7 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
   const chosen = deps.find((d) => d.date === dep && d.status !== 'soldout')
   const photos = j.gallery.filter(Boolean)
   const [heroLoaded, setHeroLoaded] = useState(false)
-  // Next along the map's route, like the Atlas arrows.
-  const route = byRoute(journeys)
-  const next = route[(route.findIndex((x) => x.slug === j.slug) + 1) % route.length]
+  const next = journeys[(journeys.findIndex((x) => x.slug === j.slug) + 1) % journeys.length]
 
   useGSAP(
     () => {

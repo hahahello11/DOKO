@@ -4,7 +4,6 @@ import { img, srcSet } from '../lib/media'
 import { useAutoplay } from '../lib/autoplay'
 import { useNear } from '../lib/near'
 import { useContent } from '../lib/store'
-import { byRoute } from '../lib/route'
 import { Heading, Lines } from './Rich'
 import ChapterLine from './ChapterLine'
 import { PlayButton, Progress, StepButton } from './Controls'
@@ -17,7 +16,7 @@ export default function Destinations({ onOpen }) {
   const { homeJourneys, site } = useContent()
   const { tours } = site.words
   const sec = site.sections.destinations
-  const places = byRoute(homeJourneys)
+  const places = homeJourneys
   const n = places.length
   const [i, setI] = useState(0)
   const at = i % n // the admin may remove a place while the page is open
@@ -85,7 +84,7 @@ export default function Destinations({ onOpen }) {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1, zIndex: 1 }}
                   exit={{ opacity: 0, zIndex: 0 }}
-                  transition={{ duration: 1.2, ease: 'easeInOut' }}
+                  transition={{ duration: 0.8, ease: 'easeInOut' }}
                   className="absolute inset-0"
                 >
                   <motion.img

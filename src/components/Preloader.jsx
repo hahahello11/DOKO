@@ -5,9 +5,9 @@ import { SITE_DEFAULTS } from '../data/site'
 
 const ease = [0.76, 0, 0.24, 1]
 
-/** Counts to 100, then lifts. `waiting` holds it there until the content has arrived. */
+/** Counts to 100, then lifts. `waiting` holds it there until the content has arrived. The only name on it is DOKO. */
 export default function Preloader({ onDone, waiting }) {
-  const { brand, words } = useContent()?.site ?? SITE_DEFAULTS
+  const { since } = (useContent()?.site ?? SITE_DEFAULTS).brand
   const [count, setCount] = useState(0)
   const [counted, setCounted] = useState(false)
 
@@ -34,29 +34,23 @@ export default function Preloader({ onDone, waiting }) {
   return (
     <motion.div
       role="status"
-      aria-label={`Loading ${brand.name}`}
+      aria-label="Loading DOKO"
       className="grain fixed inset-0 z-[90] flex flex-col justify-between bg-deep p-6 text-sand md:p-10"
       exit={{ clipPath: 'inset(0 0 100% 0)', transition: { duration: 1, ease } }}
       style={{ clipPath: 'inset(0 0 0% 0)' }}
     >
-      <div className="eyebrow flex justify-between text-brass">
-        <span>{brand.name}</span>
-        {brand.since && <span>Est. {brand.since}</span>}
-      </div>
-      <div className="-mb-[4vw] overflow-hidden pb-[4vw] md:-mb-[2.6vw] md:pb-[2.6vw]">
+      <p className="eyebrow min-h-6 text-right text-brass">{since && `Est. ${since}`}</p>
+      <div className="overflow-hidden text-center">
         <motion.p
           initial={{ y: '100%' }}
           animate={{ y: 0 }}
           transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
-          className="display text-[18vw] leading-none md:text-[12vw]"
+          className="display text-[27vw] leading-none tracking-[0.04em] md:text-[20vw]"
         >
-          {words.menu.loadingTitle} <em>{words.menu.loadingAccent}</em>
+          DOKO
         </motion.p>
       </div>
-      <div className="flex items-end justify-between">
-        <p className="max-w-xs text-sm text-sand/70">{brand.loading}</p>
-        <span className="display text-6xl lining-nums tabular-nums md:text-8xl">{count}</span>
-      </div>
+      <p className="display text-right text-6xl lining-nums tabular-nums md:text-8xl">{count}</p>
     </motion.div>
   )
 }

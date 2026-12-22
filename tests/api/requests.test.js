@@ -87,3 +87,25 @@ test('newsletter sign-ups are saved once, listed and exported', async () => {
   assert.equal((await s.call(`/api/admin/subscribers/${items[0].id}`, { method: 'DELETE', as: admin })).status, 200)
   assert.equal((await s.call('/api/admin/subscribers', { as: admin })).json.items.length, 1)
 })
+
+test('a visitor’s story stays private until it is approved', async () => {
+  const story = { quote: 'Quiet, high and kind.', name: 'Ana', trip: 'Khumbu, May', email: 'ana@example.com' }
+  const stories = async () => (await s.call('/api/admin/testimonials', { as: admin })).json.items
+  assert.deepEqual(Object.keys((await post('/api/story', {})).json.errors).sort(), ['email', 'name', 'quote', 'trip'])
+  assert.ok((await post('/api/story', { ...story, quote: 'x'.repeat(401) })).json.errors.quote)
+  await post('/api/story', { ...story, website: 'spam' })
+  assert.ok(!(await stories()).some((x) => x.waiting))
+
+  assert.equal((await post('/api/story', { ...story, published: true, waiting: 0 })).status, 200)
+  assert.ok(!(await s.call('/api/content')).text.includes(story.quote))
+  assert.match(s.log(), /New story to approve, from Ana/)
+  const [mine] = await stories() // waiting ones come first
+  assert.deepEqual([mine.waiting, mine.published, mine.email], [true, false, story.email])
+  assert.equal((await s.call('/api/admin/overview', { as: admin })).json.waitingStories, 1)
+
+  assert.equal((await post(`/api/admin/testimonials/${mine.id}/approve`, {})).status, 401)
+  assert.equal((await post(`/api/admin/testimonials/${mine.id}/approve`, {}, { as: admin })).status, 200)
+  const page = (await s.call('/api/content')).text
+  assert.ok(page.includes(story.quote))
+  assert.ok(!page.includes(story.email))
+})

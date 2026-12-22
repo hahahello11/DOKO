@@ -3,10 +3,10 @@ import { Router } from 'express'
 import { randomBytes } from 'node:crypto'
 import { db, getJourney, getSite, publicContent } from '../db.js'
 import { rateLimited } from '../auth.js'
-import { EMAIL, enquiryInput, line } from '../validate.js'
+import { EMAIL, enquiryInput, line, storyInput } from '../validate.js'
 import { months } from '../../src/data/options.js'
 import { dayRange, monthOf, pricePerPerson } from '../../src/lib/estimate.js'
-import { enquiryConfirmation, enquiryNotice, ownerEmail, subscriberNotice, travellerEmail } from '../templates.js'
+import { enquiryConfirmation, enquiryNotice, ownerEmail, storyNotice, subscriberNotice, travellerEmail } from '../templates.js'
 
 const r = Router()
 const today = () => new Date().toISOString().slice(0, 10)
@@ -141,6 +141,26 @@ r.post('/enquiry', async (req, res) => {
     }
   }
   res.json({ ok: true, ref, emailed })
+})
+
+// A traveller's story. Nothing appears on the site until the admin approves it.
+const MOST_WAITING = 200
+r.post('/story', async (req, res) => {
+  const { mailer } = req.app.locals
+  if (req.body?.website) return res.json({ ok: true }) // honeypot
+  if (rateLimited(`${req.ip}:story`)) {
+    return res.status(429).json({ ok: false, message: 'Too many attempts. Please try again in a few minutes.' })
+  }
+  const { errors, data, email } = storyInput(req.body || {})
+  if (errors) return res.status(400).json({ ok: false, message: 'Please check the highlighted fields.', errors })
+  if (db.prepare('SELECT COUNT(*) n FROM testimonials WHERE waiting = 1').get().n >= MOST_WAITING) {
+    return res.status(503).json({ ok: false, message: 'We have many stories to read just now. Please try again in a few days.' })
+  }
+  db.prepare('INSERT INTO testimonials (position, published, waiting, email, data) VALUES ((SELECT COALESCE(MAX(position), -1) + 1 FROM testimonials), 0, 1, ?, ?)').run(email, JSON.stringify(data))
+  if (mailer.ready) {
+    await mailer.send({ to: process.env.MAIL_TO, replyTo: { name: data.name, address: email }, ...storyNotice({ ...data, email }) }).catch((err) => console.error('[mail] story notice failed:', err.message))
+  }
+  res.json({ ok: true })
 })
 
 r.post('/subscribe', async (req, res) => {

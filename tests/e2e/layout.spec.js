@@ -51,22 +51,44 @@ test('the open menu keeps the keyboard, and Escape gives it back', async ({ page
   expect(await page.evaluate(() => document.getElementById('page').inert)).toBe(false)
 })
 
-test('phone map: only the chosen place is named, and a tap picks the nearest pin', async ({ page }) => {
+test('phone globe: only the chosen place is named, and a tap picks the nearest pin', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await page.locator('[data-map]').scrollIntoViewIfNeeded()
   const names = page.locator('[data-map] text:visible')
   await expect(names).toHaveCount(1)
-  const pin = page.locator('[data-pin][aria-label="Patagonia, Chile"], [data-pin][aria-label^="Patagonia"]').first()
+  const pin = page.locator('[data-pin][aria-label^="Ha Long"]')
+  await expect(pin).toHaveCSS('opacity', '1') // the globe has turned
   const b = await pin.locator('.ring').boundingBox()
   expect(b.width).toBeGreaterThan(11)
   await page.mouse.click(b.x + b.width / 2 + 12, b.y + b.height / 2)
-  await expect(names).toHaveText('Patagonia')
+  await expect(names).toHaveText('Ha Long')
   const label = await names.boundingBox()
   expect(label.height).toBeGreaterThan(13)
   expect(label.x).toBeGreaterThanOrEqual(0)
   expect(label.x + label.width).toBeLessThanOrEqual(375)
+})
+
+test('laptop: the globe sits in the middle of its row and turns to each place', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.locator('[data-map]').scrollIntoViewIfNeeded()
+  const middle = async (l) => { const b = await l.boundingBox(); return b.y + b.height / 2 }
+  const globe = page.locator('[data-map] svg')
+  expect(Math.abs((await middle(globe)) - (await middle(page.locator('[data-map] + div'))))).toBeLessThan(8)
+  // The far side: hidden at first, then brought to the middle by the arrows.
+  const pin = page.locator('[data-pin][aria-label^="Patagonia"]')
+  await expect(pin).toHaveCSS('opacity', '0')
+  while ((await page.locator('#atlas h3').innerText()) !== 'The W & the Wind') {
+    const before = await page.locator('#atlas h3').innerText()
+    await page.locator('#atlas').getByRole('button', { name: /^Previous place/ }).click()
+    await expect(page.locator('#atlas h3')).not.toHaveText(before)
+  }
+  await expect(pin).toHaveCSS('opacity', '1')
+  const [g, p] = [await globe.boundingBox(), await pin.locator('.ring').boundingBox()]
+  expect(Math.abs(p.x + p.width / 2 - (g.x + g.width / 2))).toBeLessThan(5)
 })
 
 test.describe('with motion', () => {
