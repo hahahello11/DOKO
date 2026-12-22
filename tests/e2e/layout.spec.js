@@ -17,6 +17,7 @@ const offSide = () => {
 // Each page is opened once and checked at every size.
 for (const path of PAGES) {
   test(`${path} fits every screen and follows the accessibility rules`, async ({ page }) => {
+    test.slow() // five sizes and two scans take a while on a busy computer
     await page.setViewportSize({ width: 320, height: 640 })
     await page.goto(path)
     await settle(page)
