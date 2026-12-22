@@ -1,7 +1,8 @@
 // The enquiry form (flights, hotels, car, visa, insurance, general) and the Services page.
 import { useEffect, useRef, useState } from 'react'
-import { enquiryFields } from '../data/content'
+import { enquiryFields } from '../data/options'
 import { api } from '../lib/api'
+import { navigate } from '../lib/nav'
 import { useAuth, useContent } from '../lib/store'
 import PageHeader from './PageHeader'
 
@@ -29,6 +30,8 @@ function Field({ id, label, optional, error, multiline, ...props }) {
 
 export function EnquiryForm({ service }) {
   const { user } = useAuth()
+  const { site } = useContent()
+  const { enquiry: w, buttons, planner, menu } = site.words
   const [f, setF] = useState(blank)
   const [website, setWebsite] = useState('')
   const [errors, setErrors] = useState({})
@@ -37,7 +40,9 @@ export function EnquiryForm({ service }) {
   const [sent, setSent] = useState({})
   const done = useRef(null)
   const form = useRef(null)
-  const fields = enquiryFields[service]
+  const { asks, required } = enquiryFields[service]
+  const labels = site.forms[service] || {}
+  const fields = { ...Object.fromEntries(asks.map((k) => [k, labels[k]])), required }
 
   useEffect(() => {
     if (user) setF((x) => ({ ...x, name: x.name || user.name, email: x.email || user.email }))
@@ -90,12 +95,12 @@ export function EnquiryForm({ service }) {
   if (status === 'sent')
     return (
       <div ref={done} tabIndex={-1} role="status" className="outline-none">
-        <h2 className="display text-4xl text-ink md:text-5xl">Thank you. We have it.</h2>
+        <h2 className="display text-4xl text-ink md:text-5xl">{w.thanks}</h2>
         <p className="mt-5 max-w-lg text-muted">
-          {sent.emailed ? 'A copy is on its way to your inbox. ' : ''}We will write back soon. Nothing has been booked or charged.
+          {w.soon} {sent.emailed && planner.confirmation}
         </p>
-        {sent.ref && <p className="mt-4 font-semibold text-ink">Your reference: {sent.ref}</p>}
-        <button type="button" onClick={() => setStatus('idle')} className="mt-8 min-h-12 border border-ink/25 px-6 font-medium text-ink transition-colors hover:border-ocean">Send another</button>
+        {sent.ref && <p className="mt-4 font-semibold text-ink">{planner.reference.replaceAll('{ref}', sent.ref)}</p>}
+        <button type="button" onClick={() => setStatus('idle')} className="mt-8 min-h-12 border border-ink/25 px-6 font-medium text-ink transition-colors hover:border-ocean">{buttons.sendAnother}</button>
       </div>
     )
 
@@ -119,10 +124,10 @@ export function EnquiryForm({ service }) {
         {fields.start && <Field label={fields.start} optional={opt('start')} type="date" min={today()} {...bind('start')} />}
         {fields.end && <Field label={fields.end} optional={opt('end')} type="date" min={f.start || today()} {...bind('end')} />}
         {fields.travellers && <Field label={fields.travellers} type="number" min={1} max={50} {...bind('travellers')} />}
-        <Field label="Full name" autoComplete="name" maxLength={80} {...bind('name')} />
-        <Field label="Email" type="email" autoComplete="email" maxLength={160} {...bind('email')} />
-        <Field label="Phone" optional type="tel" autoComplete="tel" maxLength={40} {...bind('phone')} />
-        <Field label={service === 'general' ? 'Your message' : 'Anything we should know?'} optional={opt('message')} multiline rows={3} maxLength={2000} {...bind('message')} />
+        <Field label={planner.name} autoComplete="name" maxLength={80} {...bind('name')} />
+        <Field label={planner.email} type="email" autoComplete="email" maxLength={160} {...bind('email')} />
+        <Field label={w.phone} optional type="tel" autoComplete="tel" maxLength={40} {...bind('phone')} />
+        <Field label={service === 'general' ? w.message : planner.notes} optional={opt('message')} multiline rows={3} maxLength={2000} {...bind('message')} />
       </div>
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label htmlFor="enq-website">Website</label>
@@ -132,30 +137,31 @@ export function EnquiryForm({ service }) {
       <div className="mt-9 flex flex-wrap items-center gap-5">
         <button type="submit" disabled={status === 'sending'} className="flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal disabled:cursor-wait disabled:opacity-70">
           {status === 'sending' && <span className="h-4 w-4 animate-spin rounded-full border-2 border-sand/30 border-t-sand" aria-hidden="true" />}
-          {status === 'sending' ? 'Sending…' : 'Send enquiry'}
+          {status === 'sending' ? 'Sending…' : buttons.sendEnquiry}
         </button>
-        <p className="text-sm text-muted">We use your details only to answer you. <a href="#/privacy" className="font-semibold text-teal underline underline-offset-4 hover:text-ocean">Privacy</a></p>
+        <p className="text-sm text-muted">{w.privacy} <a href="/privacy" className="font-semibold text-teal underline underline-offset-4 hover:text-ocean">{menu.privacy}</a></p>
       </div>
     </form>
   )
 }
 
 export default function Services({ params }) {
-  const page = useContent().site.pages.services
+  const { pages, words } = useContent().site
+  const page = pages.services
   const current = page.items.find((s) => s.id === params.get('type')) || page.items[0]
   return (
     <main id="main" tabIndex={-1} className="bg-sand outline-none">
-      <PageHeader eyebrow="Services" title={page.title} intro={page.intro} />
+      <PageHeader eyebrow={words.menu.services} title={page.title} intro={page.intro} />
       <section className="px-5 py-14 md:px-10 md:py-24">
         <div className="mx-auto grid max-w-[1600px] gap-12 lg:grid-cols-12">
           <fieldset className="lg:col-span-5">
-            <legend className="font-semibold text-ink">What do you need?</legend>
+            <legend className="font-semibold text-ink">{words.enquiry.need}</legend>
             <div className="mt-4 border-t border-ink/15">
               {page.items.map((s) => {
                 const on = s.id === current.id
                 return (
                   <label key={s.id} className="flex cursor-pointer gap-4 border-b border-ink/15 py-5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus">
-                    <input type="radio" name="service" value={s.id} checked={on} onChange={() => window.location.replace(`#/services?type=${s.id}`)} className="mt-2 h-4 w-4 shrink-0 accent-[#0b3a3a]" />
+                    <input type="radio" name="service" value={s.id} checked={on} onChange={() => navigate(`/services?type=${s.id}`, { replace: true })} className="mt-2 h-4 w-4 shrink-0 accent-[#0b3a3a]" />
                     <span>
                       <span className={`display block text-3xl transition-colors ${on ? 'italic text-teal' : 'text-ink'}`}>{s.label}</span>
                       <span className="mt-2 block text-muted">{s.text}</span>

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
-import { img } from '../data/content'
+import { img } from '../lib/media'
 import { useContent } from '../lib/store'
 import { byRoute } from '../lib/route'
 import { StepButton } from './Controls'
@@ -12,6 +12,7 @@ import ChapterLine from './ChapterLine'
 export default function Itinerary({ onOpen }) {
   const root = useRef(null)
   const { featured: main, journeys, site } = useContent()
+  const { tourPage, buttons } = site.words
   const sec = site.sections.itinerary
   // Opens on the admin's featured journey; the visitor can switch to any other.
   const [picked, setPicked] = useState(null)
@@ -53,6 +54,7 @@ export default function Itinerary({ onOpen }) {
         <div className="relative h-[60vh] overflow-hidden lg:sticky lg:top-0 lg:h-screen">
           <AnimatePresence initial={false}>
             <motion.img
+              loading="lazy"
               key={featured.slug + shown}
               src={img(day.image, 1400)}
               alt={featured.alt}
@@ -66,7 +68,7 @@ export default function Itinerary({ onOpen }) {
           <div className="absolute inset-0 bg-gradient-to-t from-deep via-deep/20 to-deep/40" />
           <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-6 md:p-10">
             <div>
-              <p className="eyebrow text-brass">Day</p>
+              <p className="eyebrow text-brass">{tourPage.day}</p>
               <AnimatePresence mode="wait">
                 <motion.p
                   key={day.day}
@@ -138,7 +140,7 @@ export default function Itinerary({ onOpen }) {
                     aria-hidden="true"
                     className={`absolute -left-[2px] top-0 w-[2px] bg-brass transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${on ? 'h-full' : 'h-0'}`}
                   />
-                  <p className={`eyebrow transition-colors duration-300 ${on ? 'text-brass' : 'text-brass'}`}>Day {d.day}</p>
+                  <p className="eyebrow text-brass">{tourPage.day} {d.day}</p>
                   <h3 className={`display mt-3 text-4xl transition-colors duration-300 md:text-5xl ${on ? 'text-sand' : 'text-sand/60'}`}>
                     {d.title}
                   </h3>
@@ -149,14 +151,14 @@ export default function Itinerary({ onOpen }) {
           </ol>
 
           <a
-            href={`#/journey/${featured.slug}`}
+            href={`/tours/${featured.slug}`}
             onClick={(e) => {
               e.preventDefault()
               onOpen(featured.slug)
             }}
             className="group mt-12 inline-flex min-h-12 items-center gap-3 bg-sand px-6 font-medium text-deep transition-colors duration-200 hover:bg-brass"
           >
-            Full journey details
+            {buttons.fullDetails}
             <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </a>
         </div>

@@ -1,18 +1,25 @@
-// Email bodies. Everything user-supplied is HTML-escaped.
+import { showDate } from '../src/lib/estimate.js'
+
+// Email bodies. Wording for visitors comes from the admin (Site content, Emails). Everything user-supplied is HTML-escaped.
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 const money = (n) => `$${n.toLocaleString('en-US')}`
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
+// A name typed into a form ends up in an email to someone, so links and long texts are not used as names.
+const firstName = (name) => {
+  const first = String(name).trim().split(/\s+/)[0] || ''
+  return first && first.length <= 30 && !/[/:@.\d]/.test(first) ? first : 'traveller'
+}
+const fill = (text, d) => text.replaceAll('{name}', firstName(d.name || '')).replaceAll('{place}', d.journey?.place || '').replaceAll('{ref}', d.ref || '')
 
 function rows(d) {
   return [
     ['Journey', `${d.journey.title} (${d.journey.place}, ${d.journey.region})`],
     ['Landscapes', d.landscapes.join(', ')],
-    ['Month', d.month],
+    ...(d.departure ? [['Departure', showDate(d.departure)]] : [['Month', d.month]]),
     ['Length', `${d.days} days`],
     ['Travellers', String(d.travellers)],
-    ['Pace', cap(d.pace)],
-    ['Comfort', cap(d.comfort)],
+    ['Pace', d.pace],
+    ['Comfort', d.comfort],
     ['Estimate', `${money(d.perPerson)} per person, ${money(d.total)} total`],
   ]
 }
@@ -47,16 +54,15 @@ export function ownerEmail(d) {
   }
 }
 
-export function travellerEmail(d) {
-  const first = d.name.split(' ')[0]
+export function travellerEmail(d, words) {
   return {
-    subject: `Your ${d.journey.place} journey request (${d.ref})`,
+    subject: fill(words.subject, d),
     html: layout(
-      `Thank you, ${esc(first)}.`,
-      `<p style="font-size:15px;line-height:1.6;margin:0">We've received your request. A trip designer who has walked ${esc(d.journey.place)} will reply within one working day with a first draft of your itinerary.</p>${table(d)}
-<p style="font-size:13px;line-height:1.6;color:#4a5f5c;margin:0">The estimate is a guide only and will be confirmed in your itinerary. Reply to this email if anything needs changing. Reference ${d.ref}.</p>`,
+      `Thank you, ${esc(firstName(d.name))}.`,
+      `<p style="font-size:15px;line-height:1.6;margin:0">${esc(fill(words.text, d))}</p>${table(d)}
+<p style="font-size:13px;line-height:1.6;color:#4a5f5c;margin:0">${esc(fill(words.note, d))} Reference ${d.ref}.</p>`,
     ),
-    text: `Thank you, ${first}.\n\nWe've received your request. A trip designer will reply within one working day with a first draft of your itinerary.\n\n${textRows(d)}\n\nThe estimate is a guide only. Reference ${d.ref}.`,
+    text: `Thank you, ${firstName(d.name)}.\n\n${fill(words.text, d)}\n\n${textRows(d)}\n\n${fill(words.note, d)} Reference ${d.ref}.`,
   }
 }
 
@@ -74,17 +80,16 @@ export function enquiryNotice(d) {
   }
 }
 
-export function enquiryConfirmation(d) {
-  const first = d.name.split(' ')[0]
-  const list = enquiryRows(d)
+// Repeats nothing the visitor typed: anyone can enter someone else's address.
+export function enquiryConfirmation(d, words) {
   return {
-    subject: `We have your enquiry (${d.ref})`,
+    subject: fill(words.subject, d),
     html: layout(
-      `Thank you, ${esc(first)}.`,
-      `<p style="font-size:15px;line-height:1.6;margin:0">We have your enquiry and will reply soon. Nothing has been booked or charged.</p>${tableOf(list)}
-<p style="font-size:13px;line-height:1.6;color:#4a5f5c;margin:0">Reply to this email if anything needs changing. Reference ${d.ref}.</p>`,
+      `Thank you, ${esc(firstName(d.name))}.`,
+      `<p style="font-size:15px;line-height:1.6;margin:0">${esc(fill(words.text, d))}</p>${tableOf([['About', d.label], ['Reference', d.ref]])}
+<p style="font-size:13px;line-height:1.6;color:#4a5f5c;margin:0">${esc(fill(words.note, d))}</p>`,
     ),
-    text: `Thank you, ${first}.\n\nWe have your enquiry and will reply soon. Nothing has been booked or charged.\n\n${list.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nReference ${d.ref}.`,
+    text: `Thank you, ${firstName(d.name)}.\n\n${fill(words.text, d)}\n\nAbout: ${d.label}\nReference: ${d.ref}\n\n${fill(words.note, d)}`,
   }
 }
 
@@ -95,22 +100,22 @@ export function subscriberNotice(email) {
     html: layout(
       'New newsletter signup',
       `<p style="font-size:15px;margin:0"><a href="mailto:${esc(email)}" style="color:#0b7375">${esc(email)}</a> asked to receive Field Notes.</p>
-<p style="font-size:13px;color:#4a5f5c;margin:16px 0 0">Signed up ${esc(when)}. Add them to your mailing list.</p>`,
+<p style="font-size:13px;color:#4a5f5c;margin:16px 0 0">Signed up ${esc(when)}. They are saved under Newsletter in the admin.</p>`,
     ),
     text: `New newsletter signup\n\n${email}\nSigned up ${when}`,
   }
 }
 
-export function resetEmail(name, link) {
-  const first = String(name).split(' ')[0]
+export function resetEmail(name, link, words) {
+  const d = { name }
   return {
-    subject: 'Reset your DOKO password',
+    subject: fill(words.subject, d),
     html: layout(
-      `Hello ${esc(first)},`,
-      `<p style="font-size:15px;line-height:1.6;margin:0">Someone asked to reset the password for your DOKO account. If it was you, use the button below. The link works for one hour.</p>
-<p style="margin:28px 0"><a href="${esc(link)}" style="background:#0b3a3a;color:#f6f1e7;text-decoration:none;padding:14px 24px;border-radius:999px;font-weight:bold;display:inline-block">Choose a new password</a></p>
-<p style="font-size:13px;line-height:1.6;color:#4a5f5c;margin:0">If you didn't ask for this, you can ignore this email. Your password won't change.</p>`,
+      `Hello ${esc(firstName(name))},`,
+      `<p style="font-size:15px;line-height:1.6;margin:0">${esc(fill(words.text, d))}</p>
+<p style="margin:28px 0"><a href="${esc(link)}" style="background:#0b3a3a;color:#f6f1e7;text-decoration:none;padding:14px 24px;font-weight:bold;display:inline-block">${esc(words.button)}</a></p>
+<p style="font-size:13px;line-height:1.6;color:#4a5f5c;margin:0">${esc(fill(words.note, d))}</p>`,
     ),
-    text: `Hello ${first},\n\nReset your DOKO password (link works for one hour):\n${link}\n\nIf you didn't ask for this, ignore this email.`,
+    text: `Hello ${firstName(name)},\n\n${fill(words.text, d)}\n\n${link}\n\n${fill(words.note, d)}`,
   }
 }

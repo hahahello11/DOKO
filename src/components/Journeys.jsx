@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { img } from '../data/content'
+import { img } from '../lib/media'
+import { useNear } from '../lib/near'
 import { useContent } from '../lib/store'
 import { byRoute } from '../lib/route'
 import { Heading, Lines } from './Rich'
@@ -9,16 +10,12 @@ import { HeartButton } from './Account'
 import { PlayButton, Progress, StepButton } from './Controls'
 import { useAutoplay } from '../lib/autoplay'
 
-const filters = [
-  { id: 'all', label: 'All' },
-  { id: 'short', label: 'Under 10 days' },
-  { id: 'long', label: '10+ days' },
-  { id: 'easy', label: 'Gentle pace' },
-]
+const filters = ['all', 'short', 'long', 'easy']
 
 export default function Journeys({ onOpen }) {
   const root = useRef(null)
   const { journeys, site } = useContent()
+  const { tours: w, buttons } = site.words
   const sec = site.sections.journeys
   const [filter, setFilter] = useState('all')
 
@@ -50,13 +47,16 @@ export default function Journeys({ onOpen }) {
   }, [page, filter, tallest])
 
   // Warm the photos of this page and the next, so the reveal beside each title never opens empty.
+  // Only a mouse can open them, so phones skip the download.
+  const near = useNear(root)
   useEffect(() => {
+    if (!near || !window.matchMedia('(hover: hover)').matches) return
     const next = ((page + 1) % pages) * per
     ;[...shown, ...matching.slice(next, next + per)].forEach((j) => {
       const im = new Image()
       im.src = img(j.image, 400, 300)
     })
-  }, [journeys, filter, page, pages, per])
+  }, [near, journeys, filter, page, pages, per])
 
   return (
     <section ref={root} id="journeys" aria-labelledby="journeys-title" className="relative bg-sand px-5 pb-28 pt-10 md:px-10 md:pb-48 md:pt-14">
@@ -71,18 +71,18 @@ export default function Journeys({ onOpen }) {
           <div role="radiogroup" aria-label="Filter journeys" className="flex flex-wrap gap-2">
             {filters.map((f) => (
               <button
-                key={f.id}
+                key={f}
                 role="radio"
-                aria-checked={filter === f.id}
+                aria-checked={filter === f}
                 onClick={() => {
-                  setFilter(f.id)
+                  setFilter(f)
                   setTurn(0)
                 }}
                 className={`min-h-11 rounded-full border px-4 text-sm transition-colors duration-200 ${
-                  filter === f.id ? 'border-ocean bg-ocean text-sand' : 'border-ink/20 text-ink hover:border-ocean'
+                  filter === f ? 'border-ocean bg-ocean text-sand' : 'border-ink/20 text-ink hover:border-ocean'
                 }`}
               >
-                {f.label}
+                {w[f]}
               </button>
             ))}
           </div>
@@ -101,7 +101,7 @@ export default function Journeys({ onOpen }) {
                   className="flex items-center gap-3 border-b border-ink/15"
                 >
                   <a
-                    href={`#/journey/${j.slug}`}
+                    href={`/tours/${j.slug}`}
                     onClick={(e) => {
                       e.preventDefault()
                       onOpen(j.slug)
@@ -121,6 +121,7 @@ export default function Journeys({ onOpen }) {
                         <img
                           src={img(j.image, 400, 300)}
                           alt=""
+                          loading="lazy"
                           className="h-full w-full scale-110 object-cover transition-transform duration-700 ease-out group-hover:scale-100 group-focus-visible:scale-100"
                         />
                       </span>
@@ -133,10 +134,10 @@ export default function Journeys({ onOpen }) {
                     </span>
                     <span className="col-span-2 text-sm text-muted md:col-span-1">
                       <span className="hidden md:inline">{j.place === j.region ? j.region : `${j.place}, ${j.region}`}</span>
-                      <span className="md:hidden">{j.days} days · {j.level} · from ${j.price.toLocaleString()}</span>
+                      <span className="md:hidden">{j.days} {w.days} · {j.level} · {w.from} ${j.price.toLocaleString()}</span>
                     </span>
-                    <span className="hidden text-sm text-ink md:block">{j.days} days</span>
-                    <span className="hidden text-sm text-ink md:block">from ${j.price.toLocaleString()}</span>
+                    <span className="hidden text-sm text-ink md:block">{j.days} {w.days}</span>
+                    <span className="hidden text-sm text-ink md:block">{w.from} ${j.price.toLocaleString()}</span>
                     <span className="hidden h-11 w-11 items-center justify-center rounded-full border border-ink/20 transition-colors duration-300 group-hover:border-ocean group-hover:bg-ocean group-hover:text-sand md:flex">
                       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                     </span>
@@ -159,8 +160,8 @@ export default function Journeys({ onOpen }) {
             </div>
           )}
           {journeys.length > per && (
-            <a href="#/tours" className="group mt-10 inline-flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal">
-              See all {journeys.length} tours
+            <a href="/tours" className="group mt-10 inline-flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal">
+              {buttons.seeAll.replaceAll('{count}', journeys.length)}
               <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </a>
           )}

@@ -32,6 +32,10 @@ export function createMailer() {
     port,
     secure: env.SMTP_SECURE ? env.SMTP_SECURE === 'true' : port === 465,
     auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
+    // A mail server that stops answering must not keep visitors waiting on the Send button.
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
   })
 
   transport.verify().then(

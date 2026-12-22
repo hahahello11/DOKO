@@ -2,16 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { api } from '../lib/api'
 import { useAuth, useContent } from '../lib/store'
-import { img } from '../data/content'
+import { img } from '../lib/media'
+import { navigate } from '../lib/nav'
 
 const ease = [0.16, 1, 0.3, 1]
 
-const copy = {
-  login: { eyebrow: 'Welcome back', title: 'Sign in', pick: 0 },
-  signup: { eyebrow: 'Join DOKO', title: 'Create your account', pick: 1 },
-  forgot: { eyebrow: 'It happens', title: 'Reset your password', pick: 2 },
-  reset: { eyebrow: 'Almost there', title: 'Choose a new password', pick: 3 },
-}
+// Each page borrows a different cover photo.
+const PHOTO = { login: 1, signup: 3, forgot: 5, reset: 7 }
+const codeInLink = () => new URLSearchParams(window.location.hash.slice(1)).get('token') || ''
 
 export function Field({ id, label, error, hint, className = '', ...props }) {
   return (
@@ -71,12 +69,12 @@ export default function AuthPage({ mode, params }) {
   const [done, setDone] = useState('')
   const [busy, setBusy] = useState(false)
   const heading = useRef(null)
-  const c = copy[mode]
-  const { journeys } = useContent()
-  // Each page borrows a cover photo from the live journeys.
-  const photo = journeys[(c.pick * 2 + 1) % journeys.length]
+  const { journeys, site } = useContent()
+  const w = site.words.account
+  const photo = journeys[PHOTO[mode] % journeys.length]
+  const [token] = useState(codeInLink)
   const rawNext = params?.get('next') || ''
-  const next = /^#\/[\w/-]*$/.test(rawNext) ? rawNext : '#/account' // only in-site routes
+  const next = /^\/[\w-]*(\/[\w-]+)*$/.test(rawNext) ? rawNext : '/account' // only in-site routes
   const set = (k) => (e) => setF((v) => ({ ...v, [k]: e.target.value }))
 
   useEffect(() => {
@@ -88,7 +86,7 @@ export default function AuthPage({ mode, params }) {
 
   // Already signed in: nothing to do here.
   useEffect(() => {
-    if (user && (mode === 'login' || mode === 'signup')) window.location.hash = next
+    if (user && (mode === 'login' || mode === 'signup')) navigate(next, { replace: true })
   }, [user, mode, next])
 
   const submit = async (e) => {
@@ -110,9 +108,9 @@ export default function AuthPage({ mode, params }) {
         setDone(r.message)
       }
       if (mode === 'reset') {
-        await api('/auth/reset', { method: 'POST', body: { token: params?.get('token') || '', password: f.password } })
+        await api('/auth/reset', { method: 'POST', body: { token, password: f.password } })
         await refresh()
-        window.location.hash = '#/account'
+        navigate('/account', { replace: true })
       }
     } catch (err) {
       setErrors(err.errors || {})
@@ -137,7 +135,7 @@ export default function AuthPage({ mode, params }) {
         <div className="absolute inset-0 bg-gradient-to-t from-deep/85 via-deep/10 to-deep/40" />
         <div className="absolute inset-x-0 bottom-0 p-10 text-sand">
           <p className="display max-w-md text-5xl leading-[1.02]">
-            Save the places that call to you. <em>We&rsquo;ll keep the map.</em>
+            {w.photoLine} <em>{w.photoAccent}</em>
           </p>
           <p className="eyebrow mt-6 text-sand/70">{photo.place}, {photo.region}</p>
         </div>
@@ -145,19 +143,19 @@ export default function AuthPage({ mode, params }) {
 
       <div className="flex items-center px-5 pb-16 pt-32 md:px-16">
         <div className="mx-auto w-full max-w-md">
-          <p className="eyebrow text-teal">{c.eyebrow}</p>
+          <p className="eyebrow text-teal">{w[`${mode}Over`]}</p>
           <h1 ref={heading} tabIndex={-1} className="display mt-4 text-5xl text-ink outline-none md:text-6xl">
-            {c.title}
+            {w[mode]}
           </h1>
 
           {mode === 'forgot' && done ? (
             <div role="status" className="mt-10 border-t border-ink/15 pt-8">
               <p className="text-lg text-ink">{done}</p>
-              <a href="#/login" className="link-underline mt-6 inline-block font-semibold text-teal">Back to sign in</a>
+              <a href="/login" className="link-underline mt-6 inline-block font-semibold text-teal">Back to sign in</a>
             </div>
           ) : (
             <form onSubmit={submit} noValidate className="mt-10 space-y-7">
-              {mode === 'reset' && !params?.get('token') && (
+              {mode === 'reset' && !token && (
                 <p role="alert" className="text-sm font-medium text-[#9b2c1c]">This link is missing its reset code. Request a new link below.</p>
               )}
               {mode === 'signup' && <Field id="name" label="Full name" autoComplete="name" value={f.name} onChange={set('name')} error={errors.name} required />}
@@ -175,7 +173,7 @@ export default function AuthPage({ mode, params }) {
               )}
               {mode === 'login' && (
                 <p className="-mt-3 text-right text-sm">
-                  <a href="#/forgot" className="link-underline text-teal">Forgot your password?</a>
+                  <a href="/forgot" className="link-underline text-teal">Forgot your password?</a>
                 </p>
               )}
               {message && !Object.keys(errors).length && (
@@ -189,13 +187,13 @@ export default function AuthPage({ mode, params }) {
 
           <p className="mt-10 text-sm text-muted">
             {mode === 'login' && (
-              <>New to DOKO? <a href={`#/signup${next !== '#/account' ? `?next=${encodeURIComponent(next)}` : ''}`} className="link-underline font-semibold text-teal">Create an account</a></>
+              <>New to DOKO? <a href={`/signup${next !== '/account' ? `?next=${encodeURIComponent(next)}` : ''}`} className="link-underline font-semibold text-teal">Create an account</a></>
             )}
             {mode === 'signup' && (
-              <>Already travelling with us? <a href={`#/login${next !== '#/account' ? `?next=${encodeURIComponent(next)}` : ''}`} className="link-underline font-semibold text-teal">Sign in</a></>
+              <>Already travelling with us? <a href={`/login${next !== '/account' ? `?next=${encodeURIComponent(next)}` : ''}`} className="link-underline font-semibold text-teal">Sign in</a></>
             )}
             {(mode === 'forgot' || mode === 'reset') && (
-              <>Remembered it? <a href="#/login" className="link-underline font-semibold text-teal">Sign in</a></>
+              <>Remembered it? <a href="/login" className="link-underline font-semibold text-teal">Sign in</a></>
             )}
           </p>
         </div>

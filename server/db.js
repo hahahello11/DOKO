@@ -1,6 +1,6 @@
 // SQLite storage (Node's built-in node:sqlite, no native add-ons).
 import { DatabaseSync } from 'node:sqlite'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { journeys as seedJourneys, launchActivities, experiences as seedExperiences, testimonials as seedTestimonials } from '../src/data/content.js'
@@ -8,12 +8,30 @@ import { moreJourneys } from '../src/data/more-journeys.js'
 import { SITE_DEFAULTS, mergeSite } from '../src/data/site.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-export const DATA_DIR = path.join(here, 'data')
+// DATA_DIR moves the database, uploads and backups together. Tests always set it.
+export const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(here, 'data'))
 export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads')
+export const BACKUP_DIR = path.join(DATA_DIR, 'backups')
 mkdirSync(UPLOAD_DIR, { recursive: true })
+mkdirSync(BACKUP_DIR, { recursive: true })
 
-export const db = new DatabaseSync(process.env.DB_PATH || path.join(DATA_DIR, 'doko.db'))
-db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
+const DB_FILE = process.env.DB_PATH || path.join(DATA_DIR, 'doko.db')
+const existed = existsSync(DB_FILE)
+export const db = new DatabaseSync(DB_FILE)
+db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;')
+
+/** Writes a complete copy of the database, safe while the site is running. */
+export function backupTo(name) {
+  const file = path.join(BACKUP_DIR, name)
+  db.prepare('VACUUM INTO ?').run(file)
+  return file
+}
+
+// Raise this when tables or stored data change: existing databases are copied first.
+const SCHEMA = 2
+if (existed && db.prepare('PRAGMA user_version').get().user_version < SCHEMA) {
+  backupTo(`before-upgrade-${new Date().toISOString().replace(/[:.]/g, '-')}.db`)
+}
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (
@@ -86,6 +104,16 @@ CREATE TABLE IF NOT EXISTS enquiries (
   status TEXT NOT NULL DEFAULT 'new',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS subscribers (
+  id INTEGER PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS slug_redirects (
+  old_slug TEXT PRIMARY KEY,    -- a tour's earlier web address
+  journey_id INTEGER NOT NULL,
+  FOREIGN KEY (journey_id) REFERENCES journeys(id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   data TEXT NOT NULL,           -- JSON
@@ -157,6 +185,8 @@ for (const r of db.prepare('SELECT id, data FROM journeys').all()) {
   db.prepare('UPDATE journeys SET data = ? WHERE id = ?').run(JSON.stringify(data), r.id)
 }
 
+db.exec(`PRAGMA user_version = ${SCHEMA}`)
+
 // ---- site settings (Site content tab) -------------------------------------------
 export function getSite() {
   const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
@@ -184,6 +214,24 @@ export function listJourneys({ all = false } = {}) {
 export const getJourney = (slug) => {
   const r = db.prepare('SELECT * FROM journeys WHERE slug = ?').get(slug)
   return r ? parseJourney(r) : null
+}
+/** Earlier tour addresses, each pointing at the live tour's address today. */
+export const listRedirects = () =>
+  Object.fromEntries(
+    db.prepare('SELECT r.old_slug, j.slug FROM slug_redirects r JOIN journeys j ON j.id = r.journey_id WHERE j.published = 1').all().map((r) => [r.old_slug, r.slug]),
+  )
+
+/** Everything the public site shows, in display order. Past departures drop off by themselves. */
+export function publicContent() {
+  const now = new Date().toISOString().slice(0, 10)
+  const tidy = ({ published: _p, position: _o, ...x }) => x
+  return {
+    site: getSite(),
+    journeys: listJourneys().map((j) => ({ ...tidy(j), departures: (j.departures || []).filter((d) => d.date >= now) })),
+    experiences: listExperiences().map(tidy),
+    testimonials: listTestimonials().map(tidy),
+    redirects: listRedirects(),
+  }
 }
 export const listExperiences = ({ all = false } = {}) =>
   db.prepare(`SELECT * FROM experiences ${all ? '' : 'WHERE published = 1'} ORDER BY position, id`).all().map(parseRow)

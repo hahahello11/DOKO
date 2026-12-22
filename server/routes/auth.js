@@ -1,8 +1,9 @@
 // Visitor accounts (email + password) and the single admin login.
 import { Router } from 'express'
 import { timingSafeEqual } from 'node:crypto'
-import { db } from '../db.js'
-import { burnTime, clearRate, endSession, hashPassword, newToken, rateLimited, sha256, startSession, verifyPassword } from '../auth.js'
+import { db, getSite } from '../db.js'
+import { siteOrigin } from '../config.js'
+import { burnTime, clearRate, rateCount, endSession, hashPassword, newToken, rateLimited, sha256, startSession, verifyPassword } from '../auth.js'
 import { EMAIL, line } from '../validate.js'
 import { resetEmail } from '../templates.js'
 
@@ -17,6 +18,8 @@ function passwordProblem(pw) {
   return null
 }
 
+const taken = (res) =>
+  res.status(409).json({ ok: false, message: 'An account with that email already exists.', errors: { email: 'Already registered. Try signing in instead.' } })
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email })
 
 r.get('/me', (req, res) => {
@@ -39,10 +42,11 @@ r.post('/signup', async (req, res) => {
   if (pwErr) errors.password = pwErr
   if (Object.keys(errors).length) return res.status(400).json({ ok: false, message: 'Please check the highlighted fields.', errors })
 
-  if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) {
-    return res.status(409).json({ ok: false, message: 'An account with that email already exists.', errors: { email: 'Already registered. Try signing in instead.' } })
-  }
-  const info = db.prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)').run(name, email, await hashPassword(password))
+  if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) return taken(res)
+  const hash = await hashPassword(password)
+  // OR IGNORE: a double click can send this twice before the first one is saved.
+  const info = db.prepare('INSERT OR IGNORE INTO users (name, email, password_hash) VALUES (?, ?, ?)').run(name, email, hash)
+  if (!info.changes) return taken(res)
   const userId = Number(info.lastInsertRowid)
   startSession(res, { userId, role: 'visitor' })
   res.status(201).json({ ok: true, user: { id: userId, name, email } })
@@ -52,7 +56,7 @@ r.post('/login', async (req, res) => {
   const email = line(req.body?.email, 160).toLowerCase()
   const password = String(req.body?.password ?? '')
   const key = `${req.ip}:login:${email}`
-  if (rateLimited(key, 8)) return res.status(429).json({ ok: false, message: 'Too many attempts. Please wait 10 minutes and try again.' })
+  if (rateLimited(key, 8) || rateLimited(`${req.ip}:login`, 40)) return res.status(429).json({ ok: false, message: 'Too many attempts. Please wait 10 minutes and try again.' })
 
   const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email)
   if (!user) {
@@ -82,9 +86,8 @@ r.post('/forgot', async (req, res) => {
     const token = newToken()
     db.prepare('DELETE FROM password_resets WHERE user_id = ?').run(user.id)
     db.prepare('INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(sha256(token), user.id, Date.now() + RESET_TTL)
-    const origin = process.env.SITE_URL || `${req.protocol}://${req.get('host')}`
     try {
-      await mailer.send({ to: user.email, ...resetEmail(user.name, `${origin}/#/reset?token=${token}`) })
+      await mailer.send({ to: user.email, ...resetEmail(user.name, `${siteOrigin()}/reset#token=${token}`, getSite().emails.reset) })
     } catch (err) {
       console.error('[mail] reset email failed:', err.message)
     }
@@ -112,10 +115,13 @@ r.post('/reset', async (req, res) => {
 })
 
 // ---- admin --------------------------------------------------------------------
+const ADMIN_WINDOW = 15 * 60 * 1000
+const ADMIN_WRONG_MAX = 30
 r.post('/admin/login', async (req, res) => {
   const email = line(req.body?.email, 160).toLowerCase()
   const password = String(req.body?.password ?? '')
-  if (rateLimited(`${req.ip}:admin-login`, 5, 15 * 60 * 1000)) {
+  // Per address, plus a ceiling on wrong guesses from everywhere, which changing address cannot avoid.
+  if (rateLimited(`${req.ip}:admin-login`, 5, ADMIN_WINDOW) || rateCount('admin-wrong', ADMIN_WINDOW) >= ADMIN_WRONG_MAX) {
     return res.status(429).json({ ok: false, message: 'Too many attempts. Please wait 15 minutes.' })
   }
   const adminEmail = String(process.env.ADMIN_EMAIL || '').toLowerCase()
@@ -127,7 +133,10 @@ r.post('/admin/login', async (req, res) => {
   const b = Buffer.from(sha256(adminEmail))
   const emailOk = timingSafeEqual(a, b)
   const pwOk = await verifyPassword(password, hash)
-  if (!emailOk || !pwOk) return res.status(401).json({ ok: false, message: 'Those admin details are not right.' })
+  if (!emailOk || !pwOk) {
+    rateLimited('admin-wrong', ADMIN_WRONG_MAX, ADMIN_WINDOW)
+    return res.status(401).json({ ok: false, message: 'Those admin details are not right.' })
+  }
   clearRate(`${req.ip}:admin-login`)
   startSession(res, { role: 'admin' })
   res.json({ ok: true, admin: true })

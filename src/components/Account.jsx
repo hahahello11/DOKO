@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { api } from '../lib/api'
 import { useAuth, useContent } from '../lib/store'
-import { img } from '../data/content'
+import { showDate } from '../lib/estimate'
+import { img } from '../lib/media'
+import { navigate } from '../lib/nav'
 
 const statusStyle = {
   received: 'bg-sand-2 text-ink',
@@ -10,12 +12,7 @@ const statusStyle = {
   booked: 'bg-ocean text-sand',
   closed: 'bg-ink/10 text-muted',
 }
-const statusText = {
-  received: 'Received. A designer will reply within one working day.',
-  'itinerary sent': 'Your first itinerary has been emailed to you.',
-  booked: 'Booked. See you on the trail.',
-  closed: 'Closed.',
-}
+const STATUS_WORD = { received: 'received', 'itinerary sent': 'sent', booked: 'booked', closed: 'closed' }
 
 export function HeartButton({ slug, className = '', light = false }) {
   const { user, favourites, toggleFavourite } = useAuth()
@@ -24,7 +21,7 @@ export function HeartButton({ slug, className = '', light = false }) {
     e.preventDefault()
     e.stopPropagation()
     if (!user) {
-      window.location.hash = `#/login?next=${encodeURIComponent(`#/journey/${slug}`)}`
+      navigate(`/login?next=${encodeURIComponent(`/tours/${slug}`)}`)
       return
     }
     toggleFavourite(slug)
@@ -62,12 +59,13 @@ export function HeartButton({ slug, className = '', light = false }) {
 
 export default function Account({ onOpen, goTo }) {
   const { user, checked, favourites, signOut } = useAuth()
-  const { journeys } = useContent()
+  const { journeys, site } = useContent()
+  const { account: w, menu, tours } = site.words
   const [requests, setRequests] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (checked && !user) window.location.hash = '#/login?next=%23%2Faccount'
+    if (checked && !user) navigate('/login?next=%2Faccount', { replace: true })
   }, [checked, user])
 
   useEffect(() => {
@@ -88,20 +86,20 @@ export default function Account({ onOpen, goTo }) {
       <section className="grain relative overflow-hidden bg-deep px-5 pb-16 pt-36 text-sand md:px-10 md:pb-24 md:pt-44">
         <div className="mx-auto flex max-w-[1600px] flex-col gap-8 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="eyebrow text-brass">My trips</p>
+            <p className="eyebrow text-brass">{menu.myTrips}</p>
             <h1 className="display mt-4 text-6xl md:text-8xl">
-              Hello, <em>{user.name.split(' ')[0]}.</em>
+              {w.hello} <em>{user.name.split(' ')[0]}.</em>
             </h1>
             <p className="mt-4 text-sand/75">{user.email}</p>
           </div>
           <div className="flex gap-3">
             <button onClick={() => goTo('planner')} className="min-h-12 bg-sand px-6 font-medium text-deep transition-colors hover:bg-brass">
-              Plan a new trip
+              {menu.plan}
             </button>
             <button
               onClick={async () => {
                 await signOut()
-                window.location.hash = '#/'
+                navigate('/')
               }}
               className="min-h-12 border border-sand/40 px-6 font-medium transition-colors hover:bg-sand hover:text-deep"
             >
@@ -114,12 +112,12 @@ export default function Account({ onOpen, goTo }) {
       <section aria-labelledby="saved-title" className="px-5 py-20 md:px-10 md:py-28">
         <div className="mx-auto max-w-[1600px]">
           <div className="flex items-baseline justify-between border-b border-ink/15 pb-6">
-            <h2 id="saved-title" className="display text-4xl text-ink md:text-6xl">Saved journeys</h2>
+            <h2 id="saved-title" className="display text-4xl text-ink md:text-6xl">{w.saved}</h2>
             <span className="eyebrow text-muted">{saved.length} saved</span>
           </div>
           {saved.length === 0 ? (
             <p className="mt-10 max-w-md text-muted">
-              Nothing saved yet. Tap the heart on any journey to keep it here.{' '}
+              {w.noneSaved}{' '}
               <button onClick={() => goTo('journeys')} className="link-underline font-semibold text-teal">Browse journeys</button>
             </p>
           ) : (
@@ -128,7 +126,7 @@ export default function Account({ onOpen, goTo }) {
                 {saved.map((j, i) => (
                   <motion.li key={j.slug} layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} className={`relative ${i % 3 === 1 ? 'lg:mt-16' : ''}`}>
                     <a
-                      href={`#/journey/${j.slug}`}
+                      href={`/tours/${j.slug}`}
                       onClick={(e) => {
                         e.preventDefault()
                         onOpen(j.slug)
@@ -140,7 +138,7 @@ export default function Account({ onOpen, goTo }) {
                       </div>
                       <p className="eyebrow mt-5 text-teal">{j.place}, {j.region}</p>
                       <h3 className="display mt-2 text-3xl text-ink transition-colors group-hover:text-teal md:text-4xl">{j.title}</h3>
-                      <p className="mt-2 text-sm text-muted">{j.days} days · from {money(j.price)}</p>
+                      <p className="mt-2 text-sm text-muted">{j.days} {tours.days} · {tours.from} {money(j.price)}</p>
                     </a>
                     <HeartButton slug={j.slug} light className="absolute right-4 top-4 bg-deep/30 backdrop-blur" />
                   </motion.li>
@@ -154,14 +152,14 @@ export default function Account({ onOpen, goTo }) {
       <section aria-labelledby="req-title" className="bg-shell px-5 py-20 md:px-10 md:py-28">
         <div className="mx-auto max-w-[1600px]">
           <div className="flex items-baseline justify-between border-b border-ink/15 pb-6">
-            <h2 id="req-title" className="display text-4xl text-ink md:text-6xl">Trip requests</h2>
+            <h2 id="req-title" className="display text-4xl text-ink md:text-6xl">{w.requests}</h2>
             <span className="eyebrow text-muted">{requests?.length ?? 0} sent</span>
           </div>
           {error && <p role="alert" className="mt-8 text-[#9b2c1c]">{error}</p>}
           {requests === null && !error && <p className="mt-8 text-muted">Loading your requests…</p>}
           {requests?.length === 0 && (
             <p className="mt-10 max-w-md text-muted">
-              No requests yet. Requests you send while signed in appear here.{' '}
+              {w.noRequests}{' '}
               <button onClick={() => goTo('planner')} className="link-underline font-semibold text-teal">Open the trip planner</button>
             </p>
           )}
@@ -175,7 +173,7 @@ export default function Account({ onOpen, goTo }) {
                     <p className="text-sm text-muted">{r.place}</p>
                   </div>
                   <p className="text-sm text-ink">
-                    {r.month} · {r.days} days · {r.travellers} {r.travellers === 1 ? 'traveller' : 'travellers'}
+                    {r.departure ? showDate(r.departure) : r.month} · {r.days} {tours.days} · {r.travellers} {r.travellers === 1 ? 'traveller' : 'travellers'}
                   </p>
                   <p className="text-sm text-ink">
                     Est. {money(r.perPerson)} pp
@@ -183,7 +181,7 @@ export default function Account({ onOpen, goTo }) {
                   </p>
                   <div className="md:text-right">
                     <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold capitalize ${statusStyle[r.status] || statusStyle.received}`}>{r.status}</span>
-                    <p className="mt-2 max-w-[16rem] text-xs text-muted md:ml-auto">{statusText[r.status]}</p>
+                    <p className="mt-2 max-w-[16rem] text-xs text-muted md:ml-auto">{w[STATUS_WORD[r.status]]}</p>
                   </div>
                 </li>
               ))}

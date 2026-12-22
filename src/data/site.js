@@ -15,6 +15,7 @@ export const SITE_DEFAULTS = {
     offices: 'Kathmandu · Lisbon',
     hours: 'Monday to Friday, 9:00 to 17:30',
     loading: 'Unpacking the map, folding the itinerary, checking the weather in Patagonia.',
+    loader: true, // show the loading screen, once per visit
   },
   seo: {
     title: 'DOKO Tours & Travels: Go where the map goes quiet',
@@ -89,7 +90,7 @@ export const SITE_DEFAULTS = {
     journeys: { chapter: 'Journeys', before: 'Tours, ', accent: 'written slowly.', after: '', seconds: 8, perPage: 6 },
     itinerary: { chapter: 'A detailed itinerary', pick: 'Show the plan for' },
     experiences: { chapter: 'Travel experiences', before: 'The parts that ', accent: 'aren’t', after: ' on the itinerary.' },
-    testimonials: { chapter: 'Voices from the road', seconds: 8 },
+    testimonials: { chapter: 'Voices from the road', seconds: 8, photo: '1606312563142-6647e31eaf6b' },
     planner: { chapter: 'Trip planner', before: 'Sketch your journey. ', accent: 'We’ll draw the map.', after: '' },
     footer: { chapter: 'The next one', before: 'Where to ', accent: 'next?', after: '' },
   },
@@ -116,6 +117,10 @@ export const SITE_DEFAULTS = {
       accent: 'in one place.',
       after: '',
       intro: 'Choose a country, or start with what you would like to do when you get there.',
+    },
+    notFound: {
+      title: 'This path has grown over.',
+      intro: 'The page you were looking for has moved or no longer exists.',
     },
     about: {
       title: 'We would rather know one valley well.',
@@ -211,6 +216,91 @@ We use one cookie to keep you signed in. Photographs, films and fonts may load f
 
 ## Your choices
 Write to us to see, correct or delete what we hold about you.`,
+    },
+  },
+  // What visitors can choose from. New ones may be added; tours are tagged with the ids.
+  lists: {
+    landscapes: [
+      { id: 'mountains', label: 'Mountains' },
+      { id: 'coast', label: 'Coastlines' },
+      { id: 'desert', label: 'Deserts' },
+      { id: 'islands', label: 'Islands' },
+      { id: 'culture', label: 'Old cities' },
+      { id: 'arctic', label: 'High north & south' },
+    ],
+    activities: [
+      { id: 'trekking', label: 'Trekking' },
+      { id: 'culture', label: 'Culture' },
+      { id: 'wildlife', label: 'Wildlife' },
+      { id: 'food', label: 'Food' },
+      { id: 'beach', label: 'Beach' },
+      { id: 'wellness', label: 'Wellness' },
+      { id: 'adventure', label: 'Adventure' },
+      { id: 'family', label: 'Family' },
+    ],
+  },
+  // Questions on each enquiry form. Which ones exist, and which are required, is in content.js.
+  forms: {
+    flights: { from: 'Flying from', to: 'Flying to', start: 'Departure date', end: 'Return date', travellers: 'Travellers' },
+    hotels: { to: 'Town or city', start: 'Check-in', end: 'Check-out', travellers: 'Guests' },
+    car: { from: 'Pick-up place', to: 'Drop-off place', start: 'Pick-up date', end: 'Return date' },
+    visa: { from: 'Passport country', to: 'Travelling to', start: 'Travel date', travellers: 'Travellers' },
+    insurance: { to: 'Travelling to', start: 'Leaving', end: 'Returning', travellers: 'Travellers' },
+  },
+  // Emails to visitors. {name}, {place} and {ref} are filled in.
+  emails: {
+    trip: {
+      subject: 'Your {place} journey request ({ref})',
+      text: 'We’ve received your request. A trip designer who has walked {place} will reply within one working day with a first draft of your itinerary.',
+      note: 'The estimate is a guide only and will be confirmed in your itinerary. Reply to this email if anything needs changing.',
+    },
+    enquiry: {
+      subject: 'We have your enquiry ({ref})',
+      text: 'We have your enquiry and will reply soon. Nothing has been booked or charged.',
+      note: 'Reply to this email if anything needs changing.',
+    },
+    reset: {
+      subject: 'Reset your DOKO password',
+      text: 'Someone asked to reset the password for your DOKO account. If it was you, use the button below. The link works for one hour.',
+      button: 'Choose a new password',
+      note: 'If you didn’t ask for this, you can ignore this email. Your password won’t change.',
+    },
+  },
+  // Small fixed wording. The admin builds one field per line here, so adding a line adds its field.
+  words: {
+    menu: {
+      destinations: 'Destinations', tours: 'Tours', atlas: 'Atlas', experiences: 'Experiences', stories: 'Stories', services: 'Services', contact: 'Contact', plan: 'Plan a trip',
+      journeys: 'Journeys', signIn: 'Sign in', myTrips: 'My trips', about: 'About us', faq: 'FAQ', allTours: 'All tours', terms: 'Terms', privacy: 'Privacy', staff: 'Staff sign-in',
+      tagline: 'TOURS & TRAVELS', photoCredits: 'Photo credits', loadingTitle: 'Where', loadingAccent: 'to?',
+    },
+    buttons: {
+      explore: 'Start exploring', seeJourney: 'See the journey', fullDetails: 'Full journey details', seeAll: 'See all {count} tours', allTours: 'See all tours', planJourney: 'Plan this journey', talk: 'Talk to a designer',
+      next: 'Continue', back: 'Back', request: 'Request my itinerary', another: 'Plan another journey', sendEnquiry: 'Send enquiry', sendAnother: 'Send another', subscribe: 'Subscribe', clear: 'Clear filters', ask: 'Ask us', home: 'Go to the home page',
+    },
+    tours: {
+      days: 'days', from: 'from', all: 'All', short: 'Under 10 days', long: '10+ days', easy: 'Gentle pace', everything: 'Everything', country: 'Country', allCountries: 'All countries', sort: 'Sort by',
+      byName: 'Place, A to Z', byPrice: 'Lowest price', byShort: 'Shortest first', byLong: 'Longest first', none: 'Nothing matches yet.', noneText: 'Clear the filters, or tell us what you have in mind and we will plan it with you.',
+    },
+    tourPage: {
+      duration: 'Duration', level: 'Level', group: 'Group', from: 'From', journey: 'The journey', dayByDay: 'Day by day', itinerary: 'Itinerary', day: 'Day',
+      note: 'Every day can be adjusted. We change plans for the weather, for your energy, and sometimes because a festival has started in the next village.',
+      included: 'What’s included', departures: 'Choose a departure', soldOut: 'Sold out', fewLeft: 'Few places left', available: 'Places available', next: 'Next journey',
+    },
+    planner: {
+      step1: 'Landscape', step2: 'Timing', step3: 'Travellers', step4: 'Details', ask1: 'What calls to you?', ask2: 'When, and for how long?', ask3: 'Who is coming along?', ask4: 'Where can we reach you?',
+      many: 'Choose as many as you like.', month: 'Month of travel', length: 'Length of journey', yourDate: 'Your departure', otherDates: 'Choose another time instead', travellers: 'Travellers', pace: 'Pace', comfort: 'Comfort',
+      name: 'Full name', email: 'Email', notes: 'Anything we should know?', notesHint: 'A birthday on the trail, dietary needs, a dream you’ve had since childhood…',
+      best: 'Best match', chosen: 'Your journey', when: 'When', duration: 'Length', perPerson: 'Estimated, per person', total: 'Total', also: 'Also worth a look:',
+      received: 'Request received', thanks: 'Thank you, {name}.', reply: 'A trip designer who has walked {place} will email you within one working day with a first draft.', confirmation: 'We’ve emailed you a confirmation.', reference: 'Your reference: {ref}',
+    },
+    enquiry: {
+      need: 'What do you need?', general: 'General question', phone: 'Phone', message: 'Your message', thanks: 'Thank you. We have it.', soon: 'We will write back soon. Nothing has been booked or charged.',
+      privacy: 'We use your details only to answer you.', contactForm: 'Send us a message', offices: 'Our offices', hours: 'Opening hours', wondering: 'Still wondering?', write: 'Write to us',
+    },
+    account: {
+      loginOver: 'Welcome back', login: 'Sign in', signupOver: 'Join DOKO', signup: 'Create your account', forgotOver: 'It happens', forgot: 'Reset your password', resetOver: 'Almost there', reset: 'Choose a new password',
+      photoLine: 'Save the places that call to you.', photoAccent: 'We’ll keep the map.', hello: 'Hello,', saved: 'Saved journeys', noneSaved: 'Nothing saved yet. Tap the heart on any journey to keep it here.', requests: 'Trip requests', noRequests: 'No requests yet. Requests you send while signed in appear here.',
+      received: 'Received. A designer will reply within one working day.', sent: 'Your first itinerary has been emailed to you.', booked: 'Booked. See you on the trail.', closed: 'Closed.',
     },
   },
   newsletter: {

@@ -1,52 +1,58 @@
 // Public endpoints: site content, trip planner, newsletter.
 import { Router } from 'express'
-import { db, getJourney, getSite, listExperiences, listJourneys, listTestimonials } from '../db.js'
+import { randomBytes } from 'node:crypto'
+import { db, getJourney, getSite, publicContent } from '../db.js'
 import { rateLimited } from '../auth.js'
 import { EMAIL, enquiryInput, line } from '../validate.js'
-import { landscapes, months } from '../../src/data/content.js'
+import { months } from '../../src/data/options.js'
+import { dayRange, monthOf, pricePerPerson } from '../../src/lib/estimate.js'
 import { enquiryConfirmation, enquiryNotice, ownerEmail, subscriberNotice, travellerEmail } from '../templates.js'
 
 const r = Router()
-// Comfort price factors and paces come from the admin's Site content settings.
-const comfortFactors = () => Object.fromEntries(getSite().planner.comforts.map((c) => [c.id, c.factor]))
-const paceIds = () => getSite().planner.paces.map((p) => p.id)
 const today = () => new Date().toISOString().slice(0, 10)
+const newRef = (kind) => `${kind}-${Date.now().toString(36).toUpperCase()}${randomBytes(1).toString('hex').toUpperCase()}`
+// Confirmations go to whatever address was typed in, so nobody can be sent more than a few a day.
+const mayConfirm = (email) => !rateLimited(`confirm:${email.toLowerCase()}`, 3, 24 * 60 * 60 * 1000)
 
 // Everything the public site renders, in display order.
 r.get('/content', (_req, res) => {
   res.set('Cache-Control', 'no-cache')
-  const now = today()
-  res.json({
-    ok: true,
-    site: getSite(),
-    journeys: listJourneys().map(({ published: _p, position: _o, ...j }) => ({
-      ...j,
-      departures: (j.departures || []).filter((d) => d.date >= now), // past dates drop off by themselves
-    })),
-    experiences: listExperiences().map(({ published: _p, position: _o, ...e }) => e),
-    testimonials: listTestimonials().map(({ published: _p, position: _o, ...t }) => t),
-  })
+  res.json({ ok: true, ...publicContent() })
 })
 
 function validatePlan(body) {
   const errors = {}
+  const site = getSite()
+  const { landscapes } = site.lists
   const name = line(body.name, 80)
   const email = line(body.email, 160)
   const notes = String(body.notes ?? '').trim().slice(0, 2000)
   const land = Array.isArray(body.landscapes) ? body.landscapes.filter((l) => landscapes.some((x) => x.id === l)) : []
-  const month = months.includes(body.month) ? body.month : null
-  const days = Number.isInteger(body.days) && body.days >= 5 && body.days <= 21 ? body.days : null
-  const travellers = Number.isInteger(body.travellers) && body.travellers >= 1 && body.travellers <= 12 ? body.travellers : null
-  const COMFORT = comfortFactors()
-  const pace = paceIds().includes(body.pace) ? body.pace : null
-  const comfort = body.comfort in COMFORT ? body.comfort : null
   const journey = typeof body.journey === 'string' ? getJourney(body.journey) : null
+  let month = months.includes(body.month) ? body.month : null
+  const [shortest, longest] = dayRange(journey)
+  let days = Number.isInteger(body.days) && body.days >= shortest && body.days <= longest ? body.days : null
+  const travellers = Number.isInteger(body.travellers) && body.travellers >= 1 && body.travellers <= 12 ? body.travellers : null
+  const pace = site.planner.paces.find((p) => p.id === body.pace)
+  const comfort = site.planner.comforts.find((c) => c.id === body.comfort)
+
+  // A chosen departure decides the month, the length and the price.
+  let departure = null
+  if (body.departure) {
+    departure = journey?.departures?.find((d) => d.date === body.departure && d.date >= today() && d.status !== 'soldout') || null
+    if (!departure) errors.departure = 'That date is no longer available. Please choose another.'
+    else {
+      month = monthOf(departure.date)
+      days = journey.days
+      if (departure.seats && travellers > departure.seats) errors.travellers = departure.seats === 1 ? 'Only 1 place is left on this date.' : `Only ${departure.seats} places are left on this date.`
+    }
+  }
 
   if (!name) errors.name = 'Please tell us your name.'
   if (!EMAIL.test(email)) errors.email = 'Enter a valid email address.'
   if (!land.length) errors.landscapes = 'Choose at least one landscape.'
   if (!month) errors.month = 'Choose a month.'
-  if (!days) errors.days = 'Length must be 5 to 21 days.'
+  if (!days) errors.days = `Length must be ${shortest} to ${longest} days.`
   if (!travellers) errors.travellers = 'Travellers must be 1 to 12.'
   if (!pace) errors.pace = 'Choose a pace.'
   if (!comfort) errors.comfort = 'Choose a comfort level.'
@@ -54,14 +60,15 @@ function validatePlan(body) {
   if (Object.keys(errors).length) return { errors }
 
   // Recompute the estimate on the server; never trust the client's number.
-  const perPerson = Math.round((journey.rate * days * COMFORT[comfort]) / 10) * 10
+  const perPerson = pricePerPerson({ journey, days, factor: comfort.factor, departure })
   return {
     data: {
-      name, email, notes, month, days, travellers, pace, comfort, journey,
+      name, email, notes, month, days, travellers, pace: pace.label, comfort: comfort.label, journey,
+      ...(departure ? { departure: departure.date } : {}),
       landscapes: land.map((l) => landscapes.find((x) => x.id === l).label),
       perPerson,
       total: perPerson * travellers,
-      ref: `DK-${Date.now().toString(36).toUpperCase()}`,
+      ref: newRef('DK'),
     },
   }
 }
@@ -89,12 +96,16 @@ r.post('/plan', async (req, res) => {
   }
   try {
     await mailer.send({ to: process.env.MAIL_TO, replyTo: { name: data.name, address: data.email }, ...ownerEmail(data) })
+    let confirmed = false
     try {
-      await mailer.send({ to: data.email, replyTo: process.env.MAIL_TO, ...travellerEmail(data) })
+      if (mayConfirm(data.email)) {
+        await mailer.send({ to: data.email, replyTo: process.env.MAIL_TO, ...travellerEmail(data, getSite().emails.trip) })
+        confirmed = true
+      }
     } catch (err) {
       console.warn('[mail] confirmation to traveller failed:', err.message)
     }
-    res.json({ ok: true, ref: data.ref, emailed: true })
+    res.json({ ok: true, ref: data.ref, emailed: confirmed })
   } catch (err) {
     // The request is already saved, so the team will still see it in the admin panel.
     console.error('[mail] send failed:', err.message)
@@ -109,11 +120,11 @@ r.post('/enquiry', async (req, res) => {
   if (rateLimited(`${req.ip}:enquiry`)) {
     return res.status(429).json({ ok: false, message: 'Too many requests. Please try again in a few minutes.' })
   }
-  const { errors, data } = enquiryInput(req.body || {}, getSite().pages.services.items)
+  const { errors, data } = enquiryInput(req.body || {}, getSite())
   if (errors) return res.status(400).json({ ok: false, message: 'Please check the highlighted fields.', errors })
 
   const { service, name, email, ...rest } = data
-  const ref = `EQ-${Date.now().toString(36).toUpperCase()}`
+  const ref = newRef('EQ')
   db.prepare('INSERT INTO enquiries (ref, service, name, email, data) VALUES (?, ?, ?, ?, ?)').run(ref, service, name, email, JSON.stringify(rest))
 
   let emailed = false
@@ -121,8 +132,10 @@ r.post('/enquiry', async (req, res) => {
   else {
     try {
       await mailer.send({ to: process.env.MAIL_TO, replyTo: { name, address: email }, ...enquiryNotice({ ...data, ref }) })
-      await mailer.send({ to: email, replyTo: process.env.MAIL_TO, ...enquiryConfirmation({ ...data, ref }) })
-      emailed = true
+      if (mayConfirm(email)) {
+        await mailer.send({ to: email, replyTo: process.env.MAIL_TO, ...enquiryConfirmation({ ...data, ref }, getSite().emails.enquiry) })
+        emailed = true
+      }
     } catch (err) {
       console.error('[mail] enquiry email failed:', err.message) // already saved for the admin panel
     }
@@ -138,17 +151,12 @@ r.post('/subscribe', async (req, res) => {
   }
   const email = line(req.body?.email, 160)
   if (!EMAIL.test(email)) return res.status(400).json({ ok: false, message: 'Please enter a valid email address.' })
-  if (!mailer.ready) {
-    console.error('[mail] not configured: set SMTP_* and MAIL_TO in .env, or MAIL_DRY_RUN=true')
-    return res.status(503).json({ ok: false, message: 'Signups are paused right now. Please try again later.' })
+  // Saved first. The answer is the same for a new and a known address, so it reveals nothing.
+  const added = db.prepare('INSERT OR IGNORE INTO subscribers (email) VALUES (?)').run(email).changes
+  if (added && mailer.ready) {
+    await mailer.send({ to: process.env.MAIL_TO, replyTo: email, ...subscriberNotice(email) }).catch((err) => console.error('[mail] subscribe notice failed:', err.message))
   }
-  try {
-    await mailer.send({ to: process.env.MAIL_TO, replyTo: email, ...subscriberNotice(email) })
-    res.json({ ok: true })
-  } catch (err) {
-    console.error('[mail] subscribe notice failed:', err.message)
-    res.status(502).json({ ok: false, message: 'We could not sign you up just now. Please try again.' })
-  }
+  res.json({ ok: true })
 })
 
 export default r

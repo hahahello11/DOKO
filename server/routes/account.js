@@ -33,7 +33,7 @@ r.get('/requests', (req, res) => {
       const d = JSON.parse(x.data)
       return {
         ref: x.ref, slug: x.journey_slug, title: x.journey_title, status: x.status, createdAt: x.created_at,
-        place: d.place, month: d.month, days: d.days, travellers: d.travellers, perPerson: d.perPerson, total: d.total,
+        place: d.place, month: d.month, departure: d.departure, days: d.days, travellers: d.travellers, perPerson: d.perPerson, total: d.total,
       }
     }),
   })
