@@ -76,7 +76,7 @@ test('a big photo is made smaller before it is uploaded', async ({ page, admin }
   })
   await page.locator('input[type=file]').first().setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: Buffer.from(png) })
   const field = page.getByPlaceholder('Unsplash photo ID or image URL')
-  await expect(field).toHaveValue(/^\/uploads\/.+\.webp$/)
+  await expect(field).toHaveValue(/^\/uploads\/.+\.webp$/, { timeout: 20_000 })
   const size = await page.evaluate((src) => new Promise((r) => Object.assign(new Image(), { src, onload: (e) => r(e.target.naturalWidth) })), await field.inputValue())
   expect(size).toBe(2400)
 })

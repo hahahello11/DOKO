@@ -72,6 +72,10 @@ export default function Planner({ preset, clearPreset }) {
   const [emailed, setEmailed] = useState(true)
   const [honeypot, setHoneypot] = useState('')
   const headingRef = useRef(null)
+  // Once the message is on the page, go to it. From the top of the section, short screens cut it off.
+  useEffect(() => {
+    if (status === 'sent') scrollToId('planner-sent')
+  }, [status])
 
   // Signed-in visitors don't retype their details.
   useEffect(() => {
@@ -184,7 +188,6 @@ export default function Planner({ preset, clearPreset }) {
       setRef(data.ref || '')
       setEmailed(data.emailed !== false)
       setStatus('sent')
-      requestAnimationFrame(() => scrollToId('planner', { offset: -40 }))
     } catch (err) {
       setStatus('idle')
       setSendError(
@@ -218,7 +221,7 @@ export default function Planner({ preset, clearPreset }) {
           {/* Form */}
           <div className="lg:col-span-7">
             {status === 'sent' ? (
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="border-t border-ink/15 pt-10" role="status">
+              <motion.div id="planner-sent" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="scroll-mt-20 border-t border-ink/15 pt-10 outline-none md:scroll-mt-28" role="status">
                 <p className="eyebrow text-teal">{w.received}</p>
                 <p className="display mt-4 text-5xl text-ink md:text-6xl">{w.thanks.replaceAll('{name}', form.name.trim().split(/\s+/)[0])}</p>
                 <p className="mt-5 max-w-lg text-muted">
