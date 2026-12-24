@@ -27,6 +27,10 @@ Tests start their own server with an empty, temporary database. They cannot reac
 
 ## Go live
 
+On Render, `render.yaml` holds the settings: create a Blueprint from this repository and type in the private values when asked (`SMTP_PASS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`). After that, every merge into `main` goes live once the checks pass.
+
+On any other host:
+
 1. Set `SITE_URL`, `TRUST_PROXY`, the mail settings and the admin account in `.env`.
 2. Copy `server/data` somewhere safe.
 3. `npm ci`, `npm run build`, `npm start`. After every new build, restart the server.
