@@ -17,7 +17,7 @@ const links = [
 const ease = [0.76, 0, 0.24, 1]
 
 export default function Nav({ goTo, solid = false }) {
-  const { homeJourneys, site } = useContent()
+  const { homeJourneys, site, chapters } = useContent()
   const { brand } = site
   const w = site.words.menu
   const toggle = useRef(null)
@@ -168,7 +168,7 @@ export default function Nav({ goTo, solid = false }) {
             <div aria-hidden="true" className="pointer-events-none sticky top-0 z-10 -mb-24 h-24 bg-gradient-to-b from-deep via-deep/95 to-deep/0" />
             <div className="mx-auto grid min-h-full max-w-7xl gap-12 px-6 pb-12 pt-28 md:grid-cols-[1.4fr_1fr] md:px-10">
               <ul className="flex flex-col gap-1">
-                {[...links, { id: 'planner', word: 'plan' }].map((l, i) => (
+                {[...links.filter((l) => l.id !== 'experiences' || chapters.experiences), { id: 'planner', word: 'plan' }].map((l, i) => (
                   <motion.li
                     key={l.word}
                     initial={{ opacity: 0, y: 40 }}

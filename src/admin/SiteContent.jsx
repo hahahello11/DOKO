@@ -73,7 +73,8 @@ const NOTES = {
   destinations: 'The places are your journeys, in the order of your Journeys list: open Journeys, then New journey, to add one. Untick “Show in the home page places slider” on a journey to leave it out.',
   atlas: 'Every live journey has a pin, also those left out of the places slider. Add a journey, click its spot on the map and save: the Atlas redraws itself.',
   journeys: 'Every live journey takes its turn, in the order of your Journeys list.',
-  itinerary: 'This opens on the starred journey (Journeys, star button). Visitors can switch to any other live journey, in the order of your Journeys list.',
+  itinerary: 'This opens on the first live journey in your Journeys list. Visitors can switch to any other, in the same order.',
+  experiences: 'The texts and photos are in the Experiences tab.',
 }
 
 /** Add / edit / remove rows of small text fields (offices, questions). */
@@ -335,6 +336,12 @@ export default function SiteContent({ toast }) {
                     onChange={set(`sections.${key}.intro`)}
                   />
                 )}
+                {key === 'experiences' && (
+                  <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
+                    <input type="checkbox" checked={h.show} onChange={(e) => set('sections.experiences.show')(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
+                    Show this chapter on the home page
+                  </label>
+                )}
                 {key === 'destinations' && field('sections.destinations.seconds', 'Seconds per place', { type: 'number', min: 3, max: 30, hint: '(3 to 30)' })}
                 {key === 'journeys' && (
                   <div className="grid gap-3 md:grid-cols-2">
@@ -343,7 +350,7 @@ export default function SiteContent({ toast }) {
                   </div>
                 )}
                 {key === 'testimonials' && field('sections.testimonials.seconds', 'Seconds per story', { type: 'number', min: 3, max: 30, hint: '(3 to 30)' })}
-                {key === 'testimonials' && <ImageInput label="Background photo" value={h.photo} onChange={set('sections.testimonials.photo')} error={err('sections.testimonials.photo')} compact />}
+                {key === 'testimonials' && <ImageInput label="Photo beside the stories" value={h.photo} onChange={set('sections.testimonials.photo')} error={err('sections.testimonials.photo')} compact />}
                 {key === 'itinerary' && field('sections.itinerary.pick', 'Label above the place menu')}
                 {NOTES[key] && <p className="text-sm text-muted">{NOTES[key]}</p>}
                 <div className="flex justify-end">

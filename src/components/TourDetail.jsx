@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { img, srcSet } from '../lib/media'
 import { useContent } from '../lib/store'
 import { showDate } from '../lib/estimate'
+import { tourPath } from '../lib/routes'
 import { HeartButton } from './Account'
 
 const ease = [0.16, 1, 0.3, 1]
@@ -28,7 +29,9 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
   const chosen = deps.find((d) => d.date === dep && d.status !== 'soldout')
   const photos = j.gallery.filter(Boolean)
   const [heroLoaded, setHeroLoaded] = useState(false)
-  const next = journeys[(journeys.findIndex((x) => x.slug === j.slug) + 1) % journeys.length]
+  const here = journeys.findIndex((x) => x.slug === j.slug)
+  const next = journeys[(here + 1) % journeys.length]
+  const previous = journeys[(here - 1 + journeys.length) % journeys.length]
 
   useGSAP(
     () => {
@@ -49,7 +52,7 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
   return (
     <main ref={root} id="main" tabIndex={-1} className="outline-none">
       {/* Hero */}
-      <section data-hero className="grain relative h-[100svh] min-h-[560px] overflow-hidden bg-deep text-sand" aria-labelledby="tour-title">
+      <section data-hero className="grain relative min-h-[max(100svh,560px)] overflow-hidden bg-deep text-sand" aria-labelledby="tour-title">
         <img
           data-hero-img
           src={img(j.image, 1920)}
@@ -61,7 +64,7 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${heroLoaded ? 'opacity-100' : 'opacity-0'}`}
         />
         <div className="absolute inset-0 bg-gradient-to-b from-deep/50 via-deep/25 to-deep/90" />
-        <div data-hero-copy className="relative z-10 mx-auto flex h-full max-w-[1600px] flex-col justify-end px-5 pb-12 md:px-10 md:pb-16">
+        <div data-hero-copy className="relative z-10 mx-auto flex min-h-[inherit] max-w-[1600px] flex-col justify-end px-5 pb-10 pt-24 md:px-10 md:pb-16 md:pt-32">
           <motion.a
             href="/tours"
             initial={{ opacity: 0 }}
@@ -90,11 +93,12 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
               </span>
             ))}
           </h1>
+          <div className="mt-8 flex flex-col gap-6 lg:mt-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
           <motion.dl
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.2, duration: 0.8, ease }}
-            className="mt-10 grid max-w-3xl grid-cols-2 gap-6 border-t border-sand/25 pt-6 sm:grid-cols-4"
+            className="grid max-w-3xl flex-1 grid-cols-2 gap-x-6 gap-y-4 border-t border-sand/25 pt-5 sm:grid-cols-4 lg:pt-6"
           >
             {[
               [w.duration, `${j.days} ${tours.days}`],
@@ -108,6 +112,26 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
               </div>
             ))}
           </motion.dl>
+          {journeys.length > 1 && (
+            <motion.nav
+              aria-label={w.browse}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 1.35, duration: 0.8 }}
+              className="flex items-center justify-end gap-3"
+            >
+              <a href={tourPath(next.slug)} aria-hidden="true" tabIndex={-1} className="mr-2 text-right transition-colors hover:text-brass">
+                <span className="block text-sm text-sand/75">{w.nextPlace}</span>
+                <span className="display block text-2xl leading-tight">{next.place}</span>
+              </a>
+              {[[previous, w.previousPlace, 'M19 12H5M11 18l-6-6 6-6'], [next, w.nextPlace, 'M5 12h14M13 6l6 6-6 6']].map(([x, label, d]) => (
+                <a key={label} href={tourPath(x.slug)} aria-label={`${label}: ${x.place}`} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-sand/50 transition-colors duration-300 hover:bg-sand hover:text-deep">
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d={d} /></svg>
+                </a>
+              ))}
+            </motion.nav>
+          )}
+          </div>
         </div>
       </section>
 

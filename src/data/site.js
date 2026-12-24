@@ -148,7 +148,7 @@ export const SITE_DEFAULTS = {
     },
     journeys: { chapter: 'Journeys', before: 'Tours, ', accent: 'written slowly.', after: '', seconds: 8, perPage: 6 },
     itinerary: { chapter: 'A detailed itinerary', pick: 'Show the plan for' },
-    experiences: { chapter: 'Travel experiences', before: 'The parts that ', accent: 'aren’t', after: ' on the itinerary.' },
+    experiences: { show: false, chapter: 'Travel experiences', before: 'The parts that ', accent: 'aren’t', after: ' on the itinerary.' },
     testimonials: { chapter: 'Voices from the road', seconds: 5, photo: '1606312563142-6647e31eaf6b' },
     planner: { chapter: 'Trip planner', before: 'Sketch your journey. ', accent: 'We’ll draw the map.', after: '' },
     footer: { chapter: 'The next one', before: 'Where to ', accent: 'next?', after: '' },
@@ -361,7 +361,7 @@ Write to us to see, correct or delete what we hold about you.`,
     tourPage: {
       duration: 'Duration', level: 'Level', group: 'Group', from: 'From', journey: 'The journey', dayByDay: 'Day by day', itinerary: 'Itinerary', day: 'Day',
       note: 'Every day can be adjusted. We change plans for the weather, for your energy, and sometimes because a festival has started in the next village.',
-      included: 'What’s included', departures: 'Choose a departure', soldOut: 'Sold out', fewLeft: 'Few places left', available: 'Places available', next: 'Next journey',
+      included: 'What’s included', departures: 'Choose a departure', soldOut: 'Sold out', fewLeft: 'Few places left', available: 'Places available', next: 'Next journey', browse: 'Other destinations', previousPlace: 'Previous destination', nextPlace: 'Next destination',
     },
     planner: {
       step1: 'Landscape', step2: 'Timing', step3: 'Travellers', step4: 'Details', ask1: 'What calls to you?', ask2: 'When, and for how long?', ask3: 'Who is coming along?', ask4: 'Where can we reach you?',

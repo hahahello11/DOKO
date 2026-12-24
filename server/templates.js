@@ -114,9 +114,9 @@ export function storyNotice(d) {
     subject: `New story to approve, from ${d.name}`,
     html: layout(
       `New story from ${esc(d.name)}`,
-      `<p style="font-size:15px;margin:0">It is not on the website yet. Approve it under Testimonials in the admin. Reply to this email to reach <a href="mailto:${esc(d.email)}" style="color:#0b7375">${esc(d.email)}</a>.</p>${tableOf(list)}`,
+      `<p style="font-size:15px;margin:0">It is not on the website yet. Open “To approve” in the admin to approve or delete it. Reply to this email to reach <a href="mailto:${esc(d.email)}" style="color:#0b7375">${esc(d.email)}</a>.</p>${tableOf(list)}`,
     ),
-    text: `New story from ${d.name} <${d.email}>\nIt is not on the website yet. Approve it under Testimonials in the admin.\n\nTrip: ${d.trip}\n\n${d.quote}`,
+    text: `New story from ${d.name} <${d.email}>\nIt is not on the website yet. Open “To approve” in the admin to approve or delete it.\n\nTrip: ${d.trip}\n\n${d.quote}`,
   }
 }
 

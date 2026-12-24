@@ -142,12 +142,19 @@ test('a visitor’s story waits for the admin, then appears', async ({ page, adm
   await expect(page.getByRole('button', { name: 'Share your story' })).toBeFocused()
   expect(await (await page.request.get('/api/content')).text()).not.toContain(quote)
 
-  await page.goto('/admin?tab=testimonials')
-  await expect(page.getByRole('navigation', { name: 'Admin' }).getByRole('button', { name: /Testimonials/ })).toContainText('1')
+  // The admin is told on every page, and approvals have a list of their own.
+  const menu = page.getByRole('navigation', { name: 'Admin' })
   const row = page.locator('li', { hasText: quote })
-  await expect(row).toContainText('Waiting for your approval')
+  await page.goto('/admin?tab=testimonials')
+  await expect(page.getByRole('status')).toContainText('waiting for your approval')
+  await expect(page.getByRole('button', { name: 'Add' })).toBeVisible()
+  await expect(row).toHaveCount(0)
+  await expect(menu.getByRole('button', { name: /To approve/ })).toContainText('1')
+  await page.getByRole('button', { name: 'Review' }).click()
   await row.getByRole('button', { name: 'Approve' }).click()
-  await expect(row).not.toContainText('Waiting')
+  await expect(page.getByText('Nothing is waiting.')).toBeVisible()
+  await menu.getByRole('button', { name: 'Testimonials' }).click()
+  await expect(row.getByRole('checkbox', { name: 'Live' })).toBeChecked()
   const live = await (await page.request.get('/api/content')).text()
   expect(live).toContain(quote)
   expect(live).not.toContain('teller@example.com')
@@ -322,6 +329,20 @@ test('countries: ten at a time from A to Z, found by typing, or written in', asy
   await page.keyboard.press('Tab')
   await expect(passport).toHaveValue('Atlantis')
   await expect(to).toHaveValue('Greenland') // the visitor's own choice stays
+})
+
+test('tour pages lead to the next and the previous destination, in the admin’s order', async ({ page }) => {
+  const { journeys } = await (await page.request.get('/api/content')).json()
+  const at = journeys.findIndex((j) => j.slug === 'iceland')
+  await page.goto('/tours/iceland')
+  const nav = page.getByRole('navigation', { name: 'Other destinations' })
+  await nav.getByRole('link', { name: /^Next destination/ }).click()
+  await expect(page).toHaveURL(`/tours/${journeys[at + 1].slug}`)
+  await expect(page.locator('h1')).toContainText(journeys[at + 1].title.split(' ')[0])
+  await nav.getByRole('link', { name: /^Previous destination/ }).click()
+  await expect(page).toHaveURL('/tours/iceland')
+  await page.goto(`/tours/${journeys[0].slug}`)
+  await expect(nav.getByRole('link', { name: /^Previous destination/ })).toHaveAttribute('href', `/tours/${journeys.at(-1).slug}`) // round to the end
 })
 
 test('the globe has a pin for every live tour', async ({ page }) => {

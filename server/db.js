@@ -182,6 +182,12 @@ function addNewJourneys() {
     db.prepare('UPDATE journeys SET position = position + ?').run(newJourneys.length)
     const ins = db.prepare('INSERT OR IGNORE INTO journeys (slug, position, published, featured, data) VALUES (?, ?, 1, 0, ?)')
     newJourneys.forEach(({ slug, ...data }, i) => ins.run(slug, i, JSON.stringify(data)))
+    // The earlier tours in Europe follow, then the rest of the world, each group in the order it had.
+    const europe = ['Iceland', 'Norway', 'Italy', 'Spain', 'Greece', 'Switzerland', 'United Kingdom', 'France', 'Portugal', 'Ireland', 'Austria', 'Germany', 'Croatia']
+    const earlier = db.prepare('SELECT id, slug, data FROM journeys ORDER BY position, id').all().filter((r) => !newJourneys.some((j) => j.slug === r.slug))
+    const inEurope = (r) => europe.includes(JSON.parse(r.data).region)
+    const place = db.prepare('UPDATE journeys SET position = ? WHERE id = ?')
+    ;[...earlier.filter(inEurope), ...earlier.filter((r) => !inEurope(r))].forEach((r, i) => place.run(newJourneys.length + i, r.id))
     db.prepare("INSERT INTO settings (key, data) VALUES ('new-journeys', 'true')").run()
     db.exec('COMMIT')
   } catch (e) {

@@ -95,7 +95,7 @@ test('an older database is backed up before it is upgraded, and keeps its edits'
   // The new tours come first, live.
   const as = await again.admin()
   const { items } = (await again.call('/api/admin/journeys', { as })).json
-  assert.deepEqual([items.length, items.every((x) => x.published), items[8].slug], [28, true, 'khumbu'])
+  assert.deepEqual([items.length, items.every((x) => x.published), items.slice(8, 12).map((x) => x.slug).join()], [28, true, 'iceland,lofoten,amalfi,khumbu'])
   assert.ok(readdirSync(path.join(old.dir, 'backups')).some((f) => f.startsWith('before-upgrade')))
   await again.stop()
 })

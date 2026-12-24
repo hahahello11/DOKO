@@ -61,7 +61,7 @@ test('WhatsApp numbers and ways to send', () => {
 })
 test('chapter numbers have no gaps', () => {
   const all = { site: SITE_DEFAULTS, experiences: [1], testimonials: [1] }
-  assert.equal(chapterNumbers(all).footer, '11')
+  assert.equal(chapterNumbers(all).footer, '10') // the experiences chapter is switched off
   const less = chapterNumbers({ ...all, testimonials: [], site: { ...SITE_DEFAULTS, recent: { photos: [] } } })
-  assert.deepEqual([less.visa, less.recent, less.destinations, less.footer], ['02', undefined, '03', '09'])
+  assert.deepEqual([less.visa, less.recent, less.destinations, less.footer], ['02', undefined, '03', '08'])
 })

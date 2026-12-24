@@ -77,7 +77,7 @@ export default function ShareStory({ onOpenChange }) {
 
   return (
     <>
-      <button ref={opener} type="button" onClick={open} className="min-h-12 border border-sand/40 px-6 font-medium transition-colors duration-300 hover:border-brass hover:text-brass">
+      <button ref={opener} type="button" onClick={open} className="min-h-12 border-b border-brass-deep/60 font-medium text-ink transition-colors duration-300 hover:border-ocean hover:text-teal">
         {w.share}
       </button>
       <dialog

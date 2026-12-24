@@ -90,3 +90,15 @@ test('laptop: the globe sits in the middle of its row and turns to each place', 
   const [g, p] = [await globe.boundingBox(), await pin.locator('.ring').boundingBox()]
   expect(Math.abs(p.x + p.width / 2 - (g.x + g.width / 2))).toBeLessThan(5)
 })
+
+test('a long tour name stays clear of the menu on the smallest phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/tours/khumbu')
+  await settle(page)
+  const header = await page.locator('header nav').boundingBox()
+  const back = await page.locator('[data-hero] a[href="/tours"]').boundingBox()
+  expect(back.y).toBeGreaterThanOrEqual(header.y + header.height)
+  const nav = await page.getByRole('navigation', { name: 'Other destinations' }).boundingBox()
+  const hero = await page.locator('[data-hero]').boundingBox()
+  expect(nav.y + nav.height).toBeLessThanOrEqual(hero.y + hero.height)
+})

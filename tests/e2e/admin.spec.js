@@ -70,6 +70,8 @@ test('the order of the Journeys list is the order visitors see', async ({ page, 
   await page.goto('/')
   await expect(page.locator('#destinations h3')).toHaveText(before[4])
   await expect(page.locator('#itinerary option').first()).toContainText(before[4])
+  await expect(page.locator('#itinerary select')).toHaveValue(/.+/)
+  await expect(page.locator('#itinerary option:checked')).toContainText(before[4]) // it opens on the first one
   await expect(page.locator('#itinerary option').nth(1)).toContainText(before[0])
 })
 

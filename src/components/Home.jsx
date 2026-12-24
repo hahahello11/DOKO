@@ -13,7 +13,7 @@ import Testimonials from './Testimonials'
 import Planner from './Planner'
 
 export default function Home({ ready, onReady, onOpen, preset, clearPreset }) {
-  const { testimonials, experiences, site, chapters } = useContent()
+  const { testimonials, site, chapters } = useContent()
   // Remount the hero when the admin changes the film list.
   const filmsKey = site.hero.clips.map((c) => c.video + c.small).join('|')
   useEffect(() => {
@@ -33,7 +33,7 @@ export default function Home({ ready, onReady, onOpen, preset, clearPreset }) {
         <Atlas onOpen={onOpen} />
         <Journeys onOpen={onOpen} />
         <Itinerary onOpen={onOpen} />
-        {experiences.length > 0 && <Experiences />}
+        {chapters.experiences && <Experiences />}
         {testimonials.length > 0 && <Testimonials />}
         <Planner preset={preset} clearPreset={clearPreset} />
       </main>

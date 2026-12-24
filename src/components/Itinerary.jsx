@@ -10,12 +10,12 @@ import ChapterLine from './ChapterLine'
 
 export default function Itinerary({ onOpen }) {
   const root = useRef(null)
-  const { featured: main, journeys: places, site } = useContent()
+  const { journeys: places, site } = useContent()
   const { tourPage, buttons } = site.words
   const sec = site.sections.itinerary
-  // Opens on the admin's featured journey; the visitor can switch to any other.
+  // Opens on the first journey in the admin's list; the visitor can switch to any other.
   const [picked, setPicked] = useState(null)
-  const featured = places.find((j) => j.slug === picked) || main
+  const featured = places.find((j) => j.slug === picked) || places[0]
   const at = places.findIndex((j) => j.slug === featured.slug)
   const [active, setActive] = useState(0) // follows scrolling
   const [hovered, setHovered] = useState(null) // pointer or keyboard focus wins while set
