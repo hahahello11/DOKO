@@ -86,8 +86,7 @@ export default function Nav({ goTo, solid = false }) {
             aria-label={`${brand.name}, home`}
           >
             <Logo />
-            <span className="text-sm font-bold tracking-[0.3em]">{brand.short}</span>
-            <span className="hidden text-[0.65rem] tracking-[0.2em] text-sand/70 sm:inline lg:hidden xl:inline">{w.tagline}</span>
+            <BrandName name={brand.short} tagline={w.tagline} />
           </a>
 
           <ul className="hidden items-center gap-7 lg:flex">
@@ -223,6 +222,16 @@ export default function Nav({ goTo, solid = false }) {
         )}
       </AnimatePresence>
     </>
+  )
+}
+
+/** The name with its second line. Where room is short, on phones and small laptops, that line sits under the name. */
+export function BrandName({ name, tagline }) {
+  return (
+    <span className="flex flex-col gap-1 leading-none sm:flex-row sm:items-center sm:gap-2 lg:flex-col lg:items-start lg:gap-1 xl:flex-row xl:items-center xl:gap-2">
+      <span className="text-sm font-bold leading-none tracking-[0.3em]">{name}</span>
+      <span className="whitespace-nowrap text-[0.65rem] leading-none tracking-[0.12em] text-sand/75 sm:tracking-[0.2em] lg:tracking-[0.12em] xl:tracking-[0.2em]">{tagline}</span>
+    </span>
   )
 }
 
