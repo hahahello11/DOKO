@@ -18,6 +18,6 @@ export const credits = [
   // second photos of the newer journeys
   'Sylwia Bartyzel', 'NepTrek', 'Long Nguyen', 'Mayur Sable', 'Nature Photographer', 'digitalarbyter', 'Mario La Pergola',
   'Ugyen Tenzin', 'Matt Dany', 'Sandro Scalco', 'The DK Photography',
-  // second photos of the draft journeys
+  // second photos of the new journeys
   'Toa Heftiba', 'Daniel Lee', 'Sylvain Brison', 'Jaanus Jagomägi', 'Bjorn Snelders', 'Jorge Fernández Salas', 'Johnny Africa', 'OMID VISUALS',
 ]

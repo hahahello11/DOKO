@@ -282,6 +282,18 @@ test('the globe has a pin for every live tour', async ({ page }) => {
 
 test.describe('recent tours in motion', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+  test('on a slow connection the slideshow waits for its photo', async ({ page }) => {
+    const slow = []
+    await page.route(/1544735716/, (r) => slow.push(r)) // the first photo, held back
+    await page.goto('/')
+    await settle(page)
+    await page.locator('#recent h3').scrollIntoViewIfNeeded()
+    await expect.poll(() => slow.length).toBeGreaterThan(0)
+    await page.waitForTimeout(6500)
+    await expect(page.locator('#recent h3')).toHaveText('Khumbu, Nepal')
+    for (const r of slow) await r.abort()
+    await expect(page.locator('#recent h3')).not.toHaveText('Khumbu, Nepal', { timeout: 9000 })
+  })
   test('the photo changes by itself, and waits while it is held', async ({ page }) => {
     await page.goto('/')
     await settle(page)

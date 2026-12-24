@@ -14,9 +14,11 @@ after(() => s.stop())
 const site = async () => (await s.call('/api/admin/site', { as: admin })).json.site
 const save = (body) => s.call('/api/admin/site', { method: 'PUT', body, as: admin })
 
-test('fresh start: 21 tours, one featured', async () => {
+test('fresh start: 29 tours live, one featured', async () => {
   const c = (await s.call('/api/content')).json
-  assert.equal(c.journeys.length, 21)
+  assert.equal(c.journeys.length, 29)
+  assert.deepEqual(c.journeys.slice(0, 8).map((j) => j.region), ['Israel', 'Israel', 'Israel', 'United Kingdom', 'United Kingdom', 'Spain', 'Greece', 'Switzerland'])
+  assert.ok(c.journeys.every((j) => j.departures.length))
   assert.equal(c.journeys.filter((j) => j.featured).length, 1)
 })
 
@@ -80,18 +82,18 @@ test('an older database is backed up before it is upgraded, and keeps its edits'
   const db = new DatabaseSync(file)
   db.exec("PRAGMA user_version = 0; DROP TABLE IF EXISTS subscribers; DROP TABLE IF EXISTS slug_redirects; DELETE FROM journeys WHERE slug = 'bali'")
   // The review table as it was, and a site saved with the old standard timing for places but its own for reviews.
-  db.exec("DELETE FROM settings WHERE key = 'draft-journeys'; DELETE FROM journeys WHERE published = 0")
+  db.exec("DELETE FROM settings WHERE key = 'new-journeys'; DELETE FROM journeys WHERE position < 8")
   db.exec('ALTER TABLE testimonials DROP COLUMN waiting; ALTER TABLE testimonials DROP COLUMN email')
   db.prepare("INSERT INTO settings (key, data) VALUES ('site', ?)").run(JSON.stringify({ sections: { destinations: { seconds: 5 }, testimonials: { seconds: 12 } } }))
   db.close()
   const again = await startServer({ dataDir: old.dir })
-  assert.equal((await again.call('/api/content')).json.journeys.length, 20)
+  assert.equal((await again.call('/api/content')).json.journeys.length, 28)
   const { site: upgraded, testimonials } = (await again.call('/api/content')).json
   assert.deepEqual([upgraded.sections.destinations.seconds, upgraded.sections.testimonials.seconds, testimonials.length], [3, 12, 3])
-  // The new tours come first, hidden. Deleted ones stay deleted at the next start.
+  // The new tours come first, live.
   const as = await again.admin()
   const { items } = (await again.call('/api/admin/journeys', { as })).json
-  assert.deepEqual([items.length, items.slice(0, 8).every((x) => !x.published), items[8].slug], [28, true, 'khumbu'])
+  assert.deepEqual([items.length, items.every((x) => x.published), items[8].slug], [28, true, 'khumbu'])
   assert.ok(readdirSync(path.join(old.dir, 'backups')).some((f) => f.startsWith('before-upgrade')))
   await again.stop()
 })
@@ -113,8 +115,13 @@ test('visa answers reach visitors only once they are confirmed', async () => {
   assert.deepEqual(Object.keys((await save(wrong)).json.errors).sort(), ['recent.photos.0.image', 'recent.photos.0.place', 'visa.rules.1.to', 'visa.rules.2.to', 'visa.rules.3.kind'])
 })
 
-test('the draft tours can be saved and published as they are', async () => {
-  const drafts = (await s.call('/api/admin/journeys', { as: admin })).json.items.filter((j) => !j.published)
-  assert.deepEqual(drafts.map((j) => j.region), ['Israel', 'Israel', 'Israel', 'United Kingdom', 'United Kingdom', 'Spain', 'Greece', 'Switzerland'])
-  for (const j of drafts) assert.equal((await s.call(`/api/admin/journeys/${j.id}`, { method: 'PUT', body: j, as: admin })).status, 200, j.slug)
+test('every tour that comes with the site can be saved as it is, hidden and published again', async () => {
+  const { items } = (await s.call('/api/admin/journeys', { as: admin })).json
+  for (const j of items) assert.equal((await s.call(`/api/admin/journeys/${j.id}`, { method: 'PUT', body: j, as: admin })).status, 200, j.slug)
+  const [first] = items
+  const live = async () => (await s.call('/api/content')).json.journeys.some((j) => j.id === first.id)
+  for (const published of [false, true]) {
+    assert.equal((await s.call(`/api/admin/journeys/${first.id}`, { method: 'PATCH', body: { published }, as: admin })).status, 200)
+    assert.equal(await live(), published)
+  }
 })

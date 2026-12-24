@@ -8,8 +8,9 @@ import ChapterLine from './ChapterLine'
 import { PlayButton, Progress, StepButton } from './Controls'
 import { Heading, Lines } from './Rich'
 
-const SIZES = [600, 1000, 1600]
-const FRAME = '(min-width:1024px) 66vw, 100vw'
+const SIZES = [600, 900, 1200, 1600]
+// Phones have very sharp screens. Asking for a little less makes the photo arrive much sooner and looks the same.
+const FRAME = '(min-width:1024px) 66vw, (min-width:640px) 100vw, 70vw'
 
 /** Photos from recent tours, one large at a time. They change by themselves and wait while one is held. */
 export default function RecentTours() {
@@ -22,7 +23,8 @@ export default function RecentTours() {
   const at = i % n // the admin may remove a photo while the page is open
   const p = photos[at]
   const go = (k) => setI((k + n) % n)
-  const { playing, running, toggle, press } = useAutoplay(root, { seconds: sec.seconds, step: at, next: () => go(at + 1), enabled: n > 1 })
+  const [arrived, setArrived] = useState(-1) // the photo that has loaded: its time starts then, however slow the connection
+  const { playing, running, toggle, press } = useAutoplay(root, { seconds: sec.seconds, step: at, next: () => go(at + 1), enabled: n > 1 && arrived === at })
   // The photos that come next, as small ones beside the large one.
   const coming = Array.from({ length: Math.min(3, n - 1) }, (_, k) => (at + 1 + k) % n)
 
@@ -33,7 +35,7 @@ export default function RecentTours() {
     const im = new Image()
     im.sizes = FRAME
     im.srcset = srcSet(next, SIZES) || ''
-    im.src = img(next, 1000)
+    im.src = img(next, 900)
   }, [near, at, n, photos])
 
   const touch = useRef(null)
@@ -64,10 +66,12 @@ export default function RecentTours() {
             <AnimatePresence initial={false}>
               <motion.img
                 key={at}
-                loading="lazy"
-                src={img(p.image, 1000)}
-                srcSet={srcSet(p.image, SIZES)}
+                loading={near ? 'eager' : 'lazy'}
                 sizes={FRAME}
+                srcSet={srcSet(p.image, SIZES)}
+                src={img(p.image, 900)}
+                onLoad={() => setArrived(at)}
+                onError={() => setArrived(at)}
                 alt={p.alt}
                 draggable={false}
                 initial={{ opacity: 0, scale: 1.05 }}

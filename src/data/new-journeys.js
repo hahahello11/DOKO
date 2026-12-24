@@ -1,8 +1,8 @@
-// Tours in Israel, the UK and Europe. The server adds them once, hidden, for the admin to correct and publish.
-// Copy, prices and lengths are samples. Only the server reads this file.
+// Tours in Israel, the UK and Europe. The server adds them once, first in the list.
+// Copy, prices and lengths are samples; edit them in the admin panel. Only the server reads this file.
 import { trip } from './more-journeys.js'
 
-export const draftJourneys = [
+export const newJourneys = [
   trip({
     slug: 'jerusalem', region: 'Israel', place: 'Jerusalem',
     title: 'Stone, Bread & Bells',
