@@ -235,6 +235,7 @@ export function siteInput(body) {
       const v = input?.[k]
       const key = at ? `${at}.${k}` : k
       if (k === 'clips') out[k] = clips(v, key)
+      else if (k === 'countries') out[k] = [...new Set(String(v ?? def).slice(0, 20000).split(/\r?\n/).map((x) => line(x, 60)).filter(Boolean))].join('\n') || def
       else if (k === 'steps') out[k] = (Array.isArray(v) ? v : def).slice(0, 8).map((x) => ({ title: line(x?.title, 80), text: str(x?.text, 400) })).filter((x) => x.title)
       else if (k === 'photos') out[k] = photos(Array.isArray(v) ? v : def, key)
       else if (k === 'rules') out[k] = visaRules(Array.isArray(v) ? v : def, key)

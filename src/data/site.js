@@ -5,14 +5,40 @@
 // A line break inside any text ("\n") becomes a line break on the page.
 // "{count}" becomes the number of live journeys, "{Count}" the number in words.
 
+// The countries offered in the visa checker, in alphabetical order.
+const COUNTRIES = [
+  'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Antigua and Barbuda', 'Argentina', 'Armenia', 'Australia',
+  'Austria', 'Azerbaijan', 'Bahamas', 'Bahrain', 'Bangladesh', 'Barbados', 'Belarus', 'Belgium', 'Belize',
+  'Benin', 'Bhutan', 'Bolivia', 'Bosnia and Herzegovina', 'Botswana', 'Brazil', 'Brunei', 'Bulgaria', 'Burkina Faso',
+  'Burundi', 'Cambodia', 'Cameroon', 'Canada', 'Cape Verde', 'Central African Republic', 'Chad', 'Chile', 'China',
+  'Colombia', 'Comoros', 'Congo', 'Congo (Democratic Republic)', 'Costa Rica', 'Croatia', 'Cuba', 'Cyprus', 'Czechia',
+  'Denmark', 'Djibouti', 'Dominica', 'Dominican Republic', 'Ecuador', 'Egypt', 'El Salvador', 'Equatorial Guinea', 'Eritrea',
+  'Estonia', 'Eswatini', 'Ethiopia', 'Fiji', 'Finland', 'France', 'Gabon', 'Gambia', 'Georgia',
+  'Germany', 'Ghana', 'Greece', 'Grenada', 'Guatemala', 'Guinea', 'Guinea-Bissau', 'Guyana', 'Haiti',
+  'Honduras', 'Hong Kong', 'Hungary', 'Iceland', 'India', 'Indonesia', 'Iran', 'Iraq', 'Ireland',
+  'Israel', 'Italy', 'Ivory Coast', 'Jamaica', 'Japan', 'Jordan', 'Kazakhstan', 'Kenya', 'Kiribati',
+  'Kosovo', 'Kuwait', 'Kyrgyzstan', 'Laos', 'Latvia', 'Lebanon', 'Lesotho', 'Liberia', 'Libya',
+  'Liechtenstein', 'Lithuania', 'Luxembourg', 'Macau', 'Madagascar', 'Malawi', 'Malaysia', 'Maldives', 'Mali',
+  'Malta', 'Marshall Islands', 'Mauritania', 'Mauritius', 'Mexico', 'Micronesia', 'Moldova', 'Monaco', 'Mongolia',
+  'Montenegro', 'Morocco', 'Mozambique', 'Myanmar', 'Namibia', 'Nauru', 'Nepal', 'Netherlands', 'New Zealand',
+  'Nicaragua', 'Niger', 'Nigeria', 'North Korea', 'North Macedonia', 'Norway', 'Oman', 'Pakistan', 'Palau',
+  'Palestine', 'Panama', 'Papua New Guinea', 'Paraguay', 'Peru', 'Philippines', 'Poland', 'Portugal', 'Qatar',
+  'Romania', 'Russia', 'Rwanda', 'Saint Kitts and Nevis', 'Saint Lucia', 'Saint Vincent and the Grenadines', 'Samoa', 'San Marino', 'Sao Tome and Principe',
+  'Saudi Arabia', 'Senegal', 'Serbia', 'Seychelles', 'Sierra Leone', 'Singapore', 'Slovakia', 'Slovenia', 'Solomon Islands',
+  'Somalia', 'South Africa', 'South Korea', 'South Sudan', 'Spain', 'Sri Lanka', 'Sudan', 'Suriname', 'Sweden',
+  'Switzerland', 'Syria', 'Taiwan', 'Tajikistan', 'Tanzania', 'Thailand', 'Timor-Leste', 'Togo', 'Tonga',
+  'Trinidad and Tobago', 'Tunisia', 'Turkey', 'Turkmenistan', 'Tuvalu', 'Uganda', 'Ukraine', 'United Arab Emirates', 'United Kingdom',
+  'United States', 'Uruguay', 'Uzbekistan', 'Vanuatu', 'Vatican City', 'Venezuela', 'Vietnam', 'Yemen', 'Zambia',
+  'Zimbabwe',
+]
+
 const visaRule = (from, to, kind) => ({ from, to, purpose: '', kind, stay: '', time: '', fee: '', papers: '', note: '', checked: '', confirmed: false })
 
 export const SITE_DEFAULTS = {
   brand: {
     name: 'DOKO Tours & Travels',
     short: 'DOKO', // beside the logo and at the top of emails
-    since: '2009',
-    about: 'DOKO Tours & Travels. Small-group journeys since 2009, led by people from the places you visit.',
+    about: 'DOKO Tours & Travels. Small-group journeys, led by people from the places you visit.',
     email: 'hello@doko.travel',
     phone: '+977 1 555 0199',
     offices: 'Kathmandu · Lisbon',
@@ -67,6 +93,7 @@ export const SITE_DEFAULTS = {
   visa: {
     from: 'Israel',
     to: 'United Kingdom',
+    countries: COUNTRIES.join('\n'), // one per line
     papers: 'Passport, valid well beyond your return date\nReturn or onward ticket\nWhere you will stay\nProof that you can pay for the trip',
     rules: [
       ...[
@@ -287,7 +314,6 @@ Write to us to see, correct or delete what we hold about you.`,
       { id: 'holiday', label: 'Holiday' },
       { id: 'family', label: 'Visiting family' },
       { id: 'business', label: 'Business' },
-      { id: 'study', label: 'Study' },
     ],
   },
   // Questions on each enquiry form. Which ones exist, and which are required, is in content.js.
@@ -349,7 +375,7 @@ Write to us to see, correct or delete what we hold about you.`,
       emailNote: 'Only we see this.', send: 'Send my story', thanks: 'Thank you for telling us.', soon: 'We will read it, and it will appear here once we have.', close: 'Close',
     },
     visa: {
-      passport: 'Passport', to: 'Going to', purpose: 'For', other: 'Another country', often: 'Often asked',
+      passport: 'Which passport do you have?', to: 'Where are you going?', purpose: 'What is the trip for?', other: 'Another country: write it yourself', write: 'Write the country', use: 'Use “{country}”', often: 'Often asked',
       none: 'No visa needed', online: 'Online permit needed', arrival: 'Visa on arrival', visa: 'Visa needed', ask: 'Let us check this one.',
       askText: 'The answer depends on your dates and your case. Send us your plan and we will confirm exactly what you need.',
       stay: 'Stay', time: 'Usual time', fee: 'Our fee', papers: 'Papers to prepare', common: 'Papers most trips need', checked: 'Checked {date}',

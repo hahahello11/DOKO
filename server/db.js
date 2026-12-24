@@ -221,6 +221,17 @@ if (version < 3) {
   if (saved) db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))
 }
 
+// One-time: the launch texts gave a founding year that was never the real one. A text the admin rewrote stays as it is.
+if (version < 4) {
+  const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
+  const saved = row && JSON.parse(row.data)
+  if (saved?.brand) {
+    delete saved.brand.since
+    if (saved.brand.about) saved.brand.about = saved.brand.about.replace('Small-group journeys since 2009, led by', 'Small-group journeys, led by')
+    db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))
+  }
+}
+
 db.exec(`PRAGMA user_version = ${SCHEMA}`)
 
 // ---- site settings (Site content tab) -------------------------------------------

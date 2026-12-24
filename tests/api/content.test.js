@@ -84,12 +84,14 @@ test('an older database is backed up before it is upgraded, and keeps its edits'
   // The review table as it was, and a site saved with the old standard timing for places but its own for reviews.
   db.exec("DELETE FROM settings WHERE key = 'new-journeys'; DELETE FROM journeys WHERE position < 8")
   db.exec('ALTER TABLE testimonials DROP COLUMN waiting; ALTER TABLE testimonials DROP COLUMN email')
-  db.prepare("INSERT INTO settings (key, data) VALUES ('site', ?)").run(JSON.stringify({ sections: { destinations: { seconds: 5 }, testimonials: { seconds: 12 } } }))
+  db.prepare("INSERT INTO settings (key, data) VALUES ('site', ?)").run(JSON.stringify({ brand: { since: '2009', about: 'DOKO Tours & Travels. Small-group journeys since 2009, led by people from the places you visit.' }, sections: { destinations: { seconds: 5 }, testimonials: { seconds: 12 } } }))
   db.close()
   const again = await startServer({ dataDir: old.dir })
   assert.equal((await again.call('/api/content')).json.journeys.length, 28)
   const { site: upgraded, testimonials } = (await again.call('/api/content')).json
   assert.deepEqual([upgraded.sections.destinations.seconds, upgraded.sections.testimonials.seconds, testimonials.length], [3, 12, 3])
+  assert.doesNotMatch(JSON.stringify(upgraded), /2009/)
+  assert.equal(upgraded.brand.about, 'DOKO Tours & Travels. Small-group journeys, led by people from the places you visit.')
   // The new tours come first, live.
   const as = await again.admin()
   const { items } = (await again.call('/api/admin/journeys', { as })).json
@@ -124,4 +126,16 @@ test('every tour that comes with the site can be saved as it is, hidden and publ
     assert.equal((await s.call(`/api/admin/journeys/${first.id}`, { method: 'PATCH', body: { published }, as: admin })).status, 200)
     assert.equal(await live(), published)
   }
+})
+
+test('the countries and reasons in the visa checker belong to the admin', async () => {
+  const x = await site()
+  assert.deepEqual(x.lists.purposes.map((p) => p.id), ['holiday', 'family', 'business'])
+  x.visa.countries = ' Italy \r\n\nGreenland\nItaly'
+  x.lists.purposes.push({ label: 'Medical care' })
+  const got = (await save(x)).json.site
+  assert.equal(got.visa.countries, 'Italy\nGreenland')
+  assert.equal(got.lists.purposes.at(-1).id, 'medical-care')
+  got.visa.countries = '  '
+  assert.match((await save(got)).json.site.visa.countries, /^Afghanistan\n/) // empty brings the full list back
 })

@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 
 const ease = [0.76, 0, 0.24, 1]
 
-/** Wraps a route. On exit a deep-ocean curtain rises; on enter it lifts away. */
+/** Wraps a route. On exit a deep-ocean curtain rises with the name on it; on enter it lifts away. */
 export default function Page({ children, label }) {
   return (
     <motion.div
@@ -26,7 +26,7 @@ export default function Page({ children, label }) {
         }}
       >
         <motion.span
-          className="display text-6xl italic text-sand md:text-8xl"
+          className="display px-6 text-center text-5xl tracking-[0.04em] text-sand md:text-8xl"
           variants={{
             initial: { opacity: 1, y: 0 },
             enter: { opacity: 0, y: -30, transition: { duration: 0.4 } },

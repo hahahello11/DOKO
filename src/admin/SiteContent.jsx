@@ -206,7 +206,6 @@ export default function SiteContent({ toast }) {
         <Group title="Business details & contact" open onReset={reset('brand')}>
           <div className="grid gap-5 md:grid-cols-2">
             {field('brand.name', 'Business name')}
-            {field('brand.since', 'Year founded', { hint: '(shown as “Est. 2009”)' })}
             {field('brand.email', 'Contact email', { type: 'email' })}
             {field('brand.phone', 'Phone')}
             {field('brand.short', 'Short name', { hint: '(beside the logo and in emails)' })}
@@ -231,7 +230,7 @@ export default function SiteContent({ toast }) {
             <input type="checkbox" checked={site.brand.loader} onChange={(e) => set('brand.loader')(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
             Show the loading screen, once per visit
           </label>
-          {field('brand.loaderName', 'Name on the loading screen', { maxLength: 30 })}
+          {field('brand.loaderName', 'Name on every loading screen', { maxLength: 30, hint: '(also shown for a moment between pages)' })}
         </Group>
 
         <Group title="Home page: hero & background films" onReset={reset('hero')} note="The films play one after another, each for the number of seconds below, with a slow fade between them.">
@@ -296,8 +295,9 @@ export default function SiteContent({ toast }) {
             {field('visa.to', 'Country chosen at first')}
           </div>
           {field('visa.papers', 'Papers most trips need', { multiline: true, hint: '(one per line)' })}
+          <Raw label="Countries in the list" rows={8} hint="(one per line; visitors can also write their own)" value={site.visa.countries} onChange={set('visa.countries')} />
           <VisaRules value={site.visa.rules} onChange={set('visa.rules')} words={site.words.visa} purposes={site.lists.purposes} errors={errors} />
-          <p className="text-sm text-muted">The heading is under “Section headings”, the reasons for travel under “Choices”, and the rest of the page under “Page: Visas”.</p>
+          <p className="text-sm text-muted">The heading is under “Section headings”, the reasons for travel (holiday, business…) under “Choices”, the questions under “Wording: visa checker”, and the rest of the page under “Page: Visas”.</p>
         </Group>
 
         <Group title="Home page: recent tours photos" onReset={reset('recent')} note="One large photo at a time, in this order. Use photos you took or may use, and ask the people in them first.">

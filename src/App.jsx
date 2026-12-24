@@ -150,7 +150,6 @@ export default function App() {
     else if (route.name === 'home') page = <Home ready={loaded} onReady={onHomeReady} onOpen={openJourney} preset={preset} clearPreset={clearPreset} />
     else page = <InfoPage name={route.name} goTo={goTo} />
   }
-  const curtain = about?.journey ? about.journey.place : about?.missing ? '404' : about?.name || content?.site.brand.short
 
   if (!content && offline) return <Offline onRetry={offline} />
 
@@ -171,7 +170,7 @@ export default function App() {
       <div id="page">
         <AnimatePresence mode="wait" onExitComplete={resetScroll}>
           {page && (
-            <Page key={key} label={curtain}>
+            <Page key={key} label={content.site.brand.loaderName}>
               <CrashGuard>
                 <Suspense fallback={<main className="min-h-screen bg-sand" />}>
                   {page}
