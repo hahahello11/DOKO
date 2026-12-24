@@ -6,6 +6,7 @@ import { img } from '../lib/media'
 import { useAuth, useContent } from '../lib/store'
 import { Heading, Lines } from './Rich'
 import ChapterLine from './ChapterLine'
+import { Arrow } from './Controls'
 import SendWay, { OpenWhatsApp } from './SendWay'
 import { scrollToId } from '../lib/scroll'
 
@@ -482,7 +483,7 @@ export default function Planner({ preset, clearPreset }) {
                   {step < LAST ? (
                     <button key="next" type="button" onClick={() => move(1)} className="group flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal">
                       {buttons.next}
-                      <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                      <Arrow to="next" className="transition-transform duration-300 group-hover:translate-x-1" />
                     </button>
                   ) : (
                     <button

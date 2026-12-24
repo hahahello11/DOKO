@@ -84,13 +84,14 @@ test('an older database is backed up before it is upgraded, and keeps its edits'
   // The review table as it was, and a site saved with the old standard timing for places but its own for reviews.
   db.exec("DELETE FROM settings WHERE key = 'new-journeys'; DELETE FROM journeys WHERE position < 8")
   db.exec('ALTER TABLE testimonials DROP COLUMN waiting; ALTER TABLE testimonials DROP COLUMN email')
-  db.prepare("INSERT INTO settings (key, data) VALUES ('site', ?)").run(JSON.stringify({ brand: { since: '2009', about: 'DOKO Tours & Travels. Small-group journeys since 2009, led by people from the places you visit.' }, sections: { destinations: { seconds: 5 }, testimonials: { seconds: 12 } } }))
+  db.prepare("INSERT INTO settings (key, data) VALUES ('site', ?)").run(JSON.stringify({ brand: { since: '2009', about: 'DOKO Tours & Travels. Small-group journeys since 2009, led by people from the places you visit.' }, sections: { destinations: { seconds: 5, intro: 'Old places. Scroll along the strip and pick one to see its journey.' }, testimonials: { seconds: 12 } } }))
   db.close()
   const again = await startServer({ dataDir: old.dir })
   assert.equal((await again.call('/api/content')).json.journeys.length, 28)
   const { site: upgraded, testimonials } = (await again.call('/api/content')).json
   assert.deepEqual([upgraded.sections.destinations.seconds, upgraded.sections.testimonials.seconds, testimonials.length], [3, 12, 3])
   assert.doesNotMatch(JSON.stringify(upgraded), /2009/)
+  assert.equal(upgraded.sections.destinations.intro, 'Old places. Pick one to see its journey.')
   assert.equal(upgraded.brand.about, 'DOKO Tours & Travels. Small-group journeys, led by people from the places you visit.')
   // The new tours come first, live.
   const as = await again.admin()

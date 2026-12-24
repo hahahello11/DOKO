@@ -4,6 +4,7 @@ import { enquiryFields } from '../data/options'
 import { api } from '../lib/api'
 import { navigate } from '../lib/nav'
 import { useAuth, useContent } from '../lib/store'
+import Field, { fieldCls } from './Field'
 import PageHeader from './PageHeader'
 import SendWay, { OpenWhatsApp } from './SendWay'
 
@@ -12,21 +13,6 @@ const ORDER = ['from', 'to', 'purpose', 'start', 'end', 'travellers', 'name', 'e
 const today = () => {
   const d = new Date()
   return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-}
-const inputCls = (err) =>
-  `mt-2 min-h-12 w-full border-b-2 bg-transparent py-2 text-lg text-ink outline-none transition-colors focus:border-ocean ${err ? 'border-[#9b2c1c]' : 'border-ink/25'}`
-
-export function Field({ id, label, optional, error, multiline, ...props }) {
-  const Tag = multiline ? 'textarea' : 'input'
-  return (
-    <div className={multiline ? 'sm:col-span-2' : ''}>
-      <label htmlFor={id} className="block font-medium text-ink">
-        {label} {optional && <span className="font-normal text-muted">(optional)</span>}
-      </label>
-      <Tag id={id} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : undefined} className={inputCls(error)} {...props} />
-      {error && <p id={`${id}-err`} className="mt-2 text-sm font-medium text-[#9b2c1c]">{error}</p>}
-    </div>
-  )
 }
 
 /** `preset` fills in answers the visitor has already given, such as in the visa checker. */
@@ -131,7 +117,7 @@ export function EnquiryForm({ service, preset }) {
         {fields.purpose && (
           <div>
             <label htmlFor="enq-purpose" className="block font-medium text-ink">{fields.purpose} <span className="font-normal text-muted">(optional)</span></label>
-            <select id="enq-purpose" value={f.purpose} onChange={bind('purpose').onChange} className={inputCls()}>
+            <select id="enq-purpose" value={f.purpose} onChange={bind('purpose').onChange} className={fieldCls()}>
               <option value=""></option>
               {site.lists.purposes.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
             </select>

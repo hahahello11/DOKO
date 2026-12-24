@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { lockScroll } from '../lib/scroll'
 import { useAuth, useContent } from '../lib/store'
-import { Field } from './Enquiry'
+import Field from './Field'
 
 const blank = { quote: '', trip: '', name: '', email: '' }
 const ORDER = ['quote', 'trip', 'name', 'email']

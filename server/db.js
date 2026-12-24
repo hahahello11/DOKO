@@ -11,7 +11,7 @@ import { publicRules } from '../src/lib/visa.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 // DATA_DIR moves the database, uploads and backups together. Tests always set it.
-export const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(here, 'data'))
+const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(here, 'data'))
 export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads')
 export const BACKUP_DIR = path.join(DATA_DIR, 'backups')
 mkdirSync(UPLOAD_DIR, { recursive: true })
@@ -227,15 +227,17 @@ if (version < 3) {
   if (saved) db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))
 }
 
-// One-time: the launch texts gave a founding year that was never the real one. A text the admin rewrote stays as it is.
+// One-time: two launch sentences were out of date, and one gave a founding year that was never right.
+// A sentence the admin rewrote stays as it is.
 if (version < 4) {
   const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
   const saved = row && JSON.parse(row.data)
-  if (saved?.brand) {
-    delete saved.brand.since
-    if (saved.brand.about) saved.brand.about = saved.brand.about.replace('Small-group journeys since 2009, led by', 'Small-group journeys, led by')
-    db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))
-  }
+  const { brand } = saved || {}
+  const places = saved?.sections?.destinations
+  if (brand) delete brand.since
+  if (brand?.about) brand.about = brand.about.replace('Small-group journeys since 2009, led by', 'Small-group journeys, led by')
+  if (places?.intro) places.intro = places.intro.replace('Scroll along the strip and pick one to see its journey.', 'Pick one to see its journey.')
+  if (saved) db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))
 }
 
 db.exec(`PRAGMA user_version = ${SCHEMA}`)
@@ -243,11 +245,7 @@ db.exec(`PRAGMA user_version = ${SCHEMA}`)
 // ---- site settings (Site content tab) -------------------------------------------
 export function getSite() {
   const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
-  const site = mergeSite(row ? JSON.parse(row.data) : null)
-  // Saved before the strip became a slider: this launch sentence no longer applies.
-  const places = site.sections.destinations
-  const intro = places.intro.replace('Scroll along the strip and pick one to see its journey.', 'Pick one to see its journey.')
-  return { ...site, sections: { ...site.sections, destinations: { ...places, intro } } }
+  return mergeSite(row ? JSON.parse(row.data) : null)
 }
 export function saveSite(site) {
   db.prepare(
@@ -269,7 +267,7 @@ export const getJourney = (slug) => {
   return r ? parseJourney(r) : null
 }
 /** Earlier tour addresses, each pointing at the live tour's address today. */
-export const listRedirects = () =>
+const listRedirects = () =>
   Object.fromEntries(
     db.prepare('SELECT r.old_slug, j.slug FROM slug_redirects r JOIN journeys j ON j.id = r.journey_id WHERE j.published = 1').all().map((r) => [r.old_slug, r.slug]),
   )

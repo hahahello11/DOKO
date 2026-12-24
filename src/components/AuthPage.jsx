@@ -11,7 +11,7 @@ const ease = [0.16, 1, 0.3, 1]
 const PHOTO = { login: 1, signup: 3, forgot: 5, reset: 7 }
 const codeInLink = () => new URLSearchParams(window.location.hash.slice(1)).get('token') || ''
 
-export function Field({ id, label, error, hint, className = '', ...props }) {
+function Field({ id, label, error, hint, className = '', ...props }) {
   return (
     <div className={className}>
       <label htmlFor={id} className="block font-medium text-ink">
@@ -48,7 +48,7 @@ function PasswordField({ id, label, value, onChange, error, hint, autoComplete }
   )
 }
 
-export function SubmitButton({ busy, children, busyText = 'Please wait…' }) {
+function SubmitButton({ busy, children, busyText = 'Please wait…' }) {
   return (
     <button
       type="submit"

@@ -5,11 +5,11 @@ import { VISA_KINDS } from '../src/lib/visa.js'
 import { waLink } from '../src/lib/whatsapp.js'
 
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-export const str = (v, max = 200) => String(v ?? '').trim().slice(0, max)
+const str = (v, max = 200) => String(v ?? '').trim().slice(0, max)
 export const line = (v, max = 200) => str(v, max).replace(/[\r\n]+/g, ' ')
 
 // An image is an Unsplash photo id, an uploaded file, or an https URL.
-export function imageRef(v) {
+function imageRef(v) {
   const s = str(v, 500)
   if (/^[\w-]{6,80}$/.test(s)) return s
   if (/^\/uploads\/[\w.-]{1,120}$/.test(s)) return s
@@ -23,7 +23,7 @@ export function imageRef(v) {
 }
 
 // A video is an uploaded file (/uploads/x.mp4|webm) or an https link to an MP4/WebM.
-export function videoRef(v) {
+function videoRef(v) {
   const s = str(v, 600)
   if (!s) return ''
   if (/^\/uploads\/[\w.-]{1,120}\.(mp4|webm)$/i.test(s)) return s
@@ -36,7 +36,7 @@ export function videoRef(v) {
   return null
 }
 
-export const DEPARTURE_STATUSES = ['open', 'limited', 'soldout']
+const DEPARTURE_STATUSES = ['open', 'limited', 'soldout']
 
 const int = (v, min, max) => {
   const n = Number(v)
@@ -148,7 +148,7 @@ export function testimonialInput(body) {
 }
 
 /** A story sent in by a visitor. Shorter than the admin's own, so it reads well at display size. */
-export const STORY_MAX = 400
+const STORY_MAX = 400
 export function storyInput(body) {
   const e = {}
   const quote = line(body.quote, 5000)

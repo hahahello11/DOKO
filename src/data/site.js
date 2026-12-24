@@ -316,7 +316,7 @@ Write to us to see, correct or delete what we hold about you.`,
       { id: 'business', label: 'Business' },
     ],
   },
-  // Questions on each enquiry form. Which ones exist, and which are required, is in content.js.
+  // Questions on each enquiry form. Which ones exist, and which are required, is in options.js.
   forms: {
     flights: { from: 'Flying from', to: 'Flying to', start: 'Departure date', end: 'Return date', travellers: 'Travellers' },
     hotels: { to: 'Town or city', start: 'Check-in', end: 'Check-out', travellers: 'Guests' },

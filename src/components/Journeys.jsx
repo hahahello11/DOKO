@@ -6,7 +6,7 @@ import { useContent } from '../lib/store'
 import { Heading, Lines } from './Rich'
 import ChapterLine from './ChapterLine'
 import { HeartButton } from './Account'
-import { PlayButton, Progress, StepButton } from './Controls'
+import { Arrow, PlayButton, Progress, StepButton } from './Controls'
 import { useAutoplay } from '../lib/autoplay'
 
 const filters = ['all', 'short', 'long', 'easy']
@@ -138,7 +138,7 @@ export default function Journeys({ onOpen }) {
                     <span className="hidden text-sm text-ink md:block">{j.days} {w.days}</span>
                     <span className="hidden text-sm text-ink md:block">{w.from} ${j.price.toLocaleString()}</span>
                     <span className="hidden h-11 w-11 items-center justify-center rounded-full border border-ink/20 transition-colors duration-300 group-hover:border-ocean group-hover:bg-ocean group-hover:text-sand md:flex">
-                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                      <Arrow to="next" />
                     </span>
                   </a>
                   <HeartButton slug={j.slug} />
@@ -161,7 +161,7 @@ export default function Journeys({ onOpen }) {
           {journeys.length > per && (
             <a href="/tours" className="group mt-10 inline-flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal">
               {buttons.seeAll.replaceAll('{count}', journeys.length)}
-              <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              <Arrow to="next" className="transition-transform duration-300 group-hover:translate-x-1" />
             </a>
           )}
         </div>

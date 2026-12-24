@@ -1,5 +1,11 @@
-/** Previous, next and pause buttons shared by the places slider, the tour list and the itinerary. */
+/** Arrows, and the previous, next and pause buttons shared by the places slider, the tour list and the itinerary. */
 const PATHS = { prev: 'M19 12H5M11 18l-6-6 6-6', next: 'M5 12h14M13 6l6 6-6 6' }
+
+export function Arrow({ to, className = '' }) {
+  return (
+    <svg className={`h-4 w-4 ${className}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d={PATHS[to]} /></svg>
+  )
+}
 
 export function StepButton({ to, label, onClick, light = false }) {
   return (
@@ -11,7 +17,7 @@ export function StepButton({ to, label, onClick, light = false }) {
         light ? 'border-sand/40 text-sand hover:bg-sand hover:text-deep' : 'border-ink/20 text-ink hover:border-ocean hover:bg-ocean hover:text-sand'
       }`}
     >
-      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d={PATHS[to]} /></svg>
+      <Arrow to={to} />
     </button>
   )
 }
