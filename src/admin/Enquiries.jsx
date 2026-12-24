@@ -1,11 +1,13 @@
 // Admin inbox for the Services and Contact forms.
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../lib/api'
+import { useContent } from '../lib/store'
 
 const STYLE = { new: 'bg-sun/25 text-deep', replied: 'bg-sea/30 text-ocean', closed: 'bg-ink/10 text-muted' }
 
 export default function Enquiries({ toast }) {
   const [data, setData] = useState(null)
+  const name = useContent()?.site.brand.short
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('all')
 
@@ -31,7 +33,7 @@ export default function Enquiries({ toast }) {
   return (
     <div>
       <h1 className="display text-5xl text-ink">Enquiries</h1>
-      <p className="mt-2 text-muted">Messages from the Services and Contact pages. Reply by email, then mark them here.</p>
+      <p className="mt-2 text-muted">Messages from the Services and Contact pages. Reply by email, or in your own WhatsApp for those marked WhatsApp, then mark them here.</p>
       {data && (
         <div role="group" aria-label="Filter by status" className="mt-8 flex flex-wrap gap-2">
           {['all', ...data.statuses].map((s) => (
@@ -56,9 +58,9 @@ export default function Enquiries({ toast }) {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-sm text-muted">{x.ref} · {new Date(x.createdAt.replace(' ', 'T') + 'Z').toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</p>
-                <h2 className="mt-1 text-lg font-semibold text-ink">{x.label} <span className="font-normal text-muted">from {x.name}</span></h2>
+                <h2 className="mt-1 text-lg font-semibold text-ink">{x.label} <span className="font-normal text-muted">from {x.name}</span>{x.channel === 'whatsapp' && <span className="ml-2 rounded-full bg-teal/15 px-2 py-0.5 text-xs font-semibold text-teal">WhatsApp</span>}</h2>
                 <p className="mt-1 flex flex-wrap gap-x-5 text-sm">
-                  <a className="font-semibold text-teal underline" href={`mailto:${x.email}?subject=${encodeURIComponent(`Your DOKO enquiry ${x.ref}`)}`}>{x.email}</a>
+                  <a className="font-semibold text-teal underline" href={`mailto:${x.email}?subject=${encodeURIComponent(`Your ${name} enquiry ${x.ref}`)}`}>{x.email}</a>
                   {x.phone && <a className="font-semibold text-teal underline" href={`tel:${x.phone.replace(/[^\d+]/g, '')}`}>{x.phone}</a>}
                 </p>
               </div>

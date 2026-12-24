@@ -4,18 +4,17 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import { img } from '../lib/media'
 import { useContent } from '../lib/store'
-import { StepButton } from './Controls'
+import { Arrow, StepButton } from './Controls'
 import ChapterLine from './ChapterLine'
-
 
 export default function Itinerary({ onOpen }) {
   const root = useRef(null)
-  const { featured: main, journeys: places, site } = useContent()
+  const { journeys: places, site } = useContent()
   const { tourPage, buttons } = site.words
   const sec = site.sections.itinerary
-  // Opens on the admin's featured journey; the visitor can switch to any other.
+  // Opens on the first journey in the admin's list; the visitor can switch to any other.
   const [picked, setPicked] = useState(null)
-  const featured = places.find((j) => j.slug === picked) || main
+  const featured = places.find((j) => j.slug === picked) || places[0]
   const at = places.findIndex((j) => j.slug === featured.slug)
   const [active, setActive] = useState(0) // follows scrolling
   const [hovered, setHovered] = useState(null) // pointer or keyboard focus wins while set
@@ -46,7 +45,7 @@ export default function Itinerary({ onOpen }) {
   return (
     <section ref={root} id="itinerary" aria-labelledby="itin-title" className="relative bg-deep text-sand">
       <div className="px-5 py-10 md:px-10 md:py-14">
-        <ChapterLine n="05" title={sec.chapter} light className="mx-auto max-w-[1600px]" />
+        <ChapterLine of="itinerary" title={sec.chapter} light className="mx-auto max-w-[1600px]" />
       </div>
       <div className="mx-auto grid max-w-[1600px] lg:grid-cols-2">
         <div className="relative h-[60vh] overflow-hidden lg:sticky lg:top-0 lg:h-screen">
@@ -157,7 +156,7 @@ export default function Itinerary({ onOpen }) {
             className="group mt-12 inline-flex min-h-12 items-center gap-3 bg-sand px-6 font-medium text-deep transition-colors duration-200 hover:bg-brass"
           >
             {buttons.fullDetails}
-            <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            <Arrow to="next" className="transition-transform duration-300 group-hover:translate-x-1" />
           </a>
         </div>
       </div>

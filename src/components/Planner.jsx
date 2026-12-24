@@ -4,8 +4,10 @@ import { months } from '../data/options'
 import { dayRange, monthOf, pricePerPerson, showDate } from '../lib/estimate'
 import { img } from '../lib/media'
 import { useAuth, useContent } from '../lib/store'
-import { Heading, Lines } from './Rich'
+import { Heading } from './Rich'
 import ChapterLine from './ChapterLine'
+import { Arrow } from './Controls'
+import SendWay, { OpenWhatsApp } from './SendWay'
 import { scrollToId } from '../lib/scroll'
 
 // Which step each answer is on, so a problem can be shown where it is fixed.
@@ -71,6 +73,8 @@ export default function Planner({ preset, clearPreset }) {
   const [status, setStatus] = useState('idle')
   const [sendError, setSendError] = useState('')
   const [ref, setRef] = useState('')
+  const [channel, setChannel] = useState('')
+  const [whatsapp, setWhatsapp] = useState('') // the link for the last step, when that way was chosen
   const [emailed, setEmailed] = useState(true)
   const [honeypot, setHoneypot] = useState('')
   const headingRef = useRef(null)
@@ -179,6 +183,7 @@ export default function Planner({ preset, clearPreset }) {
           comfort,
           journey: top.slug,
           departure: departure?.date,
+          channel,
           website: honeypot,
         }),
       })
@@ -194,6 +199,7 @@ export default function Planner({ preset, clearPreset }) {
         throw new Error(data.message || 'Something went wrong. Please try again.')
       }
       setRef(data.ref || '')
+      setWhatsapp(data.whatsapp || '')
       setEmailed(data.emailed !== false)
       setStatus('sent')
     } catch (err) {
@@ -222,7 +228,7 @@ export default function Planner({ preset, clearPreset }) {
   return (
     <section id="planner" aria-labelledby="planner-title" className="relative bg-sand px-5 pb-28 pt-10 md:px-10 md:pb-48 md:pt-14">
       <div className="mx-auto max-w-[1600px]">
-        <ChapterLine n="08" title={sec.chapter} />
+        <ChapterLine of="planner" title={sec.chapter} />
         <h2 id="planner-title" className="display max-w-4xl text-6xl text-ink md:text-8xl">
           <Heading h={sec} />
         </h2>
@@ -235,8 +241,9 @@ export default function Planner({ preset, clearPreset }) {
                 <p className="eyebrow text-teal">{w.received}</p>
                 <p className="display mt-4 text-5xl text-ink md:text-6xl">{w.thanks.replaceAll('{name}', form.name.trim().split(/\s+/)[0])}</p>
                 <p className="mt-5 max-w-lg text-muted">
-                  {w.reply.replaceAll('{place}', top.place)} {emailed && w.confirmation}
+                  {whatsapp ? site.words.whatsapp.last : w.reply.replaceAll('{place}', top.place)} {emailed && w.confirmation}
                 </p>
+                {whatsapp && <OpenWhatsApp href={whatsapp} />}
                 <p className="mt-3 font-medium text-ink">{top.title} · {when} · {people} {people === 1 ? 'traveller' : 'travellers'}</p>
                 {ref && <p className="mt-3 text-ink">{w.reference.replaceAll('{ref}', ref)}</p>}
                 {user && (
@@ -449,6 +456,8 @@ export default function Planner({ preset, clearPreset }) {
                   </AnimatePresence>
                 </div>
 
+                {step === LAST && <div className="mt-8"><SendWay name="plan-channel" value={channel} onChange={setChannel} /></div>}
+
                 {/* Honeypot: hidden from people and assistive tech, catches bots */}
                 <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
                   <label htmlFor="website">Website</label>
@@ -474,7 +483,7 @@ export default function Planner({ preset, clearPreset }) {
                   {step < LAST ? (
                     <button key="next" type="button" onClick={() => move(1)} className="group flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal">
                       {buttons.next}
-                      <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                      <Arrow to="next" className="transition-transform duration-300 group-hover:translate-x-1" />
                     </button>
                   ) : (
                     <button

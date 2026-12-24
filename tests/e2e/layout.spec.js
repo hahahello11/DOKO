@@ -91,17 +91,14 @@ test('laptop: the globe sits in the middle of its row and turns to each place', 
   expect(Math.abs(p.x + p.width / 2 - (g.x + g.width / 2))).toBeLessThan(5)
 })
 
-test.describe('with motion', () => {
-  test.use({ contextOptions: { reducedMotion: 'no-preference' } })
-  test('phone: the caption in “Our way” stays clear of the numbers', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 })
-  await page.goto('/')
+test('a long tour name stays clear of the menu on the smallest phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/tours/khumbu')
   await settle(page)
-  const caption = page.locator('figcaption').first()
-  await caption.scrollIntoViewIfNeeded()
-  await page.waitForTimeout(600)
-  const c = await caption.boundingBox()
-  const d = await page.locator('section[aria-labelledby=manifesto-title] dl').boundingBox()
-  expect(c.y + c.height).toBeLessThanOrEqual(d.y)
-})
+  const header = await page.locator('header nav').boundingBox()
+  const back = await page.locator('[data-hero] a[href="/tours"]').boundingBox()
+  expect(back.y).toBeGreaterThanOrEqual(header.y + header.height)
+  const nav = await page.getByRole('navigation', { name: 'Other destinations' }).boundingBox()
+  const hero = await page.locator('[data-hero]').boundingBox()
+  expect(nav.y + nav.height).toBeLessThanOrEqual(hero.y + hero.height)
 })

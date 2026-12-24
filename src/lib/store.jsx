@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api'
 import { mergeSite } from '../data/site'
+import { chapterNumbers } from './chapters'
 
 const ContentCtx = createContext(null)
 const OfflineCtx = createContext(null)
@@ -20,8 +21,10 @@ const initialsOf = (name) =>
 // Shape API content the way components expect (numbers, initials, a featured journey).
 function normalise({ journeys, experiences, testimonials, site, redirects = {} }) {
   const featured = journeys.find((j) => j.featured) || journeys[0]
+  const merged = mergeSite(site)
   return {
-    site: mergeSite(site),
+    site: merged,
+    chapters: chapterNumbers({ site: merged, experiences, testimonials }),
     redirects,
     journeys,
     // The home page shows a selection; the Tours page shows everything.

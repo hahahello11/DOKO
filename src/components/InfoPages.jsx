@@ -1,6 +1,7 @@
 // About, Contact, FAQ, Terms and Privacy. All wording comes from the admin (Site content).
 import { img } from '../lib/media'
 import { useContent } from '../lib/store'
+import { waLink } from '../lib/whatsapp'
 import { EnquiryForm } from './Enquiry'
 import PageHeader from './PageHeader'
 import { Prose } from './Rich'
@@ -34,6 +35,7 @@ function Contact({ page, brand, words }) {
           <dl className="space-y-6">
             {brand.email && <div><dt className="text-sm text-muted">{words.planner.email}</dt><dd className="mt-1 text-lg"><a className={link} href={`mailto:${brand.email}`}>{brand.email}</a></dd></div>}
             {brand.phone && <div><dt className="text-sm text-muted">{w.phone}</dt><dd className="mt-1 text-lg"><a className={link} href={tel(brand.phone)}>{brand.phone}</a></dd></div>}
+            {waLink(brand.whatsapp) && <div><dt className="text-sm text-muted">{words.whatsapp.whatsapp}</dt><dd className="mt-1 text-lg"><a className={link} href={waLink(brand.whatsapp)} target="_blank" rel="noopener noreferrer">{words.whatsapp.chat}</a></dd></div>}
             {brand.hours && <div><dt className="text-sm text-muted">{w.hours}</dt><dd className="mt-1 text-lg text-ink">{brand.hours}</dd></div>}
           </dl>
           {page.offices.length > 0 && (

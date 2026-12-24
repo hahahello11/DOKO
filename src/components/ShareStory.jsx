@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { lockScroll } from '../lib/scroll'
 import { useAuth, useContent } from '../lib/store'
-import { Field } from './Enquiry'
+import Field from './Field'
 
 const blank = { quote: '', trip: '', name: '', email: '' }
 const ORDER = ['quote', 'trip', 'name', 'email']
@@ -13,6 +13,7 @@ export default function ShareStory({ onOpenChange }) {
   const { words } = useContent().site
   const { stories: w, planner, menu } = words
   const { user } = useAuth()
+  const opener = useRef(null)
   const dialog = useRef(null)
   const done = useRef(null)
   const [f, setF] = useState(blank)
@@ -39,6 +40,7 @@ export default function ShareStory({ onOpenChange }) {
   const closed = () => {
     lockScroll(false)
     onOpenChange(false)
+    opener.current?.focus({ preventScroll: true }) // Safari doesn't return the keyboard here by itself
   }
 
   const showErrors = (e) => {
@@ -75,7 +77,7 @@ export default function ShareStory({ onOpenChange }) {
 
   return (
     <>
-      <button type="button" onClick={open} className="min-h-12 border border-sand/40 px-6 font-medium transition-colors duration-300 hover:border-brass hover:text-brass">
+      <button ref={opener} type="button" onClick={open} className="min-h-12 border-b border-brass-deep/60 font-medium text-ink transition-colors duration-300 hover:border-ocean hover:text-teal">
         {w.share}
       </button>
       <dialog

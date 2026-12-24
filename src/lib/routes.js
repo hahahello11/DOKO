@@ -1,7 +1,7 @@
 // Page addresses, shared by the browser and the server. No browser APIs in here.
 export const tourPath = (slug) => `/tours/${slug}`
 
-export const PAGES = ['tours', 'services', 'about', 'contact', 'faq', 'terms', 'privacy', 'login', 'signup', 'forgot', 'reset', 'account', 'admin']
+export const PAGES = ['tours', 'services', 'visa', 'about', 'contact', 'faq', 'terms', 'privacy', 'login', 'signup', 'forgot', 'reset', 'account', 'admin']
 /** Pages that search engines should leave alone. */
 export const PRIVATE_PAGES = ['login', 'signup', 'forgot', 'reset', 'account', 'admin']
 

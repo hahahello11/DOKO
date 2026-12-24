@@ -62,14 +62,16 @@ test.describe('switch', () => {
 
 test('the order of the Journeys list is the order visitors see', async ({ page, admin }) => {
   await page.goto('/admin?tab=journeys')
-  const names = async () => (await admin('/journeys')).items.map((j) => j.place)
+  const names = async () => (await admin('/journeys')).items.filter((j) => j.published && j.onHome !== false).map((j) => j.place)
   const before = await names()
-  const row = page.locator('main li').nth(4)
+  const row = page.locator('main li').filter({ hasText: `${before[4]},` })
   await row.getByLabel('Position in the list').selectOption({ label: '1' })
   await expect.poll(async () => (await names())[0]).toBe(before[4])
   await page.goto('/')
   await expect(page.locator('#destinations h3')).toHaveText(before[4])
   await expect(page.locator('#itinerary option').first()).toContainText(before[4])
+  await expect(page.locator('#itinerary select')).toHaveValue(/.+/)
+  await expect(page.locator('#itinerary option:checked')).toContainText(before[4]) // it opens on the first one
   await expect(page.locator('#itinerary option').nth(1)).toContainText(before[0])
 })
 
@@ -92,4 +94,39 @@ test('a big photo is made smaller before it is uploaded', async ({ page, admin }
   await expect(field).toHaveValue(/^\/uploads\/.+\.webp$/, { timeout: 20_000 })
   const size = await page.evaluate((src) => new Promise((r) => Object.assign(new Image(), { src, onload: (e) => r(e.target.naturalWidth) })), await field.inputValue())
   expect(size).toBe(2400)
+})
+
+test('visa answers, recent photos and WhatsApp are set in the admin', async ({ page, admin }) => {
+  const { site: before } = await admin('/site')
+  await page.goto('/admin?tab=site')
+  await page.getByLabel('WhatsApp number').fill('+972 52 123 4567')
+  await page.getByText('Home page: visa checker', { exact: true }).click()
+  await page.getByLabel('Find a country').fill('italy')
+  await page.getByText('Israel → Italy').click()
+  await page.locator('li', { hasText: 'Israel → Italy' }).getByLabel('Usual time').fill('No waiting')
+  await page.getByLabel(/^I have checked this/).check()
+  await page.getByText('Home page: recent tours photos', { exact: true }).click()
+  await page.getByLabel('Place', { exact: true }).first().fill('Eilat, Israel')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('All changes saved.')).toBeVisible()
+
+  await page.goto('/')
+  await expect(page.locator('#recent h3')).toHaveText('Eilat, Israel')
+  const v = page.locator('#visa')
+  await v.getByRole('button', { name: 'Italy' }).click()
+  await expect(v.locator('h3')).toHaveText('No visa needed')
+  await expect(v).toContainText('No waiting')
+  await expect(v).toContainText('Checked ')
+
+  // The visitor chooses WhatsApp and gets a message that is ready to send.
+  await page.goto('/contact')
+  await page.getByLabel('Full name').fill('Chat Person')
+  await page.getByRole('textbox', { name: 'Email' }).fill(`chat${Date.now()}@example.com`)
+  await page.getByLabel('Your message').fill('Is May too hot?')
+  await page.getByRole('radio', { name: 'WhatsApp' }).check()
+  await page.getByRole('button', { name: 'Send enquiry' }).click()
+  await expect(page.getByRole('link', { name: 'Send on WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/972521234567\?text=.*May%20too%20hot/)
+  await page.goto('/admin?tab=enquiries')
+  await expect(page.locator('li', { hasText: 'Chat Person' })).toContainText('WhatsApp')
+  await admin('/site', 'PUT', before)
 })

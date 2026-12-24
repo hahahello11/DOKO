@@ -6,6 +6,7 @@ import { useContent } from '../lib/store'
 import { fillCount } from '../data/site'
 import { pricePerPerson } from '../lib/estimate'
 import { useUnsaved } from './unsaved'
+import { RecentPhotos, VisaRules } from './SiteLists'
 import { Button, Err, IconButton, Icon, ImageInput, Label, Text, VideoInput, inputCls } from './ui'
 
 const clone = (x) => JSON.parse(JSON.stringify(x))
@@ -55,22 +56,25 @@ function HeadingPreview({ h, count }) {
 }
 
 const SECTIONS = [
-  ['destinations', 'Places slider (Ch. 02)', true],
-  ['atlas', 'The Atlas map (Ch. 03)', true],
-  ['journeys', 'Journeys list (Ch. 04)', false],
-  ['itinerary', 'Detailed itinerary (Ch. 05)', null],
-  ['experiences', 'Travel experiences (Ch. 06)', false],
-  ['testimonials', 'Testimonials (Ch. 07)', null],
-  ['planner', 'Trip planner (Ch. 08)', false],
-  ['footer', 'Footer call to action (Ch. 09)', false],
+  ['visa', 'Visa services', true],
+  ['recent', 'Recent tours', true],
+  ['destinations', 'Places slider', true],
+  ['atlas', 'The Atlas globe', true],
+  ['journeys', 'Journeys list', false],
+  ['itinerary', 'Detailed itinerary', null],
+  ['experiences', 'Travel experiences', false],
+  ['testimonials', 'Testimonials', null],
+  ['planner', 'Trip planner', false],
+  ['footer', 'Footer call to action', false],
 ]
 
 // Where the things shown in a section come from, when it isn't this page.
 const NOTES = {
-  destinations: 'The places are your journeys, in the order of your Journeys list: open Journeys, then New journey, to add one. Untick “Show on the home page” on a journey to leave it out.',
-  atlas: 'Pins and the line follow your journeys. Add a journey, click its spot on the map and save: the Atlas redraws itself.',
+  destinations: 'The places are your journeys, in the order of your Journeys list: open Journeys, then New journey, to add one. Untick “Show in the home page places slider” on a journey to leave it out.',
+  atlas: 'Every live journey has a pin, also those left out of the places slider. Add a journey, click its spot on the map and save: the Atlas redraws itself.',
   journeys: 'Every live journey takes its turn, in the order of your Journeys list.',
-  itinerary: 'This opens on the starred journey (Journeys, star button). Visitors can switch to any other live journey, in the order of your Journeys list.',
+  itinerary: 'This opens on the first live journey in your Journeys list. Visitors can switch to any other, in the same order.',
+  experiences: 'The texts and photos are in the Experiences tab.',
 }
 
 /** Add / edit / remove rows of small text fields (offices, questions). */
@@ -181,7 +185,7 @@ export default function SiteContent({ toast }) {
       requestAnimationFrame(() => {
         const bad = document.querySelector('[aria-invalid="true"]')
         if (!bad) return
-        bad.closest('details').open = true
+        for (let d = bad.closest('details'); d; d = d.parentElement.closest('details')) d.open = true
         bad.focus()
       })
     } finally {
@@ -203,10 +207,23 @@ export default function SiteContent({ toast }) {
         <Group title="Business details & contact" open onReset={reset('brand')}>
           <div className="grid gap-5 md:grid-cols-2">
             {field('brand.name', 'Business name')}
-            {field('brand.since', 'Year founded', { hint: '(shown as “Est. 2009”)' })}
             {field('brand.email', 'Contact email', { type: 'email' })}
             {field('brand.phone', 'Phone')}
+            {field('brand.short', 'Short name', { hint: '(beside the logo and in emails)' })}
           </div>
+          <fieldset className="space-y-4 rounded-md border border-ink/10 bg-sand/50 p-4">
+            <legend className="px-1 text-sm font-bold text-ink">Trip requests & enquiries</legend>
+            {field('brand.whatsapp', 'WhatsApp number', { type: 'tel', hint: '(with the country code, e.g. +972 52 123 4567)' })}
+            <div role="radiogroup" aria-label="How visitors send them" className="space-y-2">
+              {[['choose', 'Visitors choose: email or WhatsApp'], ['email', 'Email only'], ['whatsapp', 'WhatsApp only']].map(([k, label]) => (
+                <label key={k} className="flex cursor-pointer items-center gap-3 text-sm text-ink">
+                  <input type="radio" name="contactBy" checked={site.brand.contactBy === k} onChange={() => set('brand.contactBy')(k)} className="h-4 w-4 accent-[#0b3a3a]" />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <p className="text-sm text-muted">Without a number, everything goes by email. With WhatsApp, the visitor’s own WhatsApp opens with the details written in, and they press Send. Every request is also saved here and emailed to you, so none is lost.</p>
+          </fieldset>
           {field('brand.hours', 'Opening hours')}
           {field('brand.offices', 'Offices', { hint: '(e.g. “Kathmandu · Lisbon”)' })}
           {field('brand.about', 'Footer description', { multiline: true })}
@@ -214,6 +231,7 @@ export default function SiteContent({ toast }) {
             <input type="checkbox" checked={site.brand.loader} onChange={(e) => set('brand.loader')(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
             Show the loading screen, once per visit
           </label>
+          {field('brand.loaderName', 'Name on every loading screen', { maxLength: 30, hint: '(also shown for a moment between pages)' })}
         </Group>
 
         <Group title="Home page: hero & background films" onReset={reset('hero')} note="The films play one after another, each for the number of seconds below, with a slow fade between them.">
@@ -268,35 +286,28 @@ export default function SiteContent({ toast }) {
           </div>
         </Group>
 
-        <Group title="Home page: “Our way” (Ch. 01½)" onReset={reset('manifesto')}>
-          {field('manifesto.chapter', 'Chapter name')}
-          {field('manifesto.text', 'Statement', { multiline: true })}
+        <Group title="Home page: visa checker" onReset={reset('visa')} note="Visitors choose a passport, a country and a reason, and see your answer. Only confirmed answers are shown; for all others they are asked to write to you. Visa rules change often, so check each one with the embassy or its official website first.">
+          <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
+            <input type="checkbox" checked={site.sections.visa.show} onChange={(e) => set('sections.visa.show')(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
+            Show the visa checker on the home page
+          </label>
           <div className="grid gap-5 md:grid-cols-2">
-            <div className="space-y-3">
-              <ImageInput label="Left photo" value={site.manifesto.image1} onChange={set('manifesto.image1')} error={err('manifesto.image1')} compact />
-              {field('manifesto.alt1', 'Describe the left photo', { hint: '(screen readers)' })}
-            </div>
-            <div className="space-y-3">
-              <ImageInput label="Right photo" value={site.manifesto.image2} onChange={set('manifesto.image2')} error={err('manifesto.image2')} compact />
-              {field('manifesto.alt2', 'Describe the right photo', { hint: '(screen readers)' })}
-              {field('manifesto.caption2', 'Caption under the right photo')}
-            </div>
+            {field('visa.from', 'Passport chosen at first')}
+            {field('visa.to', 'Country chosen at first')}
           </div>
-          <div>
-            <p className="text-sm font-semibold text-ink">Numbers</p>
-            <div className="mt-2 space-y-2">
-              {site.manifesto.stats.map((st, i) => (
-                <div key={i} className="grid grid-cols-[7rem_1fr_auto] items-center gap-2">
-                  <input aria-label={`Number ${i + 1}`} value={st.value} onChange={(e) => set('manifesto.stats')(site.manifesto.stats.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} className={`${inputCls()} mt-0 min-h-10`} />
-                  <input aria-label={`Label ${i + 1}`} value={st.label} onChange={(e) => set('manifesto.stats')(site.manifesto.stats.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} className={`${inputCls()} mt-0 min-h-10`} />
-                  <IconButton label="Remove number" onClick={() => set('manifesto.stats')(site.manifesto.stats.filter((_, j) => j !== i))}>{Icon.x}</IconButton>
-                </div>
-              ))}
-            </div>
-            {site.manifesto.stats.length < 4 && (
-              <Button variant="ghost" className="mt-2" onClick={() => set('manifesto.stats')([...site.manifesto.stats, { value: '', label: '' }])}>{Icon.plus} Add a number</Button>
-            )}
-          </div>
+          {field('visa.papers', 'Papers most trips need', { multiline: true, hint: '(one per line)' })}
+          <Raw label="Countries in the list" rows={8} hint="(one per line; visitors can also write their own)" value={site.visa.countries} onChange={set('visa.countries')} />
+          <VisaRules value={site.visa.rules} onChange={set('visa.rules')} words={site.words.visa} purposes={site.lists.purposes} errors={errors} />
+          <p className="text-sm text-muted">The heading is under “Section headings”, the reasons for travel (holiday, business…) under “Choices”, the questions under “Wording: visa checker”, and the rest of the page under “Page: Visas”.</p>
+        </Group>
+
+        <Group title="Home page: recent tours photos" onReset={reset('recent')} note="One large photo at a time, in this order. Use photos you took or may use, and ask the people in them first.">
+          <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
+            <input type="checkbox" checked={site.sections.recent.show} onChange={(e) => set('sections.recent.show')(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
+            Show the photos on the home page
+          </label>
+          {field('sections.recent.seconds', 'Seconds per photo', { type: 'number', min: 3, max: 30, hint: '(3 to 30)' })}
+          <RecentPhotos value={site.recent.photos} onChange={set('recent.photos')} errors={errors} />
         </Group>
 
         <Group title="Section headings & chapter names" note="Each section’s chapter name, heading and intro. The preview shows how the heading will read.">
@@ -304,7 +315,7 @@ export default function SiteContent({ toast }) {
             const h = site.sections[key]
             return (
               <fieldset key={key} className="space-y-3 rounded-md border border-ink/10 bg-sand/50 p-4">
-                <legend className="px-1 text-sm font-bold text-ink">{name}</legend>
+                <legend className="px-1 text-sm font-bold text-ink">{name} ({content?.chapters[key] ? `Ch. ${content.chapters[key]}` : 'hidden'})</legend>
                 {field(`sections.${key}.chapter`, 'Chapter name')}
                 {hasIntro !== null && (
                   <>
@@ -325,6 +336,12 @@ export default function SiteContent({ toast }) {
                     onChange={set(`sections.${key}.intro`)}
                   />
                 )}
+                {key === 'experiences' && (
+                  <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
+                    <input type="checkbox" checked={h.show} onChange={(e) => set('sections.experiences.show')(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
+                    Show this chapter on the home page
+                  </label>
+                )}
                 {key === 'destinations' && field('sections.destinations.seconds', 'Seconds per place', { type: 'number', min: 3, max: 30, hint: '(3 to 30)' })}
                 {key === 'journeys' && (
                   <div className="grid gap-3 md:grid-cols-2">
@@ -333,7 +350,7 @@ export default function SiteContent({ toast }) {
                   </div>
                 )}
                 {key === 'testimonials' && field('sections.testimonials.seconds', 'Seconds per story', { type: 'number', min: 3, max: 30, hint: '(3 to 30)' })}
-                {key === 'testimonials' && <ImageInput label="Background photo" value={h.photo} onChange={set('sections.testimonials.photo')} error={err('sections.testimonials.photo')} compact />}
+                {key === 'testimonials' && <ImageInput label="Photo beside the stories" value={h.photo} onChange={set('sections.testimonials.photo')} error={err('sections.testimonials.photo')} compact />}
                 {key === 'itinerary' && field('sections.itinerary.pick', 'Label above the place menu')}
                 {NOTES[key] && <p className="text-sm text-muted">{NOTES[key]}</p>}
                 <div className="flex justify-end">
@@ -394,9 +411,9 @@ export default function SiteContent({ toast }) {
         </Group>
 
         <Group title="Choices: landscapes & activities" onReset={reset('lists')} note="Landscapes are the first question in the trip planner; activities are the filters on the Tours page. After adding one, tick it on the journeys it fits. If you remove one that journeys use, choose another for them.">
-          {[['landscapes', 'landscape'], ['activities', 'activity']].map(([k, noun]) => (
+          {[['landscapes', 'landscape'], ['activities', 'activity'], ['purposes', 'reason']].map(([k, noun]) => (
             <fieldset key={k}>
-              <legend className="mb-2 text-sm font-semibold capitalize text-ink">{k}</legend>
+              <legend className="mb-2 text-sm font-semibold capitalize text-ink">{k === 'purposes' ? 'Reasons for travel (visa)' : k}</legend>
               <Err>{err(`lists.${k}`)}</Err>
               <Rows noun={noun} at={`lists.${k}`} errors={errors} value={site.lists[k]} onChange={set(`lists.${k}`)} fields={[['label', 'Name', true]]} />
             </fieldset>
@@ -405,7 +422,7 @@ export default function SiteContent({ toast }) {
 
         {[
           ['menu', 'Wording: menu & footer'], ['buttons', 'Wording: buttons', '{count} becomes the number of tours.'], ['planner', 'Wording: trip planner', '{name}, {place} and {ref} are filled in for each visitor.'],
-          ['tours', 'Wording: tour lists & filters'], ['tourPage', 'Wording: tour pages'], ['stories', 'Wording: “Share your story” form'], ['enquiry', 'Wording: enquiry & contact forms'], ['account', 'Wording: sign-in & My trips'],
+          ['tours', 'Wording: tour lists & filters'], ['tourPage', 'Wording: tour pages'], ['stories', 'Wording: “Share your story” form'], ['enquiry', 'Wording: enquiry & contact forms'], ['visa', 'Wording: visa checker'], ['whatsapp', 'Wording: email or WhatsApp', '{name} and {ref} are filled in for each visitor.'], ['account', 'Wording: sign-in & My trips'],
         ].map(([key, title, note]) => (
           <Group key={key} title={title} onReset={resetIn('words', key)} note={`Each field is labelled with its original wording. Leave one empty to go back to it. ${note || ''}`}>
             {wordFields('words', key)}
@@ -471,6 +488,14 @@ export default function SiteContent({ toast }) {
               {field(`pages.services.items.${i}.text`, 'Description')}
             </div>
           ))}
+        </Group>
+
+        <Group title="Page: Visas" onReset={resetPage('visa')} note="The checker at the top of this page is set under “Home page: visa checker”.">
+          {field('pages.visa.title', 'Heading')}
+          {field('pages.visa.intro', 'Intro', { multiline: true })}
+          {field('pages.visa.stepsTitle', 'Heading above the steps')}
+          <Rows noun="step" at="pages.visa.steps" errors={errors} value={site.pages.visa.steps} onChange={set('pages.visa.steps')} fields={[['title', 'Step', true], ['text', 'Text', 'long']]} />
+          {field('pages.visa.formTitle', 'Heading beside the form')}
         </Group>
 
         <Group title="Page: FAQ" onReset={resetPage('faq')} note="Questions without an answer are dropped when you save.">

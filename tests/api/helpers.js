@@ -8,7 +8,7 @@ import path from 'node:path'
 import { after } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 export const ADMIN = { email: 'admin@example.com', password: `test-${randomBytes(9).toString('hex')}` }
 const salt = randomBytes(16)
 const HASH = `scrypt$${salt.toString('base64')}$${scryptSync(ADMIN.password, salt, 64).toString('base64')}`

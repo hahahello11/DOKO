@@ -6,13 +6,20 @@ import { rateLimited } from '../auth.js'
 import { EMAIL, enquiryInput, line, storyInput } from '../validate.js'
 import { months } from '../../src/data/options.js'
 import { dayRange, monthOf, pricePerPerson } from '../../src/lib/estimate.js'
-import { enquiryConfirmation, enquiryNotice, ownerEmail, storyNotice, subscriberNotice, travellerEmail } from '../templates.js'
+import { sendWays } from '../../src/lib/whatsapp.js'
+import { enquiryConfirmation, enquiryNotice, enquiryWhatsApp, ownerEmail, planWhatsApp, storyNotice, subscriberNotice, travellerEmail } from '../templates.js'
 
 const r = Router()
 const today = () => new Date().toISOString().slice(0, 10)
 const newRef = (kind) => `${kind}-${Date.now().toString(36).toUpperCase()}${randomBytes(1).toString('hex').toUpperCase()}`
 // Confirmations go to whatever address was typed in, so nobody can be sent more than a few a day.
 const mayConfirm = (email) => !rateLimited(`confirm:${email.toLowerCase()}`, 3, 24 * 60 * 60 * 1000)
+
+/** Email or WhatsApp: the visitor's choice, where the admin allows it. */
+const channelOf = (body, site) => {
+  const ways = sendWays(site.brand)
+  return ways.includes(body.channel) ? body.channel : ways[0]
+}
 
 // Everything the public site renders, in display order.
 r.get('/content', (_req, res) => {
@@ -68,6 +75,7 @@ function validatePlan(body) {
       landscapes: land.map((l) => landscapes.find((x) => x.id === l).label),
       perPerson,
       total: perPerson * travellers,
+      channel: channelOf(body, site),
       ref: newRef('DK'),
     },
   }
@@ -85,6 +93,7 @@ r.post('/plan', async (req, res) => {
   // Keep a record so the traveller (if signed in) and the admin can see it.
   const userId = req.session?.role === 'visitor' ? req.session.user.id : null
   const { journey, ...snapshot } = data
+  const link = planWhatsApp(data, getSite()) // sent by the visitor; everything is saved and emailed either way
   db.prepare('INSERT INTO requests (ref, user_id, name, email, journey_slug, journey_title, data) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
     data.ref, userId, data.name, data.email, journey.slug, journey.title,
     JSON.stringify({ ...snapshot, place: journey.place, region: journey.region }),
@@ -92,7 +101,7 @@ r.post('/plan', async (req, res) => {
 
   if (!mailer.ready) {
     console.error('[mail] not configured: request saved, but no email sent. Set SMTP_* and MAIL_TO in .env, or MAIL_DRY_RUN=true')
-    return res.json({ ok: true, ref: data.ref, emailed: false })
+    return res.json({ ok: true, ref: data.ref, emailed: false, ...link })
   }
   try {
     await mailer.send({ to: process.env.MAIL_TO, replyTo: { name: data.name, address: data.email }, ...ownerEmail(data) })
@@ -105,11 +114,11 @@ r.post('/plan', async (req, res) => {
     } catch (err) {
       console.warn('[mail] confirmation to traveller failed:', err.message)
     }
-    res.json({ ok: true, ref: data.ref, emailed: confirmed })
+    res.json({ ok: true, ref: data.ref, emailed: confirmed, ...link })
   } catch (err) {
     // The request is already saved, so the team will still see it in the admin panel.
     console.error('[mail] send failed:', err.message)
-    res.json({ ok: true, ref: data.ref, emailed: false })
+    res.json({ ok: true, ref: data.ref, emailed: false, ...link })
   }
 })
 
@@ -120,8 +129,10 @@ r.post('/enquiry', async (req, res) => {
   if (rateLimited(`${req.ip}:enquiry`)) {
     return res.status(429).json({ ok: false, message: 'Too many requests. Please try again in a few minutes.' })
   }
-  const { errors, data } = enquiryInput(req.body || {}, getSite())
+  const site = getSite()
+  const { errors, data } = enquiryInput(req.body || {}, site)
   if (errors) return res.status(400).json({ ok: false, message: 'Please check the highlighted fields.', errors })
+  data.channel = channelOf(req.body, site)
 
   const { service, name, email, ...rest } = data
   const ref = newRef('EQ')
@@ -140,7 +151,7 @@ r.post('/enquiry', async (req, res) => {
       console.error('[mail] enquiry email failed:', err.message) // already saved for the admin panel
     }
   }
-  res.json({ ok: true, ref, emailed })
+  res.json({ ok: true, ref, emailed, ...enquiryWhatsApp({ ...data, ref }, site) })
 })
 
 // A traveller's story. Nothing appears on the site until the admin approves it.

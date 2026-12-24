@@ -9,6 +9,7 @@ import ChapterLine from './ChapterLine'
 import { PlayButton, Progress, StepButton } from './Controls'
 
 const SIZES = [600, 1000, 1600]
+const FRAME = '(min-width:1024px) 66vw, (min-width:640px) 100vw, 75vw' // phones are sharp enough with less, and it arrives sooner
 
 /** One place at a time. Changes by itself (seconds are set in the admin), by button, swipe or place marker. */
 export default function Destinations({ onOpen }) {
@@ -22,7 +23,8 @@ export default function Destinations({ onOpen }) {
   const at = i % n // the admin may remove a place while the page is open
   const j = places[at]
   const go = (k) => setI((k + n) % n)
-  const { playing, running, toggle } = useAutoplay(root, { seconds: sec.seconds, step: at, next: () => go(at + 1), enabled: n > 1 })
+  const [arrived, setArrived] = useState('') // a place's time starts once its photo has loaded
+  const { playing, running, toggle } = useAutoplay(root, { seconds: sec.seconds, step: at, next: () => go(at + 1), enabled: n > 1 && arrived === j.slug })
 
   // Fetch the neighbours early so a change never opens on an empty frame.
   const near = useNear(root)
@@ -31,7 +33,7 @@ export default function Destinations({ onOpen }) {
     for (const k of [at + 1, at - 1]) {
       const p = places[(k + n) % n]
       const im = new Image()
-      im.sizes = '(min-width:1024px) 66vw, 100vw'
+      im.sizes = FRAME
       im.srcset = srcSet(p.image, SIZES)
       im.src = img(p.image, 1000)
     }
@@ -49,7 +51,7 @@ export default function Destinations({ onOpen }) {
   return (
     <section ref={root} id="destinations" aria-labelledby="dest-title" className="relative overflow-hidden bg-ocean px-5 pb-20 pt-10 text-sand md:px-10 md:pb-28 md:pt-14">
       <div className="mx-auto max-w-[1600px]">
-        <ChapterLine n="02" title={sec.chapter} light className="mb-14 md:mb-16" />
+        <ChapterLine of="destinations" title={sec.chapter} light className="mb-14 md:mb-16" />
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-4 lg:flex lg:flex-col lg:justify-between">
             <div>
@@ -88,10 +90,12 @@ export default function Destinations({ onOpen }) {
                   className="absolute inset-0"
                 >
                   <motion.img
-                    loading="lazy"
-                    src={img(j.image, 1000)}
+                    loading={near ? 'eager' : 'lazy'}
+                    sizes={FRAME}
                     srcSet={srcSet(j.image, SIZES)}
-                    sizes="(min-width:1024px) 66vw, 100vw"
+                    src={img(j.image, 1000)}
+                    onLoad={() => setArrived(j.slug)}
+                    onError={() => setArrived(j.slug)}
                     alt={j.alt}
                     initial={{ scale: 1.07 }}
                     animate={{ scale: 1 }}

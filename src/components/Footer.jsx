@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { credits } from '../data/options'
 import { useContent } from '../lib/store'
+import { waLink } from '../lib/whatsapp'
 import { Heading } from './Rich'
 import ChapterLine from './ChapterLine'
 import { SITE_DEFAULTS } from '../data/site'
@@ -46,7 +47,7 @@ export default function Footer({ goTo, chapter = false }) {
     <footer className="grain relative overflow-hidden bg-deep px-5 pb-10 pt-10 text-sand md:px-10 md:pt-14">
       <div className="mx-auto max-w-[1600px]">
         {/* Chapters belong to the home page story, so other pages leave the line out. */}
-        {chapter ? <ChapterLine n="09" title={sec.chapter} light /> : <div className="h-14 md:h-20" />}
+        {chapter ? <ChapterLine of="footer" title={sec.chapter} light /> : <div className="h-14 md:h-20" />}
         <button onClick={() => goTo('planner')} className="group block text-left" aria-label="Where to next? Open the trip planner">
           <span className="display block text-[19vw] leading-[0.82] md:text-[13vw]">
             <Heading h={sec} accentClass="transition-colors duration-500 group-hover:text-brass" />
@@ -57,7 +58,7 @@ export default function Footer({ goTo, chapter = false }) {
           <div className="md:col-span-4">
             <div className="flex items-center gap-2">
               <Logo className="h-8 w-8" />
-              <span className="font-bold tracking-[0.3em]">DOKO</span>
+              <span className="font-bold tracking-[0.3em]">{brand.short}</span>
             </div>
             <p className="mt-4 max-w-xs text-sm text-sand/70">
               {brand.about}
@@ -71,7 +72,7 @@ export default function Footer({ goTo, chapter = false }) {
                   <a href={`/#${id}`} onClick={(e) => { e.preventDefault(); goTo(id) }} className="link-underline text-sand/85 hover:text-sand">{l}</a>
                 </li>
               ))}
-              {[['tours', w.allTours], ['services', w.services], ['about', w.about], ['contact', w.contact], ['faq', w.faq]].map(([to, l]) => (
+              {[['tours', w.allTours], ['visa', w.visa], ['services', w.services], ['about', w.about], ['contact', w.contact], ['faq', w.faq]].map(([to, l]) => (
                 <li key={to}>
                   <a href={`/${to}`} className="link-underline text-sand/85 hover:text-sand">{l}</a>
                 </li>
@@ -80,6 +81,7 @@ export default function Footer({ goTo, chapter = false }) {
             <ul className="space-y-3 text-sand/85">
               {brand.email && <li><a className="link-underline hover:text-sand" href={`mailto:${brand.email}`}>{brand.email}</a></li>}
               {brand.phone && <li><a className="link-underline hover:text-sand" href={`tel:${brand.phone.replace(/[^\d+]/g, '')}`}>{brand.phone}</a></li>}
+              {waLink(brand.whatsapp) && <li><a className="link-underline hover:text-sand" href={waLink(brand.whatsapp)} target="_blank" rel="noopener noreferrer">{site.words.whatsapp.chat}</a></li>}
               {brand.offices && <li>{brand.offices}</li>}
               {brand.hours && <li>{brand.hours}</li>}
             </ul>

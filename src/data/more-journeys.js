@@ -4,7 +4,7 @@
 // Copy, prices and dates are samples; edit them in the admin panel.
 
 // Cover and second photo alternate through the itinerary.
-const trip = ({ photos, plan, ...j }) => ({
+export const trip = ({ photos, plan, ...j }) => ({
   ...j,
   image: photos[0],
   gallery: [photos[1], photos[0]],

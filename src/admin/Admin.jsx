@@ -18,6 +18,7 @@ const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'journeys', label: 'Journeys' },
   { id: 'experiences', label: 'Experiences' },
+  { id: 'approvals', label: 'To approve' },
   { id: 'testimonials', label: 'Testimonials' },
   { id: 'requests', label: 'Trip requests' },
   { id: 'enquiries', label: 'Enquiries' },
@@ -42,7 +43,7 @@ function useOverview(on, tab) {
   }, [on, tab, load])
   return [o, load]
 }
-const NEW_IN = { requests: 'newRequests', enquiries: 'newEnquiries', testimonials: 'waitingStories' }
+const NEW_IN = { requests: 'newRequests', enquiries: 'newEnquiries', approvals: 'waitingStories' }
 
 function AdminLogin({ onDone }) {
   const [email, setEmail] = useState('')
@@ -85,7 +86,7 @@ function Overview({ go, o }) {
         { n: o.published, of: o.journeys, label: 'Journeys live', tab: 'journeys' },
         { n: o.newRequests, label: 'New trip requests', tab: 'requests', hot: o.newRequests > 0 },
         { n: o.newEnquiries, label: 'New enquiries', tab: 'enquiries', hot: o.newEnquiries > 0 },
-        { n: o.waitingStories, label: 'Stories to approve', tab: 'testimonials', hot: o.waitingStories > 0 },
+        { n: o.waitingStories, label: 'Messages to approve', tab: 'approvals', hot: o.waitingStories > 0 },
         { n: o.requests, label: 'Requests in total', tab: 'requests' },
         { n: o.subscribers, label: 'Newsletter sign-ups', tab: 'newsletter' },
         { n: o.users, label: 'Visitor accounts' },
@@ -138,14 +139,14 @@ function Overview({ go, o }) {
 }
 
 /** Generic list with reorder / publish / delete. */
-function useList(kind) {
+function useList(kind, wanted) {
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
   const load = useCallback(() => {
     api(`/admin/${kind}`)
-      .then((r) => setItems(r.items))
+      .then((r) => setItems(wanted ? r.items.filter(wanted) : r.items))
       .catch((e) => setError(e.message))
-  }, [kind])
+  }, [kind, wanted])
   useEffect(() => {
     load()
   }, [load])
@@ -228,7 +229,7 @@ function Journeys({ toast, startNew, clearStartNew }) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="display text-5xl text-ink">Journeys</h1>
-          <p className="mt-2 text-muted">This is the order visitors see: in the places slider, the tour list, the itinerary menu and the site menu. Use the arrows, or pick a number to jump further. Add a journey to add a new place, and it joins at the end. Only the gold line on the globe keeps its own order, west to east. The starred journey is the one the home page itinerary opens on.</p>
+          <p className="mt-2 text-muted">This is the order visitors see: in the places slider, the tour list, the itinerary menu and the site menu. Use the arrows, or pick a number to jump further. Add a journey to add a new place, and it joins at the end. Only the gold line on the globe keeps its own order, west to east. The detailed itinerary opens on the first one. The starred journey is where the globe starts.</p>
         </div>
         <Button onClick={() => setEditing('new')}>{Icon.plus} New journey</Button>
       </div>
@@ -243,7 +244,7 @@ function Journeys({ toast, startNew, clearStartNew }) {
                 {j.title}
                 {j.featured && <span className="rounded-full bg-sun/25 px-2 py-0.5 text-xs font-bold text-deep">Featured</span>}
                 {!j.published && <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-bold text-muted">Hidden</span>}
-                {j.published && j.onHome === false && !j.featured && <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-bold text-muted">Not on slider or map</span>}
+                {j.published && j.onHome === false && !j.featured && <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-bold text-muted">Not on the slider</span>}
               </p>
               <p className="truncate text-sm text-muted">
                 {j.place}, {j.region} · {j.days} days · from ${Number(j.price).toLocaleString()}
@@ -280,8 +281,8 @@ function Journeys({ toast, startNew, clearStartNew }) {
 }
 
 /** Inline editor for experiences and testimonials. */
-function SimpleList({ kind, title, intro, fields, blank, summary, toast }) {
-  const { items, error, setError, load, move } = useList(kind)
+function SimpleList({ kind, wanted, title, intro, empty = 'Nothing here yet.', fields, blank, summary, toast }) {
+  const { items, error, setError, load, move } = useList(kind, wanted)
   const [editing, setEditing] = useState(null) // { id?, ...data }
   const [start, setStart] = useState('')
   const [errors, setErrors] = useState({})
@@ -293,9 +294,6 @@ function SimpleList({ kind, title, intro, fields, blank, summary, toast }) {
     setStart(JSON.stringify(x))
     setEditing(x)
   }
-
-  // Stories sent in by visitors sit on top until they are approved. They have no place in the order yet.
-  const waiting = items?.filter((x) => x.waiting).length || 0
 
   const save = async (e) => {
     e.preventDefault()
@@ -346,11 +344,12 @@ function SimpleList({ kind, title, intro, fields, blank, summary, toast }) {
           <h1 className="display text-5xl text-ink">{title}</h1>
           <p className="mt-2 text-muted">{intro}</p>
         </div>
-        <Button onClick={() => edit({ ...blank })} disabled={!!editing && !editing.id}>{Icon.plus} Add</Button>
+        {blank && <Button onClick={() => edit({ ...blank })} disabled={!!editing && !editing.id}>{Icon.plus} Add</Button>}
       </div>
       {error && <p role="alert" className="mt-6 text-[#9b2c1c]">{error}</p>}
       {editing && !editing.id && <div className="mt-8">{form}</div>}
       {!items && !error && <p className="mt-10 text-muted">Loading…</p>}
+      {items?.length === 0 && <p className="mt-10 text-muted">{empty}</p>}
       <ul className="mt-8 space-y-3">
         {items?.map((x, i) =>
           editing?.id === x.id ? (
@@ -359,9 +358,9 @@ function SimpleList({ kind, title, intro, fields, blank, summary, toast }) {
             <li key={x.id} className={`flex flex-col gap-4 rounded-lg border border-ink/10 bg-shell p-4 lg:flex-row lg:items-center ${x.waiting ? 'border-sun bg-sun/10' : x.published ? '' : 'opacity-60'}`}>
               {summary(x)}
               <RowControls
-                i={i - waiting}
-                count={items.length - waiting}
-                move={(k, d) => move(k + waiting, d)}
+                i={i}
+                count={items.length}
+                move={move}
                 onApprove={
                   x.waiting &&
                   (async () => {
@@ -407,6 +406,7 @@ function Requests({ toast }) {
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('all')
   const [open, setOpen] = useState(null)
+  const name = useContent()?.site.brand.short
 
   const load = useCallback(() => {
     api('/admin/requests').then(setData).catch((e) => setError(e.message))
@@ -467,6 +467,7 @@ function Requests({ toast }) {
                 </p>
                 <p className="text-sm text-muted">
                   {r.departure ? `Departs ${showDate(r.departure)}` : r.month} · {r.days} days · {r.travellers} travellers · est. {money(r.total)}
+                  {r.channel === 'whatsapp' && <span className="ml-2 rounded-full bg-teal/15 px-2 py-0.5 text-xs font-semibold text-teal">WhatsApp</span>}
                   {r.hasAccount && <span className="ml-2 rounded-full bg-teal/15 px-2 py-0.5 text-xs font-semibold text-teal">Has account</span>}
                 </p>
               </button>
@@ -486,7 +487,7 @@ function Requests({ toast }) {
             {open === r.id && (
               <dl className="mt-4 grid gap-x-8 gap-y-3 rounded-md bg-sand/70 p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 {[
-                  ['Email', <a key="e" className="font-semibold text-teal underline" href={`mailto:${r.email}?subject=${encodeURIComponent(`Your DOKO trip ${r.ref}`)}`}>{r.email}</a>],
+                  ['Email', <a key="e" className="font-semibold text-teal underline" href={`mailto:${r.email}?subject=${encodeURIComponent(`Your ${name} trip ${r.ref}`)}`}>{r.email}</a>],
                   ...(r.departure ? [['Departure', showDate(r.departure)]] : []),
                   ['Landscapes', (r.landscapes || []).join(', ') || '—'],
                   ['Pace', <span key="p" className="capitalize">{r.pace}</span>],
@@ -511,6 +512,20 @@ function Requests({ toast }) {
     </div>
   )
 }
+
+const isWaiting = (x) => x.waiting
+const isApproved = (x) => !x.waiting
+const STORY_FIELDS = [
+  { k: 'quote', label: 'Message', multiline: true },
+  { k: 'name', label: 'Name', hint: '(e.g. "Amara & Jon Okafor")' },
+  { k: 'trip', label: 'Trip', hint: '(e.g. "Khumbu, April")' },
+]
+const storySummary = (x) => (
+  <div className="min-w-0 flex-1">
+    <p className={`${x.waiting ? '' : 'line-clamp-2'} text-ink`}>&ldquo;{x.quote}&rdquo;</p>
+    <p className="mt-1 text-sm text-muted">{x.name} · {x.trip}{x.email && <> · <a href={`mailto:${x.email}`} className="font-semibold text-teal underline">{x.email}</a></>}</p>
+  </div>
+)
 
 export default function Admin() {
   const { admin, checked, refresh } = useAuth()
@@ -584,13 +599,19 @@ export default function Admin() {
         </div>
       </aside>
       <main id="main" className="px-5 py-10 md:px-10 lg:py-14">
+        {overview?.waitingStories > 0 && tab !== 'approvals' && (
+          <div role="status" className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-sun bg-sun/15 px-5 py-4">
+            <p className="font-semibold text-ink">{overview.waitingStories === 1 ? '1 message from a visitor is' : `${overview.waitingStories} messages from visitors are`} waiting for your approval.</p>
+            <Button onClick={() => go('approvals')}>Review</Button>
+          </div>
+        )}
         {tab === 'overview' && <Overview go={go} o={overview} />}
         {tab === 'journeys' && <Journeys toast={notify} startNew={startNew} clearStartNew={clearStartNew} />}
         {tab === 'experiences' && (
           <SimpleList
             kind="experiences"
             title="Experiences"
-            intro="The layered photo stories on the home page. Numbers follow the order."
+            intro={content?.chapters.experiences ? 'The photo stories on the home page, in this order.' : 'This chapter is hidden from the website at the moment. To show it again: Site content, Section headings, Travel experiences.'}
             blank={{ title: '', text: '', image: '', alt: '' }}
             fields={[
               { k: 'title', label: 'Title' },
@@ -610,24 +631,29 @@ export default function Admin() {
             toast={notify}
           />
         )}
+        {tab === 'approvals' && (
+          <SimpleList
+            key="approvals"
+            kind="testimonials"
+            wanted={isWaiting}
+            title="To approve"
+            intro="Messages that visitors sent with “Share your story”. Nobody sees one until you approve it. Correct a typing mistake with Edit, or press Delete if you don’t want it."
+            empty="Nothing is waiting. New messages appear here, and you get an email for each one."
+            fields={STORY_FIELDS}
+            summary={storySummary}
+            toast={notify}
+          />
+        )}
         {tab === 'testimonials' && (
           <SimpleList
+            key="testimonials"
             kind="testimonials"
+            wanted={isApproved}
             title="Testimonials"
-            intro="Quotes from travellers, shown one at a time on the home page. Stories that visitors send in wait at the top until you approve them."
+            intro="The messages on the home page, shown one at a time. Press Add to write one yourself. Untick Live to hide one for now, or press Delete to remove it for good."
             blank={{ quote: '', name: '', trip: '' }}
-            fields={[
-              { k: 'quote', label: 'Quote', multiline: true },
-              { k: 'name', label: 'Name', hint: '(e.g. "Amara & Jon Okafor")' },
-              { k: 'trip', label: 'Trip', hint: '(e.g. "Khumbu, April")' },
-            ]}
-            summary={(x) => (
-              <div className="min-w-0 flex-1">
-                {x.waiting && <p className="mb-1 text-sm font-bold text-sun-deep">Waiting for your approval</p>}
-                <p className={`${x.waiting ? '' : 'line-clamp-2'} text-ink`}>&ldquo;{x.quote}&rdquo;</p>
-                <p className="mt-1 text-sm text-muted">{x.name} · {x.trip}{x.email && <> · <a href={`mailto:${x.email}`} className="font-semibold text-teal underline">{x.email}</a></>}</p>
-              </div>
-            )}
+            fields={STORY_FIELDS}
+            summary={storySummary}
             toast={notify}
           />
         )}

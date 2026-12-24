@@ -24,7 +24,10 @@ export const test = base.extend({
     page.on('pageerror', (e) => problems.push(e.message))
     page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && problems.push(m.text()))
     await page.route(/images\.unsplash\.com|videos\.pexels\.com/, (r) => (r.request().resourceType() === 'image' ? r.fulfill({ contentType: 'image/png', body: PIXEL }) : r.abort()))
-    if (skipIntro) await page.addInitScript(() => sessionStorage.setItem('doko-loading-screen-seen', '1'))
+    if (skipIntro) await page.addInitScript(() => {
+      // Firefox also runs this on the empty first page, which has no storage.
+      if (location.protocol.startsWith('http')) sessionStorage.setItem('doko-loading-screen-seen', '1')
+    })
     await use(page)
     expect(problems).toEqual([])
   },
@@ -33,7 +36,7 @@ export const test = base.extend({
 })
 export { expect }
 
-export const PAGES = ['/', '/tours', '/tours/khumbu', '/services', '/about', '/contact', '/faq', '/terms', '/privacy', '/login', '/signup', '/forgot', '/reset', '/no-such-page']
+export const PAGES = ['/', '/tours', '/tours/khumbu', '/services', '/visa', '/about', '/contact', '/faq', '/terms', '/privacy', '/login', '/signup', '/forgot', '/reset', '/no-such-page']
 export const settle = (page) => page.waitForFunction(() => {
   const m = document.querySelector('main h1')
   return m && document.fonts.status === 'loaded'

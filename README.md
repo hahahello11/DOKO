@@ -23,7 +23,7 @@ npm run dev                 # site on http://localhost:5173, admin on /admin
 | `npm run build` then `npm run test:e2e` | The built site in a real browser, about 2 minutes |
 | `npm run check` | All of the above |
 
-Tests start their own server with an empty, temporary database. They cannot reach `server/data`. On your computer the browser tests use Microsoft Edge; set `BROWSER_CHANNEL=chrome` to use Chrome. GitHub runs the same checks on every pull request.
+Tests start their own server with an empty, temporary database. They cannot reach `server/data`. On your computer the browser tests use Microsoft Edge; set `BROWSER_CHANNEL=chrome` to use Chrome. `playwright.config.js` explains how to test in Firefox, Safari's engine and Brave. GitHub runs the same checks on every pull request.
 
 ## Go live
 

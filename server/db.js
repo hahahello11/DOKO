@@ -5,11 +5,13 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { journeys as seedJourneys, launchActivities, experiences as seedExperiences, testimonials as seedTestimonials } from '../src/data/content.js'
 import { moreJourneys } from '../src/data/more-journeys.js'
+import { newJourneys } from '../src/data/new-journeys.js'
 import { SITE_DEFAULTS, mergeSite } from '../src/data/site.js'
+import { publicRules } from '../src/lib/visa.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 // DATA_DIR moves the database, uploads and backups together. Tests always set it.
-export const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(here, 'data'))
+const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(here, 'data'))
 export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads')
 export const BACKUP_DIR = path.join(DATA_DIR, 'backups')
 mkdirSync(UPLOAD_DIR, { recursive: true })
@@ -28,7 +30,7 @@ export function backupTo(name) {
 }
 
 // Raise this when tables or stored data change: existing databases are copied first.
-const SCHEMA = 3
+const SCHEMA = 4
 const version = existed ? db.prepare('PRAGMA user_version').get().user_version : SCHEMA
 if (version < SCHEMA) {
   backupTo(`before-upgrade-${new Date().toISOString().replace(/[:.]/g, '-')}.db`)
@@ -172,6 +174,29 @@ function addMoreJourneys() {
 }
 addMoreJourneys()
 
+// One-time: tours in Israel, the UK and Europe, first in the list and live.
+function addNewJourneys() {
+  if (db.prepare("SELECT 1 FROM settings WHERE key = 'new-journeys'").get()) return
+  db.exec('BEGIN')
+  try {
+    db.prepare('UPDATE journeys SET position = position + ?').run(newJourneys.length)
+    const ins = db.prepare('INSERT OR IGNORE INTO journeys (slug, position, published, featured, data) VALUES (?, ?, 1, 0, ?)')
+    newJourneys.forEach(({ slug, ...data }, i) => ins.run(slug, i, JSON.stringify(data)))
+    // The earlier tours in Europe follow, then the rest of the world, each group in the order it had.
+    const europe = ['Iceland', 'Norway', 'Italy', 'Spain', 'Greece', 'Switzerland', 'United Kingdom', 'France', 'Portugal', 'Ireland', 'Austria', 'Germany', 'Croatia']
+    const earlier = db.prepare('SELECT id, slug, data FROM journeys ORDER BY position, id').all().filter((r) => !newJourneys.some((j) => j.slug === r.slug))
+    const inEurope = (r) => europe.includes(JSON.parse(r.data).region)
+    const place = db.prepare('UPDATE journeys SET position = ? WHERE id = ?')
+    ;[...earlier.filter(inEurope), ...earlier.filter((r) => !inEurope(r))].forEach((r, i) => place.run(newJourneys.length + i, r.id))
+    db.prepare("INSERT INTO settings (key, data) VALUES ('new-journeys', 'true')").run()
+    db.exec('COMMIT')
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+}
+addNewJourneys()
+
 // One-time: journeys from before real departure dates get their previous
 // auto-generated dates stored, so the admin can edit them from there.
 function suggestDepartures(j) {
@@ -202,16 +227,25 @@ if (version < 3) {
   if (saved) db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))
 }
 
+// One-time: two launch sentences were out of date, and one gave a founding year that was never right.
+// A sentence the admin rewrote stays as it is.
+if (version < 4) {
+  const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
+  const saved = row && JSON.parse(row.data)
+  const { brand } = saved || {}
+  const places = saved?.sections?.destinations
+  if (brand) delete brand.since
+  if (brand?.about) brand.about = brand.about.replace('Small-group journeys since 2009, led by', 'Small-group journeys, led by')
+  if (places?.intro) places.intro = places.intro.replace('Scroll along the strip and pick one to see its journey.', 'Pick one to see its journey.')
+  if (saved) db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))
+}
+
 db.exec(`PRAGMA user_version = ${SCHEMA}`)
 
 // ---- site settings (Site content tab) -------------------------------------------
 export function getSite() {
   const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
-  const site = mergeSite(row ? JSON.parse(row.data) : null)
-  // Saved before the strip became a slider: this launch sentence no longer applies.
-  const places = site.sections.destinations
-  const intro = places.intro.replace('Scroll along the strip and pick one to see its journey.', 'Pick one to see its journey.')
-  return { ...site, sections: { ...site.sections, destinations: { ...places, intro } } }
+  return mergeSite(row ? JSON.parse(row.data) : null)
 }
 export function saveSite(site) {
   db.prepare(
@@ -233,7 +267,7 @@ export const getJourney = (slug) => {
   return r ? parseJourney(r) : null
 }
 /** Earlier tour addresses, each pointing at the live tour's address today. */
-export const listRedirects = () =>
+const listRedirects = () =>
   Object.fromEntries(
     db.prepare('SELECT r.old_slug, j.slug FROM slug_redirects r JOIN journeys j ON j.id = r.journey_id WHERE j.published = 1').all().map((r) => [r.old_slug, r.slug]),
   )
@@ -241,9 +275,10 @@ export const listRedirects = () =>
 /** Everything the public site shows, in display order. Past departures drop off by themselves. */
 export function publicContent() {
   const now = new Date().toISOString().slice(0, 10)
+  const site = getSite()
   const tidy = ({ published: _p, position: _o, ...x }) => x
   return {
-    site: getSite(),
+    site: { ...site, visa: { ...site.visa, rules: publicRules(site.visa.rules) } }, // unconfirmed answers stay in the admin
     journeys: listJourneys().map((j) => ({ ...tidy(j), departures: (j.departures || []).filter((d) => d.date >= now) })),
     experiences: listExperiences().map(tidy),
     testimonials: listTestimonials().map(tidy),

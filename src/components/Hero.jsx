@@ -181,7 +181,7 @@ export default function Hero({ ready }) {
           </div>
         </motion.div>
         <motion.div initial={{ opacity: 0 }} animate={ready ? { opacity: 1 } : {}} transition={{ duration: 1.2, delay: 1.1 }}>
-          <ChapterLine n="01" title={hero.chapter} light className="mt-8 md:mt-12" />
+          <ChapterLine of="hero" title={hero.chapter} light className="mt-8 md:mt-12" />
         </motion.div>
         </div>
       </div>

@@ -16,6 +16,7 @@ const Home = lazy(() => import('./components/Home'))
 const TourDetail = lazy(() => import('./components/TourDetail'))
 const Tours = lazy(() => import('./components/Tours'))
 const Services = lazy(() => import('./components/Enquiry'))
+const Visa = lazy(() => import('./components/Visa'))
 const InfoPage = lazy(() => import('./components/InfoPages'))
 const AuthPage = lazy(() => import('./components/AuthPage'))
 const Account = lazy(() => import('./components/Account'))
@@ -143,12 +144,12 @@ export default function App() {
     } else if (AUTH.includes(route.name)) page = <AuthPage mode={route.name} params={params} />
     else if (route.name === 'tours') page = <Tours params={params} onOpen={openJourney} />
     else if (route.name === 'services') page = <Services params={params} />
+    else if (route.name === 'visa') page = <Visa params={params} />
     else if (route.name === 'account') page = <Account onOpen={openJourney} goTo={goTo} />
     else if (isAdmin) page = <div className="classic"><Admin /></div>
     else if (route.name === 'home') page = <Home ready={loaded} onReady={onHomeReady} onOpen={openJourney} preset={preset} clearPreset={clearPreset} />
     else page = <InfoPage name={route.name} goTo={goTo} />
   }
-  const curtain = about?.journey ? about.journey.place : about?.missing ? '404' : about?.name || 'DOKO'
 
   if (!content && offline) return <Offline onRetry={offline} />
 
@@ -169,7 +170,7 @@ export default function App() {
       <div id="page">
         <AnimatePresence mode="wait" onExitComplete={resetScroll}>
           {page && (
-            <Page key={key} label={curtain}>
+            <Page key={key} label={content.site.brand.loaderName}>
               <CrashGuard>
                 <Suspense fallback={<main className="min-h-screen bg-sand" />}>
                   {page}
