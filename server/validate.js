@@ -1,6 +1,8 @@
 // Sanitisers for admin-edited content. Each returns { data } or { errors }.
 import { enquiryFields, months } from '../src/data/options.js'
 import { SITE_DEFAULTS } from '../src/data/site.js'
+import { VISA_KINDS } from '../src/lib/visa.js'
+import { waLink } from '../src/lib/whatsapp.js'
 
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const str = (v, max = 200) => String(v ?? '').trim().slice(0, max)
@@ -192,6 +194,10 @@ export function enquiryInput(body, site) {
     if (needs(k) && !v) e[k] = `${fields[k]} is required.`
     if (v) answers.push([fields[k], v])
   }
+  if (fields.purpose) {
+    const reason = site.lists.purposes.find((p) => p.id === body.purpose)
+    if (reason) answers.push([fields.purpose, reason.label])
+  }
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10) // leeway for time zones
   const dates = {}
   for (const k of ['start', 'end']) {
@@ -213,11 +219,11 @@ export function enquiryInput(body, site) {
 
 // ---- Site content (admin "Site content" tab) -----------------------------------
 // Walks the defaults: only known fields are kept, each cleaned by type.
-const LONG = new Set(['about', 'description', 'subtitle', 'text', 'intro', 'depositNote', 'noDates', 'body'])
-const IMAGE_KEYS = new Set(['poster', 'image1', 'image2', 'photo'])
+const LONG = new Set(['papers', 'about', 'description', 'subtitle', 'text', 'intro', 'depositNote', 'noDates', 'body'])
+const IMAGE_KEYS = new Set(['poster', 'photo'])
 
 // Wording that would leave a gap if blank goes back to its original.
-const REFILL = /^(words|forms|emails)\./
+const REFILL = /^(words|forms|emails)\.|^brand\.(short|loaderName)$/
 const REQUIRED = { 'brand.name': 'The business needs a name.', 'seo.title': 'The page needs a title.' }
 const slugOf = (s) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
 
@@ -229,13 +235,19 @@ export function siteInput(body) {
       const v = input?.[k]
       const key = at ? `${at}.${k}` : k
       if (k === 'clips') out[k] = clips(v, key)
-      else if (k === 'stats') out[k] = (Array.isArray(v) ? v : def).slice(0, 4).map((x) => ({ value: line(x?.value, 12), label: line(x?.label, 40) })).filter((x) => x.value || x.label)
+      else if (k === 'steps') out[k] = (Array.isArray(v) ? v : def).slice(0, 8).map((x) => ({ title: line(x?.title, 80), text: str(x?.text, 400) })).filter((x) => x.title)
+      else if (k === 'photos') out[k] = photos(Array.isArray(v) ? v : def, key)
+      else if (k === 'rules') out[k] = visaRules(Array.isArray(v) ? v : def, key)
       else if (k === 'questions') out[k] = (Array.isArray(v) ? v : def).slice(0, 60).map((x) => ({ q: line(x?.q, 200), a: str(x?.a, 1500) })).filter((x) => x.q && x.a)
       else if (at === 'lists') out[k] = choices(v, key)
       else if (k === 'items') out[k] = services(v, def)
       else if (k === 'offices' && Array.isArray(def)) out[k] = offices(v, key)
       else if (k === 'paces' || k === 'comforts') out[k] = options(v, def, key)
-      else if (def && typeof def === 'object' && !Array.isArray(def)) out[k] = clean(v, def, key)
+      else if (k === 'contactBy') out[k] = ['choose', 'email', 'whatsapp'].includes(v) ? v : def
+      else if (k === 'whatsapp' && at === 'brand') {
+        out[k] = line(v, 30)
+        if (out[k] && !waLink(out[k])) errors[key] = 'Start with the country code, such as +972 52 123 4567.'
+      } else if (def && typeof def === 'object' && !Array.isArray(def)) out[k] = clean(v, def, key)
       else if (typeof def === 'boolean') out[k] = typeof v === 'boolean' ? v : def
       else if (typeof def === 'number') {
         const n = Number(v)
@@ -269,6 +281,32 @@ export function siteInput(body) {
     })
     if (!list.length) errors[key] = 'Keep at least one background film.'
     return list
+  }
+  // The photos in "Recent tours". An empty row is dropped; a started one must be finished.
+  const photos = (v, key) =>
+    v.slice(0, 40).flatMap((x, i) => {
+      const o = { image: str(x?.image, 500), alt: line(x?.alt, 200), place: line(x?.place, 60), when: line(x?.when, 40), text: str(x?.text, 200) }
+      if (!Object.values(o).some(Boolean)) return []
+      if (!imageRef(o.image)) errors[`${key}.${i}.image`] = 'Add a photo (upload, Unsplash ID or https link).'
+      if (!o.place) errors[`${key}.${i}.place`] = 'Where was it taken?'
+      if (!o.alt) errors[`${key}.${i}.alt`] = 'Describe the photo for screen readers.'
+      return [o]
+    })
+  // Visa answers. Two for the same trip would contradict each other.
+  const visaRules = (v, key) => {
+    const seen = new Set()
+    return v.slice(0, 300).flatMap((x, i) => {
+      const o = { from: line(x?.from, 60), to: line(x?.to, 60), purpose: line(x?.purpose, 40) }
+      if (!o.from && !o.to) return []
+      if (!o.from) errors[`${key}.${i}.from`] = 'Which passport is this for?'
+      if (!o.to) errors[`${key}.${i}.to`] = 'Which country is this for?'
+      const trip = Object.values(o).join('|').toLowerCase()
+      if (seen.has(trip)) errors[`${key}.${i}.to`] = 'This trip is already in the list.'
+      seen.add(trip)
+      const kind = VISA_KINDS.includes(x?.kind) ? x.kind : ''
+      if (x?.confirmed && !kind) errors[`${key}.${i}.kind`] = 'Choose an answer before you confirm it.'
+      return [{ ...o, kind, stay: line(x?.stay, 80), time: line(x?.time, 80), fee: line(x?.fee, 80), papers: str(x?.papers, 1500), note: str(x?.note, 400), checked: isoDate(x?.checked), confirmed: x?.confirmed === true }]
+    })
   }
   // Services keep their ids: the enquiry form's questions depend on them.
   const services = (v, def) =>

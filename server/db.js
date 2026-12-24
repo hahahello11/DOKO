@@ -5,7 +5,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { journeys as seedJourneys, launchActivities, experiences as seedExperiences, testimonials as seedTestimonials } from '../src/data/content.js'
 import { moreJourneys } from '../src/data/more-journeys.js'
+import { draftJourneys } from '../src/data/draft-journeys.js'
 import { SITE_DEFAULTS, mergeSite } from '../src/data/site.js'
+import { publicRules } from '../src/lib/visa.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 // DATA_DIR moves the database, uploads and backups together. Tests always set it.
@@ -28,7 +30,7 @@ export function backupTo(name) {
 }
 
 // Raise this when tables or stored data change: existing databases are copied first.
-const SCHEMA = 3
+const SCHEMA = 4
 const version = existed ? db.prepare('PRAGMA user_version').get().user_version : SCHEMA
 if (version < SCHEMA) {
   backupTo(`before-upgrade-${new Date().toISOString().replace(/[:.]/g, '-')}.db`)
@@ -172,6 +174,23 @@ function addMoreJourneys() {
 }
 addMoreJourneys()
 
+// One-time: tours in Israel, the UK and Europe, first in the list but hidden until the admin publishes them.
+function addDraftJourneys() {
+  if (db.prepare("SELECT 1 FROM settings WHERE key = 'draft-journeys'").get()) return
+  db.exec('BEGIN')
+  try {
+    db.prepare('UPDATE journeys SET position = position + ?').run(draftJourneys.length)
+    const ins = db.prepare('INSERT OR IGNORE INTO journeys (slug, position, published, featured, data) VALUES (?, ?, 0, 0, ?)')
+    draftJourneys.forEach(({ slug, ...data }, i) => ins.run(slug, i, JSON.stringify(data)))
+    db.prepare("INSERT INTO settings (key, data) VALUES ('draft-journeys', 'true')").run()
+    db.exec('COMMIT')
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+}
+addDraftJourneys()
+
 // One-time: journeys from before real departure dates get their previous
 // auto-generated dates stored, so the admin can edit them from there.
 function suggestDepartures(j) {
@@ -241,9 +260,10 @@ export const listRedirects = () =>
 /** Everything the public site shows, in display order. Past departures drop off by themselves. */
 export function publicContent() {
   const now = new Date().toISOString().slice(0, 10)
+  const site = getSite()
   const tidy = ({ published: _p, position: _o, ...x }) => x
   return {
-    site: getSite(),
+    site: { ...site, visa: { ...site.visa, rules: publicRules(site.visa.rules) } }, // unconfirmed answers stay in the admin
     journeys: listJourneys().map((j) => ({ ...tidy(j), departures: (j.departures || []).filter((d) => d.date >= now) })),
     experiences: listExperiences().map(tidy),
     testimonials: listTestimonials().map(tidy),

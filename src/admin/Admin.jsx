@@ -243,7 +243,7 @@ function Journeys({ toast, startNew, clearStartNew }) {
                 {j.title}
                 {j.featured && <span className="rounded-full bg-sun/25 px-2 py-0.5 text-xs font-bold text-deep">Featured</span>}
                 {!j.published && <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-bold text-muted">Hidden</span>}
-                {j.published && j.onHome === false && !j.featured && <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-bold text-muted">Not on slider or map</span>}
+                {j.published && j.onHome === false && !j.featured && <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-bold text-muted">Not on the slider</span>}
               </p>
               <p className="truncate text-sm text-muted">
                 {j.place}, {j.region} · {j.days} days · from ${Number(j.price).toLocaleString()}
@@ -407,6 +407,7 @@ function Requests({ toast }) {
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('all')
   const [open, setOpen] = useState(null)
+  const name = useContent()?.site.brand.short
 
   const load = useCallback(() => {
     api('/admin/requests').then(setData).catch((e) => setError(e.message))
@@ -467,6 +468,7 @@ function Requests({ toast }) {
                 </p>
                 <p className="text-sm text-muted">
                   {r.departure ? `Departs ${showDate(r.departure)}` : r.month} · {r.days} days · {r.travellers} travellers · est. {money(r.total)}
+                  {r.channel === 'whatsapp' && <span className="ml-2 rounded-full bg-teal/15 px-2 py-0.5 text-xs font-semibold text-teal">WhatsApp</span>}
                   {r.hasAccount && <span className="ml-2 rounded-full bg-teal/15 px-2 py-0.5 text-xs font-semibold text-teal">Has account</span>}
                 </p>
               </button>
@@ -486,7 +488,7 @@ function Requests({ toast }) {
             {open === r.id && (
               <dl className="mt-4 grid gap-x-8 gap-y-3 rounded-md bg-sand/70 p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 {[
-                  ['Email', <a key="e" className="font-semibold text-teal underline" href={`mailto:${r.email}?subject=${encodeURIComponent(`Your DOKO trip ${r.ref}`)}`}>{r.email}</a>],
+                  ['Email', <a key="e" className="font-semibold text-teal underline" href={`mailto:${r.email}?subject=${encodeURIComponent(`Your ${name} trip ${r.ref}`)}`}>{r.email}</a>],
                   ...(r.departure ? [['Departure', showDate(r.departure)]] : []),
                   ['Landscapes', (r.landscapes || []).join(', ') || '—'],
                   ['Pace', <span key="p" className="capitalize">{r.pace}</span>],

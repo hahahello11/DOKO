@@ -1,4 +1,6 @@
 import { showDate } from '../src/lib/estimate.js'
+import { waLink } from '../src/lib/whatsapp.js'
+import { getSite } from './db.js'
 
 // Email bodies. Wording for visitors comes from the admin (Site content, Emails). Everything user-supplied is HTML-escaped.
 const esc = (s) =>
@@ -21,17 +23,20 @@ function rows(d) {
     ['Pace', d.pace],
     ['Comfort', d.comfort],
     ['Estimate', `${money(d.perPerson)} per person, ${money(d.total)} total`],
+    ...viaWhatsApp(d),
   ]
 }
 
-const layout = (title, inner) => `<!doctype html><html><body style="margin:0;background:#f6f1e7;font-family:Helvetica,Arial,sans-serif;color:#102a2a">
+const layout = (title, inner, { brand, words } = getSite()) => `<!doctype html><html><body style="margin:0;background:#f6f1e7;font-family:Helvetica,Arial,sans-serif;color:#102a2a">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fbf8f2">
-<tr><td style="background:#072626;color:#f6f1e7;padding:24px 32px;font-size:12px;letter-spacing:4px;font-weight:bold">DOKO&nbsp;&nbsp;<span style="color:#7fcfc8;font-weight:normal;letter-spacing:2px">TOURS &amp; TRAVELS</span></td></tr>
+<tr><td style="background:#072626;color:#f6f1e7;padding:24px 32px;font-size:12px;letter-spacing:4px;font-weight:bold">${esc(brand.short)}&nbsp;&nbsp;<span style="color:#7fcfc8;font-weight:normal;letter-spacing:2px">${esc(words.menu.tagline)}</span></td></tr>
 <tr><td style="padding:32px">
 <h1 style="font-family:Georgia,serif;font-weight:normal;font-size:30px;line-height:1.15;margin:0 0 16px">${title}</h1>
 ${inner}
 </td></tr></table></td></tr></table></body></html>`
+
+const viaWhatsApp = (d) => (d.channel === 'whatsapp' ? [['Reply on', 'WhatsApp']] : [])
 
 const table = (d) => tableOf(rows(d))
 
@@ -66,7 +71,7 @@ export function travellerEmail(d, words) {
   }
 }
 
-const enquiryRows = (d) => [['About', d.label], ...d.answers, ...(d.phone ? [['Phone', d.phone]] : []), ...(d.message ? [['Message', d.message]] : [])]
+const enquiryRows = (d) => [['About', d.label], ...d.answers, ...viaWhatsApp(d), ...(d.phone ? [['Phone', d.phone]] : []), ...(d.message ? [['Message', d.message]] : [])]
 
 export function enquiryNotice(d) {
   const list = enquiryRows(d)
@@ -92,6 +97,16 @@ export function enquiryConfirmation(d, words) {
     text: `Thank you, ${firstName(d.name)}.\n\n${fill(words.text, d)}\n\nAbout: ${d.label}\nReference: ${d.ref}\n\n${fill(words.note, d)}`,
   }
 }
+
+/** The message a visitor sends us on WhatsApp: the same details as the email to the owner. */
+function whatsAppMessage(d, { brand, words }, lines) {
+  if (d.channel !== 'whatsapp') return {}
+  const text = `${fill(words.whatsapp.hello, d)}\n\n${lines}`
+  return { whatsapp: waLink(brand.whatsapp, text.length > 1500 ? `${Array.from(text).slice(0, 1500).join('')}…` : text) }
+}
+const without = (list) => list.filter(([k]) => k !== 'Reply on').map(([k, v]) => `${k}: ${v}`).join('\n')
+export const planWhatsApp = (d, site) => whatsAppMessage(d, site, without([...rows(d), ...(d.notes ? [['Notes', d.notes]] : [])]))
+export const enquiryWhatsApp = (d, site) => whatsAppMessage(d, site, without(enquiryRows(d)))
 
 export function storyNotice(d) {
   const list = [['Trip', d.trip], ['Story', d.quote]]

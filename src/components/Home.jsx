@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useContent } from '../lib/store'
 import Hero from './Hero'
-import Manifesto from './Manifesto'
+import VisaSection from './VisaSection'
+import RecentTours from './RecentTours'
 import Atlas from './Atlas'
 import Destinations from './Destinations'
 import Journeys from './Journeys'
@@ -12,7 +13,7 @@ import Testimonials from './Testimonials'
 import Planner from './Planner'
 
 export default function Home({ ready, onReady, onOpen, preset, clearPreset }) {
-  const { testimonials, experiences, site } = useContent()
+  const { testimonials, experiences, site, chapters } = useContent()
   // Remount the hero when the admin changes the film list.
   const filmsKey = site.hero.clips.map((c) => c.video + c.small).join('|')
   useEffect(() => {
@@ -26,7 +27,8 @@ export default function Home({ ready, onReady, onOpen, preset, clearPreset }) {
     <>
       <main id="main" tabIndex={-1} className="outline-none">
         <Hero key={filmsKey} ready={ready} />
-        <Manifesto />
+        {chapters.visa && <VisaSection />}
+        {chapters.recent && <RecentTours />}
         <Destinations onOpen={onOpen} />
         <Atlas onOpen={onOpen} />
         <Journeys onOpen={onOpen} />

@@ -10,6 +10,7 @@ const links = [
   { id: 'atlas', word: 'atlas' },
   { id: 'experiences', word: 'experiences', menuOnly: true },
   { id: 'voices', word: 'stories' },
+  { href: '/visa', word: 'visa' },
   { href: '/services', word: 'services' },
   { href: '/contact', word: 'contact' },
 ]
@@ -82,11 +83,11 @@ export default function Nav({ goTo, solid = false }) {
               go('top')
             }}
             className="flex items-center gap-2 text-sand"
-            aria-label="DOKO Tours and Travels, home"
+            aria-label={`${brand.name}, home`}
           >
             <Logo />
-            <span className="text-sm font-bold tracking-[0.3em]">DOKO</span>
-            <span className="hidden text-[0.65rem] tracking-[0.2em] text-sand/70 sm:inline">{w.tagline}</span>
+            <span className="text-sm font-bold tracking-[0.3em]">{brand.short}</span>
+            <span className="hidden text-[0.65rem] tracking-[0.2em] text-sand/70 sm:inline lg:hidden xl:inline">{w.tagline}</span>
           </a>
 
           <ul className="hidden items-center gap-7 lg:flex">

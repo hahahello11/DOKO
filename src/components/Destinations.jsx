@@ -49,7 +49,7 @@ export default function Destinations({ onOpen }) {
   return (
     <section ref={root} id="destinations" aria-labelledby="dest-title" className="relative overflow-hidden bg-ocean px-5 pb-20 pt-10 text-sand md:px-10 md:pb-28 md:pt-14">
       <div className="mx-auto max-w-[1600px]">
-        <ChapterLine n="02" title={sec.chapter} light className="mb-14 md:mb-16" />
+        <ChapterLine of="destinations" title={sec.chapter} light className="mb-14 md:mb-16" />
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-4 lg:flex lg:flex-col lg:justify-between">
             <div>

@@ -46,7 +46,7 @@ export default function Itinerary({ onOpen }) {
   return (
     <section ref={root} id="itinerary" aria-labelledby="itin-title" className="relative bg-deep text-sand">
       <div className="px-5 py-10 md:px-10 md:py-14">
-        <ChapterLine n="05" title={sec.chapter} light className="mx-auto max-w-[1600px]" />
+        <ChapterLine of="itinerary" title={sec.chapter} light className="mx-auto max-w-[1600px]" />
       </div>
       <div className="mx-auto grid max-w-[1600px] lg:grid-cols-2">
         <div className="relative h-[60vh] overflow-hidden lg:sticky lg:top-0 lg:h-screen">

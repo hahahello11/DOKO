@@ -17,7 +17,7 @@ const slide = {
 
 export default function Atlas({ onOpen }) {
   const root = useRef(null)
-  const { homeJourneys: journeys, featured, site } = useContent()
+  const { journeys, featured, site } = useContent()
   const { tours, buttons } = site.words
   const sec = site.sections.atlas
   const [active, setActive] = useState(featured.slug)
@@ -47,7 +47,7 @@ export default function Atlas({ onOpen }) {
   return (
     <section ref={root} id="atlas" aria-labelledby="atlas-title" className="relative bg-shell px-5 pb-28 pt-10 md:px-10 md:pb-48 md:pt-14">
       <div className="mx-auto max-w-[1600px]">
-        <ChapterLine n="03" title={sec.chapter} />
+        <ChapterLine of="atlas" title={sec.chapter} />
         <div className="grid gap-8 md:grid-cols-12 md:items-end">
           <div className="md:col-span-7">
             <h2 id="atlas-title" className="display text-6xl text-ink md:text-8xl">
@@ -65,7 +65,7 @@ export default function Atlas({ onOpen }) {
         <div className="mt-14 grid gap-8 lg:grid-cols-12">
           <div data-map className="flex items-center justify-center lg:col-span-8">
             <div className="w-full max-w-[40rem]">
-            <Globe places={order} active={current.slug} onPick={pick} onOpen={onOpen} label="Globe of DOKO destinations" />
+            <Globe places={order} active={current.slug} onPick={pick} onOpen={onOpen} label={`${site.brand.short}: ${sec.chapter}`} />
             </div>
           </div>
 

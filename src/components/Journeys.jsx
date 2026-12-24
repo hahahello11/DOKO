@@ -60,7 +60,7 @@ export default function Journeys({ onOpen }) {
   return (
     <section ref={root} id="journeys" aria-labelledby="journeys-title" className="relative bg-sand px-5 pb-28 pt-10 md:px-10 md:pb-48 md:pt-14">
       <div className="mx-auto max-w-[1600px]">
-        <ChapterLine n="04" title={sec.chapter} />
+        <ChapterLine of="journeys" title={sec.chapter} />
         <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
           <div>
             <h2 id="journeys-title" className="display text-6xl text-ink md:text-8xl">

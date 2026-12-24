@@ -5,9 +5,10 @@ import { api } from '../lib/api'
 import { navigate } from '../lib/nav'
 import { useAuth, useContent } from '../lib/store'
 import PageHeader from './PageHeader'
+import SendWay, { OpenWhatsApp } from './SendWay'
 
-const blank = { from: '', to: '', start: '', end: '', travellers: 2, message: '', phone: '', name: '', email: '' }
-const ORDER = ['from', 'to', 'start', 'end', 'travellers', 'name', 'email', 'phone', 'message']
+const blank = { from: '', to: '', purpose: '', start: '', end: '', travellers: 2, message: '', phone: '', name: '', email: '' }
+const ORDER = ['from', 'to', 'purpose', 'start', 'end', 'travellers', 'name', 'email', 'phone', 'message']
 const today = () => {
   const d = new Date()
   return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
@@ -28,11 +29,13 @@ export function Field({ id, label, optional, error, multiline, ...props }) {
   )
 }
 
-export function EnquiryForm({ service }) {
+/** `preset` fills in answers the visitor has already given, such as in the visa checker. */
+export function EnquiryForm({ service, preset }) {
   const { user } = useAuth()
   const { site } = useContent()
   const { enquiry: w, buttons, planner, menu } = site.words
   const [f, setF] = useState(blank)
+  const [channel, setChannel] = useState('')
   const [website, setWebsite] = useState('')
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('idle') // idle | sending | sent
@@ -52,6 +55,9 @@ export function EnquiryForm({ service }) {
     setFailure('')
     setStatus('idle')
   }, [service])
+  useEffect(() => {
+    if (preset) setF((x) => ({ ...x, ...preset }))
+  }, [preset])
   useEffect(() => {
     if (status === 'sent') done.current?.focus()
   }, [status])
@@ -81,10 +87,10 @@ export function EnquiryForm({ service }) {
     setStatus('sending')
     setFailure('')
     try {
-      const r = await api('/enquiry', { method: 'POST', body: { ...f, travellers: Number(f.travellers), service, website } })
+      const r = await api('/enquiry', { method: 'POST', body: { ...f, travellers: Number(f.travellers), service, channel, website } })
       setSent(r)
       setStatus('sent')
-      setF((x) => ({ ...blank, name: x.name, email: x.email, phone: x.phone }))
+      setF((x) => ({ ...blank, ...preset, name: x.name, email: x.email, phone: x.phone }))
     } catch (err) {
       setStatus('idle')
       setFailure(err.message)
@@ -97,8 +103,9 @@ export function EnquiryForm({ service }) {
       <div ref={done} tabIndex={-1} role="status" className="outline-none">
         <h2 className="display text-4xl text-ink md:text-5xl">{w.thanks}</h2>
         <p className="mt-5 max-w-lg text-muted">
-          {w.soon} {sent.emailed && planner.confirmation}
+          {sent.whatsapp ? site.words.whatsapp.last : w.soon} {sent.emailed && planner.confirmation}
         </p>
+        {sent.whatsapp && <OpenWhatsApp href={sent.whatsapp} />}
         {sent.ref && <p className="mt-4 font-semibold text-ink">{planner.reference.replaceAll('{ref}', sent.ref)}</p>}
         <button type="button" onClick={() => setStatus('idle')} className="mt-8 min-h-12 border border-ink/25 px-6 font-medium text-ink transition-colors hover:border-ocean">{buttons.sendAnother}</button>
       </div>
@@ -121,6 +128,15 @@ export function EnquiryForm({ service }) {
       <div className="grid gap-x-8 gap-y-7 sm:grid-cols-2">
         {fields.from && <Field label={fields.from} optional={opt('from')} maxLength={100} {...bind('from')} />}
         {fields.to && <Field label={fields.to} optional={opt('to')} maxLength={100} {...bind('to')} />}
+        {fields.purpose && (
+          <div>
+            <label htmlFor="enq-purpose" className="block font-medium text-ink">{fields.purpose} <span className="font-normal text-muted">(optional)</span></label>
+            <select id="enq-purpose" value={f.purpose} onChange={bind('purpose').onChange} className={inputCls()}>
+              <option value=""></option>
+              {site.lists.purposes.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+            </select>
+          </div>
+        )}
         {fields.start && <Field label={fields.start} optional={opt('start')} type="date" min={today()} {...bind('start')} />}
         {fields.end && <Field label={fields.end} optional={opt('end')} type="date" min={f.start || today()} {...bind('end')} />}
         {fields.travellers && <Field label={fields.travellers} type="number" min={1} max={50} {...bind('travellers')} />}
@@ -128,6 +144,7 @@ export function EnquiryForm({ service }) {
         <Field label={planner.email} type="email" autoComplete="email" maxLength={160} {...bind('email')} />
         <Field label={w.phone} optional type="tel" autoComplete="tel" maxLength={40} {...bind('phone')} />
         <Field label={service === 'general' ? w.message : planner.notes} optional={opt('message')} multiline rows={3} maxLength={2000} {...bind('message')} />
+        <div className="sm:col-span-2"><SendWay name="enq-channel" value={channel} onChange={setChannel} /></div>
       </div>
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label htmlFor="enq-website">Website</label>

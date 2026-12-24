@@ -30,7 +30,7 @@ export default function Experiences() {
   return (
     <section ref={root} id="experiences" aria-labelledby="exp-title" className="relative overflow-hidden bg-shell px-5 pb-20 pt-10 md:px-10 md:pb-28 md:pt-14">
       <div className="mx-auto max-w-[1600px]">
-        <ChapterLine n="06" title={sec.chapter} className="mb-10 md:mb-14" />
+        <ChapterLine of="experiences" title={sec.chapter} className="mb-10 md:mb-14" />
         <h2 id="exp-title" className="display text-5xl text-ink md:text-7xl">
           <Heading h={sec} />
         </h2>

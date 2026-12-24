@@ -6,6 +6,7 @@ import { feature } from 'topojson-client'
 import land110 from 'world-atlas/land-110m.json'
 import { gsap } from 'gsap'
 import { prefersReducedMotion } from '../lib/scroll'
+import { spread } from '../lib/route'
 
 const SIZE = 640
 const MID = SIZE / 2
@@ -78,10 +79,11 @@ function placeLabels(points, first) {
 export default function Globe({ places, active, onPick, onOpen, label }) {
   const svg = useRef(null)
   const here = places.find((p) => p.slug === active) || places[0]
-  const coords = useMemo(() => places.map((p) => p.coords), [places])
+  const coords = useMemo(() => spread(places), [places])
+  const aim = coords[places.indexOf(here)]
   // Starts a little to the west, so the globe turns into place when it is first seen.
   const view = useRef(null)
-  if (!view.current) view.current = { lng: here.coords[0] - 80, lat: lean(here.coords[1]), drawn: 0 }
+  if (!view.current) view.current = { lng: aim[0] - 80, lat: lean(aim[1]), drawn: 0 }
   const [seen, setSeen] = useState(false)
   const [spots, setSpots] = useState({}) // empty while the globe moves
   const [unit, setUnit] = useState(1) // drawing units per screen pixel
@@ -111,8 +113,8 @@ export default function Globe({ places, active, onPick, onOpen, label }) {
   const inView = useCallback(() => {
     const v = view.current
     const projection = looking(v)
-    return places.filter((p) => geoDistance(p.coords, [v.lng, v.lat]) < 1.4).map((p) => ({ ...p, xy: projection(p.coords) }))
-  }, [places])
+    return places.map((p, i) => ({ ...p, at: coords[i] })).filter((p) => geoDistance(p.at, [v.lng, v.lat]) < 1.4).map((p) => ({ ...p, xy: projection(p.at) }))
+  }, [places, coords])
   const settle = useCallback(() => setSpots(placeLabels(inView(), active)), [inView, active])
 
   useEffect(() => {
@@ -131,7 +133,7 @@ export default function Globe({ places, active, onPick, onOpen, label }) {
   useEffect(() => {
     if (!seen) return
     const v = view.current
-    const to = { lng: v.lng + shortWay(here.coords[0] - v.lng), lat: lean(here.coords[1]), drawn: 1 }
+    const to = { lng: v.lng + shortWay(aim[0] - v.lng), lat: lean(aim[1]), drawn: 1 }
     if (prefersReducedMotion()) {
       Object.assign(v, to)
       draw()
@@ -142,7 +144,7 @@ export default function Globe({ places, active, onPick, onOpen, label }) {
     if (far > 0.01) setSpots({})
     turn.current = gsap.to(v, { ...to, duration: v.drawn < 1 ? 2.8 : 0.6 + far * 0.5, ease: 'power2.inOut', onUpdate: draw, onComplete: settle })
     return () => turn.current.kill()
-  }, [seen, here, draw, settle])
+  }, [seen, aim, draw, settle])
 
   // Spin by hand: any direction with a mouse, sideways with a finger so the page still scrolls.
   const grab = useRef(null)

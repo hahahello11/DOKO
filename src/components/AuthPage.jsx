@@ -187,7 +187,7 @@ export default function AuthPage({ mode, params }) {
 
           <p className="mt-10 text-sm text-muted">
             {mode === 'login' && (
-              <>New to DOKO? <a href={`/signup${next !== '/account' ? `?next=${encodeURIComponent(next)}` : ''}`} className="link-underline font-semibold text-teal">Create an account</a></>
+              <>{w.newHere} <a href={`/signup${next !== '/account' ? `?next=${encodeURIComponent(next)}` : ''}`} className="link-underline font-semibold text-teal">Create an account</a></>
             )}
             {mode === 'signup' && (
               <>Already travelling with us? <a href={`/login${next !== '/account' ? `?next=${encodeURIComponent(next)}` : ''}`} className="link-underline font-semibold text-teal">Sign in</a></>

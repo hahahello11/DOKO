@@ -36,7 +36,7 @@ export default function Testimonials() {
     >
       {site.sections.testimonials.photo && <img src={img(site.sections.testimonials.photo, 1920)} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-15 mix-blend-luminosity" />}
       <div className="relative mx-auto max-w-[1600px]">
-        <ChapterLine n="07" title={site.sections.testimonials.chapter} light className="" />
+        <ChapterLine of="testimonials" title={site.sections.testimonials.chapter} light className="" />
         <h2 id="voices-title" className="sr-only">Testimonials</h2>
 
         <div {...press} className="mt-14 min-h-[22rem] [-webkit-touch-callout:none] md:mt-20 md:min-h-[26rem] [@media(hover:none)]:select-none" aria-live={running ? 'off' : 'polite'}>

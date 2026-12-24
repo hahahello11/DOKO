@@ -142,7 +142,7 @@ export default function JourneyEditor({ item, onClose, onSaved }) {
         <Chips label="Activities (filters on the Tours page)" options={activities} value={f.activities} onChange={set('activities')} error={errors.activities} />
         <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
           <input type="checkbox" checked={f.onHome !== false} onChange={(e) => setF((x) => ({ ...x, onHome: e.target.checked }))} className="h-4 w-4 accent-[#0b3a3a]" />
-          Show in the home page slider and on the Atlas map (the tour list and Tours page show every live journey either way)
+          Show in the home page places slider (the globe, the tour list and the Tours page show every live journey either way)
         </label>
         <Chips label="Best months to travel" options={months} value={f.months} onChange={set('months')} error={errors.months} />
       </Section>

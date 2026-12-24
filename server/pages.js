@@ -27,7 +27,7 @@ function describe(route, content) {
 
 // Which file draws each page. App.jsx loads the same ones on demand.
 const SOURCE = {
-  home: 'components/Home', journey: 'components/TourDetail', tours: 'components/Tours', services: 'components/Enquiry', account: 'components/Account',
+  home: 'components/Home', journey: 'components/TourDetail', tours: 'components/Tours', services: 'components/Enquiry', visa: 'components/Visa', account: 'components/Account',
   login: 'components/AuthPage', signup: 'components/AuthPage', forgot: 'components/AuthPage', reset: 'components/AuthPage',
   about: 'components/InfoPages', contact: 'components/InfoPages', faq: 'components/InfoPages', terms: 'components/InfoPages', privacy: 'components/InfoPages', admin: 'admin/Admin',
 }

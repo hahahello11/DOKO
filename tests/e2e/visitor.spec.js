@@ -29,7 +29,7 @@ test('a departure goes from the tour page into the planner, the admin and My tri
 })
 
 test('a tour longer than 21 days can be planned at its own length', async ({ page, admin }) => {
-  const [first] = (await admin('/journeys')).items
+  const first = (await admin('/journeys')).items.find((j) => j.slug === 'khumbu')
   const slug = `long-${Date.now()}`
   await admin('/journeys', 'POST', { ...first, slug, title: 'The Long Way', days: 24, price: 9000, departures: [] })
   await page.goto(`/tours/${slug}`)
@@ -48,7 +48,7 @@ test('a problem found by the server opens the step where it can be fixed', async
   await expect(p.getByRole('button', { name: 'More travellers' })).toBeVisible()
   await p.getByRole('button', { name: 'Continue' }).click()
   await p.getByLabel('Full name').fill('A')
-  await p.getByLabel('Email').fill('a@example.com')
+  await p.getByRole('textbox', { name: 'Email' }).fill('a@example.com')
   await p.getByRole('button', { name: 'Request my itinerary' }).click()
   await expect(p.locator('#days-err')).toHaveText('Length must be 5 to 21 days.')
 })
@@ -119,7 +119,7 @@ test('a destination can be picked from the list, and matches are recommended', a
   await p.getByRole('button', { name: 'More travellers' }).waitFor()
   await p.getByRole('button', { name: 'Continue' }).click()
   await p.getByLabel('Full name').fill('List Picker')
-  await p.getByLabel('Email').fill(`list${Date.now()}@example.com`)
+  await p.getByRole('textbox', { name: 'Email' }).fill(`list${Date.now()}@example.com`)
   await p.getByRole('button', { name: 'Request my itinerary' }).click()
   await expect(p.getByRole('status')).toContainText('DK-')
   expect((await admin('/requests')).items.find((r) => r.name === 'List Picker').slug).toBe('lofoten')
@@ -199,7 +199,7 @@ test.describe('loading screen', () => {
     await page.goto('/about')
     const intro = page.getByRole('status', { name: /^Loading/ })
     await expect(intro).toBeVisible()
-    expect((await intro.innerText()).replace(/[\s\d]|Est\./g, '')).toBe('DOKO') // no other name
+    expect((await intro.innerText()).replace(/[\s\d]|Est\./g, '')).toBe('DOKOTOURS') // no other name
     await expect(intro).toBeHidden({ timeout: 8000 })
     await page.goto('/faq')
     await settle(page)
@@ -234,7 +234,7 @@ for (const [width, height] of [[320, 568], [375, 640]])
     await planner.getByRole('button', { name: 'More travellers' }).waitFor()
     await planner.getByRole('button', { name: 'Continue' }).click()
     await planner.getByLabel('Full name').fill('Small Phone')
-    await planner.getByLabel(/email/i).first().fill(`small${Date.now()}@example.com`)
+    await planner.getByRole('textbox', { name: 'Email' }).fill(`small${Date.now()}@example.com`)
     await planner.getByRole('button', { name: 'Request my itinerary' }).click()
     await planner.getByText(/DK-\w+/).waitFor()
     await page.waitForTimeout(1500) // scrolling finishes
@@ -246,3 +246,56 @@ for (const [width, height] of [[320, 568], [375, 640]])
     expect(top).toBeGreaterThanOrEqual(header)
     expect(bottom).toBeLessThanOrEqual(height)
   })
+
+test('the visa checker follows the visitor to the form', async ({ page, admin }) => {
+  await page.goto('/')
+  const v = page.locator('#visa')
+  await expect(v.getByLabel('Passport')).toHaveValue('Israel')
+  await v.getByRole('button', { name: 'Greece', exact: true }).click()
+  await expect(v.getByLabel('Going to')).toHaveValue('Greece')
+  await expect(v.locator('h3')).toHaveText('Let us check this one.') // nothing is claimed before the admin confirms it
+  // Someone coming to Israel: the destination follows the passport.
+  await v.getByLabel('Passport').selectOption('France')
+  await expect(v.getByLabel('Going to')).toHaveValue('Israel')
+  await v.getByLabel('For', { exact: true }).selectOption('business')
+  await v.getByRole('link', { name: 'Ask us to handle it' }).click()
+  await expect(page).toHaveURL(/\/visa\?/)
+  const form = page.locator('#ask')
+  await expect(form.getByLabel('Passport country')).toHaveValue('France')
+  await expect(form).toBeInViewport()
+  await expect(form.getByLabel('Travelling to')).toHaveValue('Israel')
+  await expect(form.getByLabel('Reason for travel')).toHaveValue('business')
+  await form.getByLabel('Full name').fill('Visa Asker')
+  await form.getByRole('textbox', { name: 'Email' }).fill(`visa${Date.now()}@example.com`)
+  await form.getByRole('button', { name: 'Send enquiry' }).click()
+  await expect(form.getByRole('status')).toContainText('EQ-')
+  const saved = (await admin('/enquiries')).items.find((x) => x.name === 'Visa Asker')
+  expect(saved.answers).toContainEqual(['Reason for travel', 'Business'])
+})
+
+test('the globe has a pin for every live tour', async ({ page }) => {
+  await page.goto('/')
+  const { journeys } = await (await page.request.get('/api/content')).json()
+  await expect(page.locator('[data-pin]')).toHaveCount(journeys.length)
+  await expect(page.locator('[data-pin][aria-label^="Chitwan"]')).toHaveCount(1) // left out of the places slider
+})
+
+test.describe('recent tours in motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+  test('the photo changes by itself, and waits while it is held', async ({ page }) => {
+    await page.goto('/')
+    await settle(page)
+    const photo = page.locator('#recent [role=group] > div').first()
+    const place = page.locator('#recent h3')
+    await photo.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await page.waitForTimeout(800)
+    const b = await photo.boundingBox()
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    await page.mouse.down()
+    const first = await place.innerText()
+    await page.waitForTimeout(6000)
+    expect(await place.innerText()).toBe(first)
+    await page.mouse.up()
+    await expect(place).not.toHaveText(first, { timeout: 8000 })
+  })
+})

@@ -52,7 +52,7 @@ test('loading screen switch, wording and lists save; blank wording returns to th
   assert.equal(got.words.buttons.explore, 'Look around')
   assert.equal(got.words.buttons.back, 'Back')
   assert.deepEqual(got.lists.activities.at(-1), { id: 'star-gazing', label: 'Star gazing' })
-  const j = (await s.call('/api/admin/journeys', { as: admin })).json.items[0]
+  const j = (await s.call('/api/admin/journeys', { as: admin })).json.items.find((x) => x.slug === 'khumbu')
   await s.call(`/api/admin/journeys/${j.id}`, { method: 'PUT', body: { ...j, activities: ['star-gazing', 'bogus'] }, as: admin })
   assert.deepEqual((await s.call('/api/content')).json.journeys.find((y) => y.id === j.id).activities, ['star-gazing'])
 })
@@ -80,6 +80,7 @@ test('an older database is backed up before it is upgraded, and keeps its edits'
   const db = new DatabaseSync(file)
   db.exec("PRAGMA user_version = 0; DROP TABLE IF EXISTS subscribers; DROP TABLE IF EXISTS slug_redirects; DELETE FROM journeys WHERE slug = 'bali'")
   // The review table as it was, and a site saved with the old standard timing for places but its own for reviews.
+  db.exec("DELETE FROM settings WHERE key = 'draft-journeys'; DELETE FROM journeys WHERE published = 0")
   db.exec('ALTER TABLE testimonials DROP COLUMN waiting; ALTER TABLE testimonials DROP COLUMN email')
   db.prepare("INSERT INTO settings (key, data) VALUES ('site', ?)").run(JSON.stringify({ sections: { destinations: { seconds: 5 }, testimonials: { seconds: 12 } } }))
   db.close()
@@ -87,6 +88,33 @@ test('an older database is backed up before it is upgraded, and keeps its edits'
   assert.equal((await again.call('/api/content')).json.journeys.length, 20)
   const { site: upgraded, testimonials } = (await again.call('/api/content')).json
   assert.deepEqual([upgraded.sections.destinations.seconds, upgraded.sections.testimonials.seconds, testimonials.length], [3, 12, 3])
+  // The new tours come first, hidden. Deleted ones stay deleted at the next start.
+  const as = await again.admin()
+  const { items } = (await again.call('/api/admin/journeys', { as })).json
+  assert.deepEqual([items.length, items.slice(0, 8).every((x) => !x.published), items[8].slug], [28, true, 'khumbu'])
   assert.ok(readdirSync(path.join(old.dir, 'backups')).some((f) => f.startsWith('before-upgrade')))
   await again.stop()
+})
+
+test('visa answers reach visitors only once they are confirmed', async () => {
+  const x = await site()
+  const i = x.visa.rules.findIndex((r) => r.from === 'Israel' && r.to === 'Italy')
+  Object.assign(x.visa.rules[i], { kind: 'none', fee: 'SECRET-FEE', note: 'Up to 90 days.' })
+  assert.equal((await save(x)).status, 200)
+  const seen = async () => (await s.call('/api/content')).json.site.visa.rules[i]
+  assert.deepEqual(await seen(), { from: 'Israel', to: 'Italy', purpose: '', confirmed: false })
+  x.visa.rules[i].confirmed = true
+  await save(x)
+  assert.equal((await seen()).fee, 'SECRET-FEE')
+
+  const wrong = await site()
+  wrong.visa.rules = [{ from: 'Israel', to: 'Italy', kind: 'none' }, { from: 'israel', to: 'ITALY', kind: 'visa' }, { from: 'Israel', to: '' }, { from: 'A', to: 'B', confirmed: true }]
+  wrong.recent.photos = [{ image: 'not a photo', place: '', alt: 'x' }, {}]
+  assert.deepEqual(Object.keys((await save(wrong)).json.errors).sort(), ['recent.photos.0.image', 'recent.photos.0.place', 'visa.rules.1.to', 'visa.rules.2.to', 'visa.rules.3.kind'])
+})
+
+test('the draft tours can be saved and published as they are', async () => {
+  const drafts = (await s.call('/api/admin/journeys', { as: admin })).json.items.filter((j) => !j.published)
+  assert.deepEqual(drafts.map((j) => j.region), ['Israel', 'Israel', 'Israel', 'United Kingdom', 'United Kingdom', 'Spain', 'Greece', 'Switzerland'])
+  for (const j of drafts) assert.equal((await s.call(`/api/admin/journeys/${j.id}`, { method: 'PUT', body: j, as: admin })).status, 200, j.slug)
 })

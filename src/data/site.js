@@ -5,9 +5,12 @@
 // A line break inside any text ("\n") becomes a line break on the page.
 // "{count}" becomes the number of live journeys, "{Count}" the number in words.
 
+const visaRule = (from, to, kind) => ({ from, to, purpose: '', kind, stay: '', time: '', fee: '', papers: '', note: '', checked: '', confirmed: false })
+
 export const SITE_DEFAULTS = {
   brand: {
     name: 'DOKO Tours & Travels',
+    short: 'DOKO', // beside the logo and at the top of emails
     since: '2009',
     about: 'DOKO Tours & Travels. Small-group journeys since 2009, led by people from the places you visit.',
     email: 'hello@doko.travel',
@@ -15,6 +18,9 @@ export const SITE_DEFAULTS = {
     offices: 'Kathmandu · Lisbon',
     hours: 'Monday to Friday, 9:00 to 17:30',
     loader: true, // show the loading screen, once per visit
+    loaderName: 'DOKO TOURS',
+    whatsapp: '', // with the country code, such as +972 52 123 4567
+    contactBy: 'choose', // how requests are sent: choose (the visitor picks), email or whatsapp
   },
   seo: {
     title: 'DOKO Tours & Travels: Go where the map goes quiet',
@@ -56,21 +62,48 @@ export const SITE_DEFAULTS = {
       },
     ],
   },
-  manifesto: {
-    chapter: 'Our way',
-    text: 'We plan journeys the way a documentary is filmed: patiently, at first light, with people who know the place. Fewer stops, longer stays, and time to look properly.',
-    image1: '1544735716-392fe2489ffa',
-    alt1: 'Prayer flags on a stupa beneath Himalayan peaks',
-    image2: '1569314516237-411aa03c2a44',
-    alt2: 'Cliffside houses of Positano facing the sea',
-    caption2: 'Positano, from the Path of the Gods.',
-    stats: [
-      { value: '17', label: 'years on the trail' },
-      { value: '12', label: 'travellers, at most' },
-      { value: '96%', label: 'travel with us again' },
+  // The visa checker. Answers show only once the admin has confirmed them; until then visitors are asked to write.
+  // These are a starting list for the team to check, not advice.
+  visa: {
+    from: 'Israel',
+    to: 'United Kingdom',
+    papers: 'Passport, valid well beyond your return date\nReturn or onward ticket\nWhere you will stay\nProof that you can pay for the trip',
+    rules: [
+      ...[
+        ['United Kingdom', 'online'], ['Italy', 'none'], ['France', 'none'], ['Germany', 'none'], ['Spain', 'none'], ['Greece', 'none'], ['Switzerland', 'none'], ['Norway', 'none'], ['Iceland', 'none'],
+        ['United States', 'online'], ['Canada', 'online'], ['India', 'visa'], ['Nepal', 'arrival'], ['Thailand', 'none'], ['Vietnam', 'visa'], ['Japan', 'none'],
+      ].map(([to, kind]) => visaRule('Israel', to, kind)),
+      ...[['United Kingdom', 'online'], ['France', 'online'], ['Germany', 'online'], ['United States', 'online'], ['India', 'visa']].map(([from, kind]) => visaRule(from, 'Israel', kind)),
+    ],
+  },
+  // Photos in "Recent tours", in order. `when` is free text, such as "March 2027".
+  recent: {
+    photos: [
+      { image: '1544735716-392fe2489ffa', alt: 'Prayer flags on a stupa beneath Himalayan peaks', place: 'Khumbu, Nepal', when: 'Sample photo', text: 'First light, before the trail wakes up.' },
+      { image: '1569314516237-411aa03c2a44', alt: 'Cliffside houses of Positano facing the sea', place: 'Positano, Italy', when: 'Sample photo', text: 'Down from the Path of the Gods, in time for lunch.' },
+      { image: '1682406187130-84561b4e0e78', alt: 'A green hillside of rice terraces and palm trees in Bali', place: 'Bali, Indonesia', when: 'Sample photo', text: 'A slow morning between the rice terraces.' },
+      { image: '1574236170880-fbbca132d83d', alt: 'The Chureito Pagoda with Mount Fuji behind it', place: 'Fuji, Japan', when: 'Sample photo', text: 'Four hundred steps, and then this.' },
+      { image: '1574545190393-e60e486e9d6a', alt: 'Footprints crossing orange sand dunes', place: 'Sahara, Morocco', when: 'Sample photo', text: 'The only footprints that morning were ours.' },
     ],
   },
   sections: {
+    visa: {
+      show: true,
+      chapter: 'Visa services',
+      before: 'The paperwork,\n',
+      accent: 'taken care of.',
+      after: '',
+      intro: 'Tell us which passport you hold and where you are going. We will show what you need, and we can handle the rest.',
+    },
+    recent: {
+      show: true,
+      chapter: 'Recent tours',
+      before: 'Just back ',
+      accent: 'from here.',
+      after: '',
+      intro: 'A few frames from journeys that have just come home.',
+      seconds: 5,
+    },
     destinations: {
       chapter: 'Destinations',
       before: '{Count} places\n',
@@ -159,6 +192,18 @@ Most people come to us for a complete journey. We can also look after the parts 
         { id: 'insurance', label: 'Travel insurance', text: 'Cover suited to your route, including treks at altitude.' },
       ],
     },
+    visa: {
+      title: 'Visas, without the worry.',
+      intro: 'Whether you are leaving Israel, coming to visit, or going somewhere else entirely, we look after the forms, the papers and the appointments.',
+      stepsTitle: 'How it works',
+      steps: [
+        { title: 'Tell us your plan', text: 'Your passport, where you are going, when, and why.' },
+        { title: 'We confirm the rules', text: 'We check what applies on your dates and send you one clear list.' },
+        { title: 'We prepare the papers', text: 'You send us copies. We fill in the forms and check every page.' },
+        { title: 'You travel', text: 'We follow the application and tell you as soon as there is an answer.' },
+      ],
+      formTitle: 'Ask us to handle it.',
+    },
     faq: {
       title: 'Good questions.',
       intro: 'The things people ask us most. If yours is not here, write to us.',
@@ -237,13 +282,20 @@ Write to us to see, correct or delete what we hold about you.`,
       { id: 'adventure', label: 'Adventure' },
       { id: 'family', label: 'Family' },
     ],
+    // Reasons for travel in the visa checker
+    purposes: [
+      { id: 'holiday', label: 'Holiday' },
+      { id: 'family', label: 'Visiting family' },
+      { id: 'business', label: 'Business' },
+      { id: 'study', label: 'Study' },
+    ],
   },
   // Questions on each enquiry form. Which ones exist, and which are required, is in content.js.
   forms: {
     flights: { from: 'Flying from', to: 'Flying to', start: 'Departure date', end: 'Return date', travellers: 'Travellers' },
     hotels: { to: 'Town or city', start: 'Check-in', end: 'Check-out', travellers: 'Guests' },
     car: { from: 'Pick-up place', to: 'Drop-off place', start: 'Pick-up date', end: 'Return date' },
-    visa: { from: 'Passport country', to: 'Travelling to', start: 'Travel date', travellers: 'Travellers' },
+    visa: { from: 'Passport country', to: 'Travelling to', purpose: 'Reason for travel', start: 'Travel date', travellers: 'Travellers' },
     insurance: { to: 'Travelling to', start: 'Leaving', end: 'Returning', travellers: 'Travellers' },
   },
   // Emails to visitors. {name}, {place} and {ref} are filled in.
@@ -268,7 +320,7 @@ Write to us to see, correct or delete what we hold about you.`,
   // Small fixed wording. The admin builds one field per line here, so adding a line adds its field.
   words: {
     menu: {
-      destinations: 'Destinations', tours: 'Tours', atlas: 'Atlas', experiences: 'Experiences', stories: 'Stories', services: 'Services', contact: 'Contact', plan: 'Plan a trip',
+      destinations: 'Destinations', tours: 'Tours', atlas: 'Atlas', experiences: 'Experiences', stories: 'Stories', visa: 'Visas', services: 'Services', contact: 'Contact', plan: 'Plan a trip',
       journeys: 'Journeys', signIn: 'Sign in', myTrips: 'My trips', about: 'About us', faq: 'FAQ', allTours: 'All tours', terms: 'Terms', privacy: 'Privacy', staff: 'Staff sign-in',
       tagline: 'TOURS & TRAVELS', photoCredits: 'Photo credits',
     },
@@ -296,12 +348,23 @@ Write to us to see, correct or delete what we hold about you.`,
       share: 'Share your story', title: 'Tell us how it was.', intro: 'A few sentences are plenty. We read every story before it appears here.', trip: 'Your trip', tripHint: 'For example: Khumbu, April', story: 'Your story',
       emailNote: 'Only we see this.', send: 'Send my story', thanks: 'Thank you for telling us.', soon: 'We will read it, and it will appear here once we have.', close: 'Close',
     },
+    visa: {
+      passport: 'Passport', to: 'Going to', purpose: 'For', other: 'Another country', often: 'Often asked',
+      none: 'No visa needed', online: 'Online permit needed', arrival: 'Visa on arrival', visa: 'Visa needed', ask: 'Let us check this one.',
+      askText: 'The answer depends on your dates and your case. Send us your plan and we will confirm exactly what you need.',
+      stay: 'Stay', time: 'Usual time', fee: 'Our fee', papers: 'Papers to prepare', common: 'Papers most trips need', checked: 'Checked {date}',
+      note: 'Rules change without notice. We confirm them again before you apply.', handle: 'Ask us to handle it', more: 'How our visa service works',
+    },
+    whatsapp: {
+      how: 'How would you like to send it?', email: 'Email', whatsapp: 'WhatsApp', hello: 'Hello, this is {name}. My reference is {ref}.',
+      last: 'Your request is saved. One last step: send it to us on WhatsApp, and we will answer you there.', open: 'Send on WhatsApp', chat: 'Chat on WhatsApp',
+    },
     enquiry: {
       need: 'What do you need?', general: 'General question', phone: 'Phone', message: 'Your message', thanks: 'Thank you. We have it.', soon: 'We will write back soon. Nothing has been booked or charged.',
       privacy: 'We use your details only to answer you.', contactForm: 'Send us a message', offices: 'Our offices', hours: 'Opening hours', wondering: 'Still wondering?', write: 'Write to us',
     },
     account: {
-      loginOver: 'Welcome back', login: 'Sign in', signupOver: 'Join DOKO', signup: 'Create your account', forgotOver: 'It happens', forgot: 'Reset your password', resetOver: 'Almost there', reset: 'Choose a new password',
+      loginOver: 'Welcome back', login: 'Sign in', signupOver: 'Join DOKO', newHere: 'New to DOKO?', signup: 'Create your account', forgotOver: 'It happens', forgot: 'Reset your password', resetOver: 'Almost there', reset: 'Choose a new password',
       photoLine: 'Save the places that call to you.', photoAccent: 'We’ll keep the map.', hello: 'Hello,', saved: 'Saved journeys', noneSaved: 'Nothing saved yet. Tap the heart on any journey to keep it here.', requests: 'Trip requests', noRequests: 'No requests yet. Requests you send while signed in appear here.',
       received: 'Received. A designer will reply within one working day.', sent: 'Your first itinerary has been emailed to you.', booked: 'Booked. See you on the trail.', closed: 'Closed.',
     },

@@ -5,7 +5,7 @@ export const enquiryFields = {
   flights: { asks: ['from', 'to', 'start', 'end', 'travellers'], required: ['from', 'to', 'start'] },
   hotels: { asks: ['to', 'start', 'end', 'travellers'], required: ['to', 'start', 'end'] },
   car: { asks: ['from', 'to', 'start', 'end'], required: ['from', 'start', 'end'] },
-  visa: { asks: ['from', 'to', 'start', 'travellers'], required: ['from', 'to'] },
+  visa: { asks: ['from', 'to', 'purpose', 'start', 'travellers'], required: ['from', 'to'] },
   insurance: { asks: ['to', 'start', 'end', 'travellers'], required: ['to', 'start', 'end'] },
   general: { asks: [], required: ['message'] },
 }
@@ -18,4 +18,6 @@ export const credits = [
   // second photos of the newer journeys
   'Sylwia Bartyzel', 'NepTrek', 'Long Nguyen', 'Mayur Sable', 'Nature Photographer', 'digitalarbyter', 'Mario La Pergola',
   'Ugyen Tenzin', 'Matt Dany', 'Sandro Scalco', 'The DK Photography',
+  // second photos of the draft journeys
+  'Toa Heftiba', 'Daniel Lee', 'Sylvain Brison', 'Jaanus Jagomägi', 'Bjorn Snelders', 'Jorge Fernández Salas', 'Johnny Africa', 'OMID VISUALS',
 ]

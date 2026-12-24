@@ -43,7 +43,7 @@ test('the usual length costs the advertised price', async () => {
 })
 
 test('tours shorter or longer than the slider can be requested at their own length', async () => {
-  const base = (await s.call('/api/admin/journeys', { as: admin })).json.items[0]
+  const base = (await s.call('/api/admin/journeys', { as: admin })).json.items.find((j) => j.slug === 'khumbu')
   for (const days of [3, 24]) {
     await post('/api/admin/journeys', { ...base, slug: `len-${days}`, days }, { as: admin })
     assert.equal((await post('/api/plan', { ...PLAN, journey: `len-${days}`, days })).status, 200)
@@ -108,4 +108,39 @@ test('a visitor’s story stays private until it is approved', async () => {
   const page = (await s.call('/api/content')).text
   assert.ok(page.includes(story.quote))
   assert.ok(!page.includes(story.email))
+})
+
+test('requests go by email or WhatsApp, as the admin allows and the visitor chooses', async () => {
+  const site = (await s.call('/api/admin/site', { as: admin })).json.site
+  const save = (brand) => s.call('/api/admin/site', { method: 'PUT', body: { ...site, brand: { ...site.brand, ...brand } }, as: admin })
+  const ask = { service: 'general', name: 'Noa Levi', email: 'noa@example.com', message: 'Two of us & a dog?' }
+
+  // No number yet: the choice does nothing.
+  assert.equal((await post('/api/enquiry', { ...ask, channel: 'whatsapp' })).json.whatsapp, undefined)
+  for (const wrong of ['052-123 4567', '12345', 'javascript:alert(1)']) assert.ok((await save({ whatsapp: wrong })).json.errors['brand.whatsapp'], wrong)
+
+  assert.equal((await save({ whatsapp: '+972 52-123 4567', contactBy: 'choose' })).status, 200)
+  assert.equal((await post('/api/enquiry', { ...ask, channel: 'email' })).json.whatsapp, undefined)
+  const { ref, whatsapp } = (await post('/api/enquiry', { ...ask, channel: 'whatsapp' })).json
+  const link = new URL(whatsapp)
+  assert.equal(link.origin + link.pathname, 'https://wa.me/972521234567')
+  const text = link.searchParams.get('text')
+  assert.ok(text.includes(ref) && text.includes('Noa') && text.includes(ask.message), text)
+  const saved = (await s.call('/api/admin/enquiries', { as: admin })).json.items.find((x) => x.ref === ref)
+  assert.equal(saved.channel, 'whatsapp')
+  assert.match(s.log(), new RegExp(`New enquiry ${ref}`)) // the owner is emailed all the same
+
+  // The admin decides for everyone.
+  await save({ whatsapp: '+972521234567', contactBy: 'whatsapp' })
+  const plan = (await post('/api/plan', { ...PLAN, notes: 'x'.repeat(2000) })).json
+  assert.ok(plan.whatsapp.length < 2500 && decodeURIComponent(plan.whatsapp).includes(plan.ref))
+  await save({ whatsapp: '+972521234567', contactBy: 'email' })
+  assert.equal((await post('/api/plan', { ...PLAN, channel: 'whatsapp' })).json.whatsapp, undefined)
+  await save({})
+})
+
+test('a visa request keeps the reason for travel', async () => {
+  const r = await post('/api/enquiry', { service: 'visa', name: 'A', email: 'a@example.com', from: 'Israel', to: 'India', purpose: 'business', travellers: 1 })
+  const { answers } = (await s.call('/api/admin/enquiries', { as: admin })).json.items.find((x) => x.ref === r.json.ref)
+  assert.deepEqual(answers, [['Passport country', 'Israel'], ['Travelling to', 'India'], ['Reason for travel', 'Business'], ['Travellers', '1']])
 })

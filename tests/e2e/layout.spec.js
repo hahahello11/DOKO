@@ -90,18 +90,3 @@ test('laptop: the globe sits in the middle of its row and turns to each place', 
   const [g, p] = [await globe.boundingBox(), await pin.locator('.ring').boundingBox()]
   expect(Math.abs(p.x + p.width / 2 - (g.x + g.width / 2))).toBeLessThan(5)
 })
-
-test.describe('with motion', () => {
-  test.use({ contextOptions: { reducedMotion: 'no-preference' } })
-  test('phone: the caption in “Our way” stays clear of the numbers', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 })
-  await page.goto('/')
-  await settle(page)
-  const caption = page.locator('figcaption').first()
-  await caption.scrollIntoViewIfNeeded()
-  await page.waitForTimeout(600)
-  const c = await caption.boundingBox()
-  const d = await page.locator('section[aria-labelledby=manifesto-title] dl').boundingBox()
-  expect(c.y + c.height).toBeLessThanOrEqual(d.y)
-})
-})

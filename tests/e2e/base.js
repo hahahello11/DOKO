@@ -33,7 +33,7 @@ export const test = base.extend({
 })
 export { expect }
 
-export const PAGES = ['/', '/tours', '/tours/khumbu', '/services', '/about', '/contact', '/faq', '/terms', '/privacy', '/login', '/signup', '/forgot', '/reset', '/no-such-page']
+export const PAGES = ['/', '/tours', '/tours/khumbu', '/services', '/visa', '/about', '/contact', '/faq', '/terms', '/privacy', '/login', '/signup', '/forgot', '/reset', '/no-such-page']
 export const settle = (page) => page.waitForFunction(() => {
   const m = document.querySelector('main h1')
   return m && document.fonts.status === 'loaded'
