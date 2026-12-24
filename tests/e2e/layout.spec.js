@@ -102,3 +102,17 @@ test('a long tour name stays clear of the menu on the smallest phone', async ({ 
   const hero = await page.locator('[data-hero]').boundingBox()
   expect(nav.y + nav.height).toBeLessThanOrEqual(hero.y + hero.height)
 })
+
+test('the full name stands beside the logo on every screen, clear of the menu', async ({ page }) => {
+  await page.goto('/about')
+  await settle(page)
+  const name = page.locator('header').getByText('TOURS & TRAVELS')
+  for (const width of [320, 375, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(name).toBeVisible()
+    const right = await name.evaluate((el) => el.getBoundingClientRect().right)
+    const next = await page.locator('header nav > *:visible').nth(1).evaluate((el) => el.getBoundingClientRect().left)
+    expect(right + 8, `at ${width}px`).toBeLessThanOrEqual(next)
+  }
+  await expect(page.locator('footer').getByText('TOURS & TRAVELS', { exact: true })).toBeVisible()
+})

@@ -5,7 +5,7 @@ import { waLink } from '../lib/whatsapp'
 import { Heading } from './Rich'
 import ChapterLine from './ChapterLine'
 import { SITE_DEFAULTS } from '../data/site'
-import { Logo } from './Nav'
+import { BrandName, Logo } from './Nav'
 
 export default function Footer({ goTo, chapter = false }) {
   const content = useContent()
@@ -58,7 +58,7 @@ export default function Footer({ goTo, chapter = false }) {
           <div className="md:col-span-4">
             <div className="flex items-center gap-2">
               <Logo className="h-8 w-8" />
-              <span className="font-bold tracking-[0.3em]">{brand.short}</span>
+              <BrandName name={brand.short} tagline={w.tagline} />
             </div>
             <p className="mt-4 max-w-xs text-sm text-sand/70">
               {brand.about}
