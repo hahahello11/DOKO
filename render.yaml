@@ -27,15 +27,15 @@ services:
       - key: TRUST_PROXY
         value: "1"
       - key: MAIL_TO
-        value: bookings@dokotour.com
+        value: info@dokotour.com
       - key: MAIL_FROM
-        value: DOKO Tours & Travels <bookings@dokotour.com>
+        value: DOKO Tours & Travels <info@dokotour.com>
       - key: SMTP_HOST
         value: mail.privateemail.com
       - key: SMTP_PORT
         value: "465"
       - key: SMTP_USER
-        value: bookings@dokotour.com
+        value: info@dokotour.com
       - key: SMTP_PASS
         sync: false
       - key: ADMIN_EMAIL
