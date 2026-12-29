@@ -17,10 +17,12 @@ function describe(route, content) {
   const j = page.journey
   const image = img(j ? j.image : content.site.hero.poster, 1200, 630)
   if (!j) return { ...page, image }
+  const offers = [['USD', j.price], ['ILS', j.priceIls]].filter(([, price]) => price)
+    .map(([priceCurrency, price]) => ({ '@type': 'Offer', price, priceCurrency, url: siteOrigin() + tourPath(j.slug) }))
   const data = {
     '@context': 'https://schema.org', '@type': 'TouristTrip', name: j.title, description: j.summary, image: absolute(image),
     provider: { '@type': 'TravelAgency', name: content.site.brand.name, url: siteOrigin() },
-    ...(j.price ? { offers: { '@type': 'Offer', price: j.price, priceCurrency: 'USD', url: siteOrigin() + tourPath(j.slug) } } : {}),
+    ...(offers.length ? { offers } : {}),
   }
   return { ...page, image, data }
 }

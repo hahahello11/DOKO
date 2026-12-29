@@ -163,6 +163,9 @@ export const SITE_DEFAULTS = {
     planner: { chapter: 'Trip planner', before: 'Sketch your journey. ', accent: 'We’ll draw the map.', after: '' },
     footer: { chapter: 'The next one', before: 'Where to ', accent: 'next?', after: '' },
   },
+  prices: {
+    ilsPerDollar: 0, // shekels for one dollar; 0 = only the prices that were typed are shown
+  },
   booking: {
     depositNote: '',
     noDates: 'New dates are being set. Tell us when you would like to travel and we will plan around you.',
@@ -375,7 +378,7 @@ Write to us to see, correct or delete what we hold about you.`,
       included: 'What’s included', departures: 'Choose a departure', soldOut: 'Sold out', fewLeft: 'Few places left', available: 'Places available', next: 'Next journey', browse: 'Other destinations', previousPlace: 'Previous destination', nextPlace: 'Next destination',
     },
     upcoming: {
-      when: 'Date', meeting: 'Meeting point', price: 'Price', seats: 'Places',
+      when: 'Date', meeting: 'Meeting point', price: 'Price', perPerson: '{price} per person', seats: 'Places',
       included: 'What’s included', bring: 'What to bring', book: 'Ask for a place', others: 'Also coming up',
       message: 'I would like to join {title} on {date}. Number of people:',
     },

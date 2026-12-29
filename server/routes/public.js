@@ -5,7 +5,7 @@ import { db, getJourney, getSite, publicContent } from '../db.js'
 import { rateLimited } from '../auth.js'
 import { EMAIL, enquiryInput, line, storyInput } from '../validate.js'
 import { months } from '../../src/data/options.js'
-import { dayRange, monthOf, pricePerPerson } from '../../src/lib/estimate.js'
+import { dayRange, monthOf, pricePerPerson, times, withBoth } from '../../src/lib/estimate.js'
 import { sendWays } from '../../src/lib/whatsapp.js'
 import { enquiryConfirmation, enquiryNotice, enquiryWhatsApp, ownerEmail, planWhatsApp, storyNotice, subscriberNotice, travellerEmail } from '../templates.js'
 
@@ -35,7 +35,8 @@ function validatePlan(body) {
   const email = line(body.email, 160)
   const notes = String(body.notes ?? '').trim().slice(0, 2000)
   const land = Array.isArray(body.landscapes) ? body.landscapes.filter((l) => landscapes.some((x) => x.id === l)) : []
-  const journey = typeof body.journey === 'string' ? getJourney(body.journey) : null
+  const found = typeof body.journey === 'string' ? getJourney(body.journey) : null
+  const journey = found && withBoth(found, site.prices.ilsPerDollar)
   let month = months.includes(body.month) ? body.month : null
   const [shortest, longest] = dayRange(journey)
   let days = Number.isInteger(body.days) && body.days >= shortest && body.days <= longest ? body.days : null
@@ -67,14 +68,14 @@ function validatePlan(body) {
   if (Object.keys(errors).length) return { errors }
 
   // Recompute the estimate on the server; never trust the client's number.
-  const perPerson = pricePerPerson({ journey, days, factor: comfort.factor, departure })
+  const each = pricePerPerson({ journey, days, factor: comfort.factor, departure }) || { usd: null, ils: null }
+  const all = times(each, travellers)
   return {
     data: {
       name, email, notes, month, days, travellers, pace: pace.label, comfort: comfort.label, journey,
       ...(departure ? { departure: departure.date } : {}),
       landscapes: land.map((l) => landscapes.find((x) => x.id === l).label),
-      perPerson,
-      total: perPerson === null ? null : perPerson * travellers,
+      perPerson: each.usd, total: all.usd, perPersonIls: each.ils, totalIls: all.ils,
       channel: channelOf(body, site),
       ref: newRef('DK'),
     },

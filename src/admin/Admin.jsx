@@ -8,7 +8,7 @@ import SiteContent from './SiteContent'
 import Enquiries from './Enquiries'
 import Newsletter from './Newsletter'
 import { navigate, useAddress } from '../lib/nav'
-import { fullDate, lengthOf, priceOf, showDate } from '../lib/estimate'
+import { fullDate, lengthOf, money, priceOf, showDate } from '../lib/estimate'
 import { mayLeave, useUnsaved } from './unsaved'
 import { Button, ConfirmDelete, IconButton, Icon, ImageInput, Text, useToast } from './ui'
 
@@ -428,7 +428,7 @@ function Requests({ toast }) {
   }
 
   const items = data?.items.filter((r) => filter === 'all' || r.status === filter) || []
-  const money = (n) => (n != null ? `$${Number(n).toLocaleString()}` : '—')
+  const total = (r) => money({ usd: r.total, ils: r.totalIls })
 
   return (
     <div>
@@ -467,7 +467,7 @@ function Requests({ toast }) {
                   {r.name} <span className="font-normal text-muted">→ {r.title}</span>
                 </p>
                 <p className="text-sm text-muted">
-                  {r.departure ? `Departs ${showDate(r.departure)}` : r.month} · {r.days} days · {r.travellers} travellers · {r.total === null ? 'price to be confirmed' : `est. ${money(r.total)}`}
+                  {r.departure ? `Departs ${showDate(r.departure)}` : r.month} · {r.days} days · {r.travellers} travellers · {total(r) ? `est. ${total(r)}` : 'price to be confirmed'}
                   {r.channel === 'whatsapp' && <span className="ml-2 rounded-full bg-teal/15 px-2 py-0.5 text-xs font-semibold text-teal">WhatsApp</span>}
                   {r.hasAccount && <span className="ml-2 rounded-full bg-teal/15 px-2 py-0.5 text-xs font-semibold text-teal">Has account</span>}
                 </p>
@@ -493,7 +493,7 @@ function Requests({ toast }) {
                   ['Landscapes', (r.landscapes || []).join(', ') || '—'],
                   ['Pace', <span key="p" className="capitalize">{r.pace}</span>],
                   ['Comfort', <span key="c" className="capitalize">{r.comfort}</span>],
-                  ...(r.total === null ? [['Price', 'To be confirmed']] : [['Per person', money(r.perPerson)], ['Total', money(r.total)]]),
+                  ...(total(r) ? [['Per person', money({ usd: r.perPerson, ils: r.perPersonIls })], ['Total', total(r)]] : [['Price', 'To be confirmed']]),
                 ].map(([k, v]) => (
                   <div key={k}>
                     <dt className="text-xs font-semibold uppercase tracking-wider text-muted">{k}</dt>
@@ -518,7 +518,9 @@ const UPCOMING_FIELDS = [
   { k: 'place', label: 'Place', hint: '(e.g. “Golan Heights, Israel”)' },
   { k: 'date', label: 'Date of the tour', type: 'date' },
   { k: 'until', label: 'Last day', hint: '(only for tours longer than one day)', type: 'date' },
-  { k: 'price', label: 'Price', hint: '(in any currency, e.g. “₪350 per person”)' },
+  { k: 'priceUsd', label: 'Price per person in US dollars ($)', hint: '(fill in one or both)', type: 'number' },
+  { k: 'priceIls', label: 'Price per person in shekels (₪)', hint: '(an empty one is worked out from your exchange rate in Site content)', type: 'number' },
+  { k: 'price', label: 'Price in your own words', hint: '(used when both prices are empty)' },
   { k: 'seats', label: 'Places', hint: '(e.g. “12 places left”)' },
   { k: 'meeting', label: 'Meeting point and time' },
   { k: 'text', label: 'Short description', multiline: true },
@@ -625,16 +627,16 @@ export default function Admin() {
           <SimpleList
             kind="upcoming"
             title="Upcoming tours"
-            intro="Tours with a set date. The first one here is shown large on the home page, the others below it. A tour leaves the website by itself the day after it starts. Details you leave empty are not shown; an empty price reads “Ask us for the price”."
+            intro="Tours with a set date. The first one here is shown large on the home page, the others below it. A tour leaves the website by itself the day after it starts. Details you leave empty are not shown; without any price it reads “Ask us for the price”."
             empty="No upcoming tours. The section is hidden from the website until you add one."
-            blank={{ title: '', place: '', date: '', until: '', price: '', seats: '', meeting: '', text: '', includes: '', bring: '', image: '', alt: '' }}
+            blank={{ title: '', place: '', date: '', until: '', priceUsd: '', priceIls: '', price: '', seats: '', meeting: '', text: '', includes: '', bring: '', image: '', alt: '' }}
             fields={UPCOMING_FIELDS}
             summary={(x) => (
               <div className="flex min-w-0 flex-1 items-center gap-4">
                 <img src={img(x.image, 240, 160)} alt="" className="h-16 w-24 shrink-0 rounded object-cover" />
                 <div className="min-w-0">
                   <p className="font-semibold text-ink">{x.title}</p>
-                  <p className="text-sm text-muted">{fullDate(x.date, x.until)}{x.price && ` · ${x.price}`}</p>
+                  <p className="text-sm text-muted">{fullDate(x.date, x.until)}{[money({ usd: x.priceUsd, ils: x.priceIls }) || x.price].filter(Boolean).map((p) => ` · ${p}`)}</p>
                   {x.date < new Date().toISOString().slice(0, 10) && <p className="text-sm font-semibold text-sun-deep">This date has passed, so visitors no longer see it.</p>}
                 </div>
               </div>

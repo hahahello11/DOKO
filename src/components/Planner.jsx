@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, animate, motion } from 'framer-motion'
 import { months } from '../data/options'
-import { dayRange, lengthOf, monthOf, priceOf, pricePerPerson, showDate } from '../lib/estimate'
+import { dayRange, lengthOf, moneyOf, monthOf, priceOf, pricePerPerson, showDate, times } from '../lib/estimate'
 import { img } from '../lib/media'
 import { useAuth, useContent } from '../lib/store'
 import { Heading } from './Rich'
@@ -16,19 +16,26 @@ const LAST = 3
 const FEW = 5 // destinations listed before "Show all"
 const ease = [0.16, 1, 0.3, 1]
 
-function Money({ value }) {
+function Money({ value, sign }) {
   const ref = useRef(null)
   const prev = useRef(value)
   useEffect(() => {
     const c = animate(prev.current, value, {
       duration: 0.8,
       ease,
-      onUpdate: (v) => ref.current && (ref.current.textContent = `$${Math.round(v).toLocaleString()}`),
+      onUpdate: (v) => ref.current && (ref.current.textContent = `${sign}${Math.round(v).toLocaleString('en-US')}`),
     })
     prev.current = value
     return () => c.stop()
-  }, [value])
-  return <span ref={ref}>${value.toLocaleString()}</span>
+  }, [value, sign])
+  return <span ref={ref}>{sign}{value.toLocaleString('en-US')}</span>
+}
+
+/** Dollars and shekels, one under the other; the second a little smaller. */
+function Amounts({ usd, ils, small = '' }) {
+  return [['$', usd], ['₪', ils]].filter(([, v]) => v).map(([sign, value], i) => (
+    <span key={sign} className={`block ${i ? small : ''}`}><Money value={value} sign={sign} /></span>
+  ))
 }
 
 const errorCls = 'mt-4 text-sm font-medium text-[#9b2c1c]'
@@ -139,7 +146,7 @@ export default function Planner({ preset, clearPreset }) {
   const { factor } = comforts.find((c) => c.id === comfort)
   const perPerson = pricePerPerson({ journey: top, days, factor, departure })
   const when = departure ? showDate(departure.date) : month
-  const total = perPerson === null ? null : perPerson * people
+  const total = perPerson && times(perPerson, people)
 
   const validate = (s) => {
     const e = {}
@@ -336,7 +343,7 @@ export default function Planner({ preset, clearPreset }) {
                           <div className="border-l-2 border-brass bg-shell p-6">
                             <p className="font-medium text-muted">{w.yourDate}</p>
                             <p className="display mt-2 text-4xl text-ink">{when}</p>
-                            <p className="mt-2 text-ink">{own.title} · {lengthOf({ days }, site.words.tours)} · {departure.price ? `$${departure.price.toLocaleString('en-US')}` : priceOf(own, site.words.tours)}</p>
+                            <p className="mt-2 text-ink">{own.title} · {lengthOf({ days }, site.words.tours)} · {moneyOf(departure) || priceOf(own, site.words.tours)}</p>
                           </div>
                           {errors.departure && <p role="alert" className={errorCls}>{errors.departure}</p>}
                           <button type="button" onClick={() => { setChosenDate(null); setErrors({}) }} className="mt-5 min-h-11 font-semibold text-teal underline underline-offset-4 hover:text-ocean">{w.otherDates}</button>
@@ -529,14 +536,14 @@ export default function Planner({ preset, clearPreset }) {
                   <div><dt className="text-sand/70">{w.duration}</dt><dd className="mt-1 font-semibold">{lengthOf({ days }, site.words.tours)}</dd></div>
                   <div><dt className="text-sand/70">{w.travellers}</dt><dd className="mt-1 font-semibold">{people}</dd></div>
                 </dl>
-                {perPerson === null ? <p className="display mt-6 text-4xl text-brass">{days === top.days ? priceOf(top, site.words.tours) : site.words.tours.askPrice}</p> : <div className="mt-6 flex items-end justify-between">
+                {perPerson === null ? <p className="display mt-6 text-4xl text-brass">{days === top.days ? priceOf(top, site.words.tours) : site.words.tours.askPrice}</p> : <div className="mt-6 flex items-end justify-between gap-4">
                   <div>
                     <p className="text-sm text-sand/70">{w.perPerson}</p>
-                    <p className="display text-5xl text-brass"><Money value={perPerson} /></p>
+                    <p className="display text-5xl text-brass"><Amounts {...perPerson} small="mt-1 text-3xl" /></p>
                   </div>
                   <div className="text-right">
                     <p className="text-sm text-sand/70">{w.total}</p>
-                    <p className="text-xl font-semibold"><Money value={total} /></p>
+                    <p className="text-xl font-semibold"><Amounts {...total} /></p>
                   </div>
                 </div>}
                 <p className="mt-6 text-sm text-sand/70">{w.also}</p>

@@ -8,7 +8,7 @@ import { Button, Chips, Err, IconButton, Icon, ImageInput, Text } from './ui'
 
 const blank = {
   slug: '', title: '', place: '', region: '', kicker: '', summary: '',
-  days: 7, level: 'Moderate', group: '2 to 10', price: '', priceText: '', rate: '',
+  days: 7, level: 'Moderate', group: '2 to 10', price: '', priceIls: '', priceText: '', rate: '',
   coords: ['', ''], landscape: [], activities: [], onHome: true, months: [], image: '', alt: '', gallery: [], credit: '',
   itinerary: [{ day: '01', title: '', text: '', image: '' }], includes: [''],
   departures: [],
@@ -37,7 +37,7 @@ export default function JourneyEditor({ item, onClose, onSaved }) {
   const content = useContent()
   const { landscapes, activities } = content.site.lists
   const isNew = !item
-  const [f, setF] = useState(() => (item ? { ...blank, ...item, days: item.days ?? '', price: item.price ?? '', rate: item.rate ?? '', includes: item.includes?.length ? item.includes : [''] } : blank))
+  const [f, setF] = useState(() => (item ? { ...blank, ...item, days: item.days ?? '', price: item.price ?? '', priceIls: item.priceIls ?? '', rate: item.rate ?? '', includes: item.includes?.length ? item.includes : [''] } : blank))
   const [start] = useState(() => JSON.stringify(f))
   useUnsaved(JSON.stringify(f) !== start)
   const cancel = () => mayLeave() && onClose()
@@ -127,15 +127,16 @@ export default function JourneyEditor({ item, onClose, onSaved }) {
         <Text label="Summary" multiline value={f.summary} onChange={set('summary')} error={errors.summary} hint="(2–3 sentences shown on the journey page)" />
       </Section>
 
-      <Section title="Trip details" note="The planner uses the daily rate for its estimates. Leave it blank to use price ÷ days. Without a price in dollars, visitors see your own words, or “Ask us for the price”.">
-        <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-5">
+      <Section title="Trip details" note="Fill in the price in dollars, in shekels, or both. An empty one is worked out from your exchange rate (Site content, Prices). The planner uses the daily rate for other lengths; leave it blank to use price ÷ days. Without any price, visitors see your own words, or “Ask us for the price”.">
+        <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-3">
           <Text label="Days" type="number" min={1} max={60} value={f.days} onChange={set('days')} error={errors.days} hint="(optional)" />
           <Text label="Price from ($)" type="number" min={0} value={f.price} onChange={set('price')} error={errors.price} hint="(optional)" />
+          <Text label="Price from (₪)" type="number" min={0} value={f.priceIls} onChange={set('priceIls')} error={errors.priceIls} hint="(optional)" />
           <Text label="Daily rate ($)" type="number" min={0} value={f.rate} onChange={set('rate')} error={errors.rate} placeholder={f.days && f.price ? String(Math.round(f.price / f.days)) : ''} />
           <Text label="Difficulty" value={f.level} onChange={set('level')} error={errors.level} />
           <Text label="Group size" value={f.group} onChange={set('group')} error={errors.group} />
         </div>
-        <Text label="Price in your own words" hint="(used when the dollar price is empty, e.g. “350 NIS per person”)" value={f.priceText} onChange={set('priceText')} />
+        <Text label="Price in your own words" hint="(used when both prices are empty)" value={f.priceText} onChange={set('priceText')} />
         <Chips label="Landscapes (used by the trip planner)" options={landscapes} value={f.landscape} onChange={set('landscape')} error={errors.landscape} />
         <Chips label="Activities (filters on the Tours page)" options={activities} value={f.activities} onChange={set('activities')} error={errors.activities} />
         <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
@@ -147,7 +148,7 @@ export default function JourneyEditor({ item, onClose, onSaved }) {
 
       <Section
         title="Departure dates"
-        note="Real dates visitors can pick on the journey page. Leave the price empty to use the journey’s “Price from”. Past dates disappear from the website by themselves."
+        note="Real dates visitors can pick on the journey page. Leave both prices empty to use the journey’s “Price from”. Past dates disappear from the website by themselves."
       >
         {(f.departures || []).length === 0 && <p className="text-sm text-muted">No dates yet. The journey page will invite visitors to ask about dates instead.</p>}
         <ul className="space-y-3">
@@ -156,7 +157,7 @@ export default function JourneyEditor({ item, onClose, onSaved }) {
             const setDep = (k, v) => set('departures')(f.departures.map((x, j) => (j === i ? { ...x, [k]: v } : x)))
             return (
               <li key={i} className={`rounded-md border border-ink/10 bg-sand/60 p-3 ${past ? 'opacity-60' : ''}`}>
-                <div className="grid items-end gap-3 sm:grid-cols-2 md:grid-cols-[11rem_1fr_7rem_8rem_auto]">
+                <div className="grid items-end gap-3 sm:grid-cols-2 md:grid-cols-[10rem_1fr_6rem_6.5rem_6.5rem_auto]">
                   <label className="text-sm font-semibold text-ink">
                     Date
                     <input type="date" value={d.date || ''} onChange={(e) => setDep('date', e.target.value)} className="mt-1.5 min-h-10 w-full rounded-md border border-ink/20 bg-shell px-3 text-ink outline-none focus:border-ocean" />
@@ -175,6 +176,10 @@ export default function JourneyEditor({ item, onClose, onSaved }) {
                     Price ($)
                     <input type="number" min="0" value={d.price ?? ''} placeholder={String(f.price || '')} onChange={(e) => setDep('price', e.target.value === '' ? '' : Number(e.target.value))} className="mt-1.5 min-h-10 w-full rounded-md border border-ink/20 bg-shell px-3 text-ink outline-none focus:border-ocean" />
                   </label>
+                  <label className="text-sm font-semibold text-ink">
+                    Price (₪)
+                    <input type="number" min="0" value={d.priceIls ?? ''} placeholder={String(f.priceIls || '')} onChange={(e) => setDep('priceIls', e.target.value === '' ? '' : Number(e.target.value))} className="mt-1.5 min-h-10 w-full rounded-md border border-ink/20 bg-shell px-3 text-ink outline-none focus:border-ocean" />
+                  </label>
                   <IconButton label="Remove date" onClick={() => set('departures')(f.departures.filter((_, j) => j !== i))}>{Icon.x}</IconButton>
                 </div>
                 {past && <p className="mt-2 text-xs text-muted">This date has passed and no longer shows on the website.</p>}
@@ -185,7 +190,7 @@ export default function JourneyEditor({ item, onClose, onSaved }) {
         </ul>
         <Button
           variant="ghost"
-          onClick={() => set('departures')([...(f.departures || []), { date: '', status: 'open', seats: '', price: '' }])}
+          onClick={() => set('departures')([...(f.departures || []), { date: '', status: 'open', seats: '', price: '', priceIls: '' }])}
         >
           {Icon.plus} Add a date
         </Button>

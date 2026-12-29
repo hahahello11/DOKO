@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fullDate, showDate } from '../lib/estimate'
+import { fullDate, showDate, upcomingPrice } from '../lib/estimate'
 import { img, srcSet } from '../lib/media'
 import { scrollToId } from '../lib/scroll'
 import { useContent } from '../lib/store'
@@ -37,7 +37,7 @@ export default function Upcoming() {
     setPicked(id)
     scrollToId('upcoming-details')
   }
-  const facts = [[w.when, fullDate(t.date, t.until)], [w.price, t.price || site.words.tours.askPrice, true], [w.meeting, t.meeting], [w.seats, t.seats]].filter(([, v]) => v)
+  const facts = [[w.when, fullDate(t.date, t.until)], [w.price, upcomingPrice(t, site.words), true], [w.meeting, t.meeting], [w.seats, t.seats]].filter(([, v]) => v)
 
   return (
     <section id="upcoming" aria-labelledby="upcoming-title" className="relative bg-shell px-5 pb-24 pt-10 text-ink md:px-10 md:pb-36 md:pt-14">

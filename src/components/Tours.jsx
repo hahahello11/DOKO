@@ -7,9 +7,11 @@ import { HeartButton } from './Account'
 import PageHeader from './PageHeader'
 import { Heading } from './Rich'
 
+// Without an exchange rate some tours have only a shekel price: a rough rate is enough to put them in order.
+const cost = (j) => j.price || (j.priceIls ? j.priceIls / 3.5 : Infinity)
 const SORTS = {
   name: { label: 'byName', by: (a, b) => a.place.localeCompare(b.place) },
-  price: { label: 'byPrice', by: (a, b) => (a.price || Infinity) - (b.price || Infinity) || 0 },
+  price: { label: 'byPrice', by: (a, b) => cost(a) - cost(b) || 0 },
   short: { label: 'byShort', by: (a, b) => (a.days || Infinity) - (b.days || Infinity) || 0 },
   long: { label: 'byLong', by: (a, b) => (b.days || 0) - (a.days || 0) },
 }

@@ -384,10 +384,10 @@ test.describe('recent tours in motion', () => {
   })
 })
 
-test('tours without a dollar price show our own words, and the planner keeps their length', async ({ page }) => {
+test('a shekel price, or none at all, shows as it is, and the planner keeps their length', async ({ page }) => {
   await page.goto('/tours/mount-hermon')
   await settle(page)
-  await expect(page.locator('[data-hero]')).toContainText('350 NIS per person')
+  await expect(page.locator('[data-hero]')).toContainText('₪350')
   await expect(page.locator('[data-hero]')).toContainText('1 day')
   await page.goto('/tours/south-korea')
   await settle(page)
@@ -397,7 +397,7 @@ test('tours without a dollar price show our own words, and the planner keeps the
   const summary = page.getByRole('complementary', { name: 'Your journey summary' })
   await page.locator('#planner').getByRole('button', { name: /^Mount Hermon/ }).click()
   await expect(summary).toContainText('1 day')
-  await expect(summary).toContainText('350 NIS per person')
+  await expect(summary).toContainText('₪350')
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByLabel('Length of journey').fill('4') // another length has no agreed price
   await expect(summary).toContainText('4 days')

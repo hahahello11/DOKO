@@ -31,6 +31,12 @@ function webLink(v) {
   }
 }
 
+/** An optional price: null when empty or 0, undefined when it is not a whole number. */
+function priceIn(v) {
+  if (v === null || v === undefined || v === '' || Number(v) === 0) return null
+  return int(v, 1, 1_000_000) ?? undefined
+}
+
 // A video is an uploaded file (/uploads/x.mp4|webm) or an https link to an MP4/WebM.
 function videoRef(v) {
   const s = str(v, 600)
@@ -79,8 +85,10 @@ export function journeyInput(body, { existingSlug, lists } = {}) {
   const days = blank(body.days) ? null : int(body.days, 1, 60)
   if (days === null && !blank(body.days)) e.days = 'Days must be a whole number from 1 to 60.'
   if (days === null && body.departures?.length) e.days = 'Tours with dates need their length in days.'
-  const price = blank(body.price) ? null : int(body.price, 0, 1_000_000) || (Number(body.price) === 0 ? null : undefined)
+  const price = priceIn(body.price)
+  const priceIls = priceIn(body.priceIls)
   if (price === undefined) e.price = 'Price must be a whole number.'
+  if (priceIls === undefined) e.priceIls = 'Price must be a whole number.'
   const rate = price ? (blank(body.rate) ? Math.round(price / (days || 7)) : int(body.rate, 0, 100_000)) : null
   if (price && rate === null) e.rate = 'Daily rate must be a whole number.'
 
@@ -114,13 +122,13 @@ export function journeyInput(body, { existingSlug, lists } = {}) {
   for (const [i, d] of (Array.isArray(body.departures) ? body.departures : []).slice(0, 40).entries()) {
     const date = str(d?.date, 10)
     const ok = /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`))
-    const dPrice = d?.price === '' || d?.price == null ? null : int(d.price, 0, 1_000_000)
+    const [dPrice, dIls] = [priceIn(d?.price), priceIn(d?.priceIls)]
     const seats = d?.seats === '' || d?.seats == null ? null : int(d.seats, 0, 99)
     const status = DEPARTURE_STATUSES.includes(d?.status) ? d.status : 'open'
     if (!ok) e[`departures.${i}`] = 'Pick a date.'
-    else if (d?.price !== '' && d?.price != null && dPrice === null) e[`departures.${i}`] = 'Price must be a whole number.'
+    else if (dPrice === undefined || dIls === undefined) e[`departures.${i}`] = 'Price must be a whole number.'
     else if (departures.some((x) => x.date === date)) e[`departures.${i}`] = 'This date is already in the list.'
-    else departures.push({ date, status: seats === 0 ? 'soldout' : status, ...(dPrice !== null ? { price: dPrice } : {}), ...(seats !== null ? { seats } : {}) })
+    else departures.push({ date, status: seats === 0 ? 'soldout' : status, ...(dPrice ? { price: dPrice } : {}), ...(dIls ? { priceIls: dIls } : {}), ...(seats !== null ? { seats } : {}) })
   }
   departures.sort((a, b) => a.date.localeCompare(b.date))
 
@@ -128,7 +136,7 @@ export function journeyInput(body, { existingSlug, lists } = {}) {
   return {
     slug,
     data: {
-      region, place, title, kicker, coords: [lng, lat], landscape, activities, onHome: body.onHome !== false, days, level, group, price, priceText, rate,
+      region, place, title, kicker, coords: [lng, lat], landscape, activities, onHome: body.onHome !== false, days, level, group, price, priceIls, priceText, rate,
       months: ms, image, alt, gallery: gallery.length ? gallery : [image], credit, summary, itinerary, includes, departures,
     },
     renamed: existingSlug && existingSlug !== slug,
@@ -154,11 +162,12 @@ export function upcomingInput(body) {
   const lines = (v) => str(v, 3000).split(/\r?\n/).map((x) => line(x, 160)).filter(Boolean).slice(0, 20).join('\n')
   const data = {
     title: line(body.title, 80), place: line(body.place, 80), date: isoDate(body.date), until: isoDate(body.until),
-    meeting: line(body.meeting, 160), price: line(body.price, 60), seats: line(body.seats, 60), text: str(body.text, 600),
+    meeting: line(body.meeting, 160), priceUsd: priceIn(body.priceUsd), priceIls: priceIn(body.priceIls), price: line(body.price, 60), seats: line(body.seats, 60), text: str(body.text, 600),
     includes: lines(body.includes), bring: lines(body.bring), image: imageRef(body.image), alt: line(body.alt, 200),
   }
   if (!data.title) e.title = 'Title is required.'
   if (!data.date) e.date = 'Pick the date of the tour.'
+  for (const k of ['priceUsd', 'priceIls']) if (data[k] === undefined) e[k] = 'Price must be a whole number.'
   if (str(body.until, 10) && !data.until) e.until = 'Pick a date.'
   else if (data.until && data.until < data.date) e.until = 'This is before the first day.'
   if (!data.image) e.image = 'Add a photo.'
@@ -279,6 +288,10 @@ export function siteInput(body) {
       else if (k === 'whatsapp' && at === 'brand') {
         out[k] = line(v, 30)
         if (out[k] && !waLink(out[k])) errors[key] = 'Start with the country code, such as +972 52 123 4567.'
+      } else if (key === 'prices.ilsPerDollar') {
+        const n = Number(v || 0)
+        if (n !== 0 && !(n >= 0.5 && n <= 20)) errors[key] = 'Write how many shekels one dollar buys, such as 3.5.'
+        out[k] = Math.round(n * 10000) / 10000 || 0
       } else if (key === 'brand.facebook') {
         out[k] = str(v, 300)
         if (out[k] && !webLink(out[k])) errors[key] = 'Paste the full address of the page, starting with https://'
