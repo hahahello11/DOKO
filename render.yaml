@@ -1,0 +1,44 @@
+# The live site on Render: https://render.com/docs/blueprint-spec
+# This file is public. Lines with "sync: false" are private: type their values into Render, never here.
+services:
+  - type: web
+    name: dokotour
+    runtime: node
+    plan: 0.5c-512mb # smallest paid plan; the free one has no disk and cannot send email
+    region: frankfurt # closest to Israel; cannot be changed later
+    branch: main
+    autoDeployTrigger: checksPass # a merge goes live only after GitHub's checks pass
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    domains:
+      - dokotour.com # www.dokotour.com is sent here by Render
+    disk:
+      name: doko-data
+      mountPath: /var/data
+      sizeGB: 1 # can grow later, never shrink
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATA_DIR # database, uploads and backups, on the disk above
+        value: /var/data
+      - key: SITE_URL
+        value: https://dokotour.com
+      - key: TRUST_PROXY
+        value: "1"
+      - key: MAIL_TO
+        value: info@dokotour.com
+      - key: MAIL_FROM
+        value: DOKO Tours & Travel <info@dokotour.com>
+      - key: SMTP_HOST
+        value: mail.privateemail.com
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_USER
+        value: info@dokotour.com
+      - key: SMTP_PASS
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD_HASH
+        sync: false
