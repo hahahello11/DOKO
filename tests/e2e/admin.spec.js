@@ -164,3 +164,21 @@ test('an upcoming tour: added in the admin, shown on the home page, and named in
 
   await admin(`/upcoming/${id}`, 'DELETE')
 })
+
+test('the look of the website is one choice in the admin', async ({ page, admin }) => {
+  const { site } = await admin('/site')
+  const button = page.locator('#top').getByRole('button', { name: site.words.buttons.explore })
+  const colours = async () => [await button.evaluate((b) => getComputedStyle(b).backgroundColor), await page.locator('#visa h2 em').evaluate((x) => getComputedStyle(x).color)]
+  await page.goto('/')
+  expect(await colours()).toEqual(['rgb(255, 223, 43)', 'rgb(194, 24, 91)'])
+  await page.goto('/admin?tab=site')
+  await page.getByRole('radio', { name: /^Raspberry/ }).check()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('All changes saved.')).toBeVisible()
+  // The page already arrives in the new look, so nothing flashes.
+  expect(await (await page.request.get('/')).text()).toContain('<html lang="en" data-look="raspberry">')
+  await page.goto('/')
+  expect((await colours())[0]).toBe('rgb(216, 27, 96)')
+  await admin('/site', 'PUT', { ...site, brand: { ...site.brand, look: 'nonsense' } })
+  expect((await admin('/site')).site.brand.look).toBe('lemon')
+})

@@ -2,29 +2,49 @@
 @import 'lenis/dist/lenis.css';
 
 @theme {
-  --color-sand: #f4f2eb;
+  /* These are the "Lemon & Raspberry" look. The other look, below, changes only what differs. */
+  --color-sand: #f6f6ef;
   --color-sand-2: #e9e0cd;
-  --color-shell: #fbfaf6;
+  --color-shell: #ffffff;
   --color-ink: #102a2a;
   --color-muted: #4a5f5c;
   --color-ocean: #0b3a3a;
   --color-deep: #072626;
   --color-teal: #0b7375;
   --color-sea: #7fcfc8;
-  /* Brass is the accent. Coral (sun) is kept for the logo, saved hearts and "few places left". */
-  --color-brass: #c9a96e;
-  --color-brass-deep: #7f6230;
-  --color-focus: #a8834a;
-  --color-sun: #f2795b;
-  --color-sun-deep: #a8402a;
+  /* The bright accent: brass on green, brass-deep on light pages. Action is for the main buttons only. */
+  --color-brass: #ffe552;
+  --color-brass-deep: #c2185b;
+  --color-focus: #c2185b;
+  --color-action: #ffdf2b;
+  --color-action-hover: #f2cd00;
+  --color-on-action: #072626;
+  /* Saved hearts and "few places left". */
+  --color-sun: #ff86b0;
+  --color-sun-deep: #c2185b;
 
-  --font-display: 'Cormorant', 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --radius-sm: 10px;
+  --radius-btn: 999px;
+
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --font-sans: 'Source Sans 3', system-ui, sans-serif;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
+  /* The look is chosen in the admin (Site content, Business details). */
+  [data-look='raspberry'] {
+    --color-sand: #f4f2eb;
+    --color-shell: #fbfaf6;
+    --color-brass: #ff86b0;
+    --color-action: #d81b60;
+    --color-action-hover: #b8124d;
+    --color-on-action: #ffffff;
+    --radius-sm: 4px;
+    --radius-btn: 2px;
+    --font-display: 'Cormorant', 'Playfair Display', Georgia, 'Times New Roman', serif;
+  }
   html {
     background: var(--color-sand);
     color: var(--color-ink);
@@ -42,7 +62,7 @@
     color: var(--color-deep);
   }
   :focus-visible {
-    outline: 2px solid var(--color-focus);
+    outline: 2px solid var(--accent, var(--color-focus));
     outline-offset: 3px;
   }
   button,
@@ -60,8 +80,46 @@
     font-family: var(--font-display);
     font-weight: 400;
     font-variant-numeric: lining-nums;
+    font-size-adjust: 0.45; /* Playfair is a large face: this keeps headings the size they were drawn for */
+    letter-spacing: -0.025em;
+    line-height: 1.06;
+  }
+  [data-look='raspberry'] .display {
+    font-size-adjust: none;
     letter-spacing: -0.015em;
     line-height: 0.98;
+  }
+  /* The slanted words of a heading take the accent that reads best on what is behind them. */
+  header,
+  #menu,
+  :is(main, section, div, footer, aside):is(.bg-deep, .bg-ocean) {
+    --accent: var(--color-brass);
+  }
+  :is(main, section, div, aside):is(.bg-sand, .bg-shell) {
+    --accent: var(--color-brass-deep);
+  }
+  .display em {
+    color: var(--accent);
+  }
+  .btn {
+    border-radius: var(--radius-btn);
+    transition:
+      transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+      color 160ms ease,
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .btn-main {
+    background: var(--color-action);
+    color: var(--color-on-action);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-main:hover {
+      background: var(--color-action-hover);
+    }
   }
   .eyebrow {
     font-family: var(--font-sans);
@@ -73,10 +131,17 @@
   .classic {
     --color-sand: #f6f1e7;
     --color-shell: #fbf8f2;
+    --color-brass: #c9a96e;
+    --color-brass-deep: #7f6230;
+    --color-sun: #f2795b;
+    --color-sun-deep: #a8402a;
     --color-focus: #f2795b;
+    --accent: initial;
+    --radius-sm: 4px;
     --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
   }
   .classic .display {
+    font-size-adjust: none;
     font-variant-numeric: normal;
     letter-spacing: -0.02em;
     line-height: 0.92;

@@ -93,7 +93,7 @@ export function EnquiryForm({ service, preset }) {
         </p>
         {sent.whatsapp && <OpenWhatsApp href={sent.whatsapp} />}
         {sent.ref && <p className="mt-4 font-semibold text-ink">{planner.reference.replaceAll('{ref}', sent.ref)}</p>}
-        <button type="button" onClick={() => setStatus('idle')} className="mt-8 min-h-12 border border-ink/25 px-6 font-medium text-ink transition-colors hover:border-ocean">{buttons.sendAnother}</button>
+        <button type="button" onClick={() => setStatus('idle')} className="mt-8 min-h-12 btn border border-ink/25 px-6 font-medium text-ink hover:border-ocean">{buttons.sendAnother}</button>
       </div>
     )
 
@@ -138,7 +138,7 @@ export function EnquiryForm({ service, preset }) {
       </div>
       {failure && <p role="alert" className="mt-6 rounded-sm border border-[#9b2c1c]/30 bg-[#9b2c1c]/5 px-4 py-3 text-sm font-medium text-[#9b2c1c]">{failure}</p>}
       <div className="mt-9 flex flex-wrap items-center gap-5">
-        <button type="submit" disabled={status === 'sending'} className="flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal disabled:cursor-wait disabled:opacity-70">
+        <button type="submit" disabled={status === 'sending'} className="flex min-h-12 items-center gap-3 btn btn-main px-7 font-medium disabled:cursor-wait disabled:opacity-70">
           {status === 'sending' && <span className="h-4 w-4 animate-spin rounded-full border-2 border-sand/30 border-t-sand" aria-hidden="true" />}
           {status === 'sending' ? 'Sending…' : buttons.sendEnquiry}
         </button>

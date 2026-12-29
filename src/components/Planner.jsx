@@ -252,7 +252,7 @@ export default function Planner({ preset, clearPreset }) {
                     <a href="/account" className="link-underline font-semibold text-teal">{site.words.menu.myTrips}</a>.
                   </p>
                 )}
-                <button onClick={restart} className="mt-8 min-h-12 border border-ink/25 px-6 font-medium text-ink transition-colors hover:border-ocean hover:bg-ocean hover:text-sand">
+                <button onClick={restart} className="mt-8 min-h-12 btn border border-ink/25 px-6 font-medium text-ink hover:border-ocean hover:bg-ocean hover:text-sand">
                   {buttons.another}
                 </button>
               </motion.div>
@@ -481,7 +481,7 @@ export default function Planner({ preset, clearPreset }) {
                   </button>
                   {/* The keys keep these two apart. Without them React turns Continue into Send during the click, and the request goes out unseen. */}
                   {step < LAST ? (
-                    <button key="next" type="button" onClick={() => move(1)} className="group flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal">
+                    <button key="next" type="button" onClick={() => move(1)} className="group flex min-h-12 items-center gap-3 btn btn-main px-7 font-medium">
                       {buttons.next}
                       <Arrow to="next" className="transition-transform duration-300 group-hover:translate-x-1" />
                     </button>
@@ -490,7 +490,7 @@ export default function Planner({ preset, clearPreset }) {
                       key="send"
                       type="submit"
                       disabled={status === 'sending'}
-                      className="flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal disabled:cursor-wait disabled:opacity-70"
+                      className="flex min-h-12 items-center gap-3 btn btn-main px-7 font-medium disabled:cursor-wait disabled:opacity-70"
                     >
                       {status === 'sending' && <span className="h-4 w-4 animate-spin rounded-full border-2 border-sand/30 border-t-sand" aria-hidden="true" />}
                       {status === 'sending' ? 'Sending…' : buttons.request}

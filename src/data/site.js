@@ -43,6 +43,7 @@ export const SITE_DEFAULTS = {
     phone: '+972 53-591-9702',
     offices: 'Tel Aviv',
     hours: '',
+    look: 'lemon', // the colours: lemon (& raspberry) or raspberry
     loader: true, // show the loading screen, once per visit
     loaderName: 'DOKO TOURS',
     whatsapp: '+972 53-591-9702', // with the country code
@@ -152,7 +153,7 @@ export const SITE_DEFAULTS = {
       before: 'One long line\n',
       accent: 'around the world.',
       after: '',
-      intro: 'Select a pin, or tab through them, to see what is waiting there. The gold line traces every route we run{route}.',
+      intro: 'Select a pin, or tab through them, to see what is waiting there. The bright line traces every route we run{route}.',
     },
     journeys: { chapter: 'Journeys', before: 'Tours, ', accent: 'written slowly.', after: '', seconds: 8, perPage: 6 },
     itinerary: { chapter: 'A detailed itinerary', pick: 'Show the plan for' },

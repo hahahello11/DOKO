@@ -153,7 +153,7 @@ export default function Itinerary({ onOpen }) {
               e.preventDefault()
               onOpen(featured.slug)
             }}
-            className="group mt-12 inline-flex min-h-12 items-center gap-3 bg-sand px-6 font-medium text-deep transition-colors duration-200 hover:bg-brass"
+            className="group mt-12 inline-flex min-h-12 items-center gap-3 btn btn-main px-6 font-medium"
           >
             {buttons.fullDetails}
             <Arrow to="next" className="transition-transform duration-300 group-hover:translate-x-1" />

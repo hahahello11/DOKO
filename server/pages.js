@@ -83,6 +83,8 @@ export function pageHandler(file) {
 
     res.status(d.missing ? 404 : 200).set('Cache-Control', 'no-cache').type('html').send(
       template
+        .replace('<html lang="en">', `<html lang="en" data-look="${content.site.brand.look}">`)
+        .replace('/favicon.svg', content.site.brand.look === 'raspberry' ? '/favicon-raspberry.svg' : '/favicon.svg')
         .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(d.title)}</title>`)
         .replace(/(<meta name="description" content=")[^"]*(")/, (_m, a, b) => a + esc(d.description) + b)
         .replace('</head>', () => `  ${head}\n  </head>`),

@@ -96,7 +96,7 @@ export default function ShareStory({ onOpenChange }) {
             <div ref={done} tabIndex={-1} role="status" className="pr-10 outline-none">
               <h3 id="story-title" className="display text-4xl md:text-5xl">{w.thanks}</h3>
               <p className="mt-4 text-muted">{w.soon}</p>
-              <button type="button" onClick={close} className="mt-8 min-h-12 border border-ink/25 px-6 font-medium transition-colors hover:border-ocean">{w.close}</button>
+              <button type="button" onClick={close} className="mt-8 min-h-12 btn border border-ink/25 px-6 font-medium hover:border-ocean">{w.close}</button>
             </div>
           ) : (
             <form onSubmit={submit} noValidate>
@@ -119,7 +119,7 @@ export default function ShareStory({ onOpenChange }) {
                 <input id="story-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
               </div>
               {failure && <p role="alert" className="mt-6 text-sm font-medium text-[#9b2c1c]">{failure}</p>}
-              <button type="submit" disabled={status === 'sending'} className="mt-8 min-h-12 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal disabled:cursor-wait disabled:opacity-70">
+              <button type="submit" disabled={status === 'sending'} className="mt-8 min-h-12 btn btn-main px-7 font-medium disabled:cursor-wait disabled:opacity-70">
                 {status === 'sending' ? 'Sending…' : w.send}
               </button>
             </form>

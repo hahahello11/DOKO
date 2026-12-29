@@ -20,8 +20,8 @@ function About({ page, goTo, words }) {
         <div className="lg:col-span-6 lg:col-start-7">
           <Prose text={page.body} />
           <div className="mt-12 flex flex-wrap gap-3">
-            <button type="button" onClick={() => goTo('planner')} className="min-h-12 bg-ocean px-7 font-medium text-sand transition-colors hover:bg-teal">{words.menu.plan}</button>
-            <a href="/tours" className="flex min-h-12 items-center border border-ink/25 px-7 font-medium text-ink transition-colors hover:border-ocean">{words.buttons.allTours}</a>
+            <button type="button" onClick={() => goTo('planner')} className="min-h-12 btn btn-main px-7 font-medium">{words.menu.plan}</button>
+            <a href="/tours" className="flex min-h-12 items-center btn border border-ink/25 px-7 font-medium text-ink hover:border-ocean">{words.buttons.allTours}</a>
           </div>
         </div>
       </div>

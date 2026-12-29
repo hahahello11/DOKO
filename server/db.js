@@ -301,6 +301,7 @@ if (version < 5) {
   for (const end of ['Pick one to see its journey.', 'Scroll along the strip and pick one to see its journey.']) {
     swap(sections?.destinations, 'intro', `From the high Khumbu to the Namib, these are the places we have walked for years. ${end}`, SITE_DEFAULTS.sections.destinations.intro)
   }
+  swap(sections?.atlas, 'intro', 'Select a pin, or tab through them, to see what is waiting there. The gold line traces every route we run{route}.', SITE_DEFAULTS.sections.atlas.intro)
   swap(booking, 'depositNote', 'A $500 deposit holds your place, refundable up to 60 days before departure.', '')
   if (pages?.contact?.offices?.map((o) => o.city).join() === 'Kathmandu,Lisbon') pages.contact.offices = SITE_DEFAULTS.pages.contact.offices
   if (saved) db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))

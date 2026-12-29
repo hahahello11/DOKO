@@ -55,6 +55,11 @@ function HeadingPreview({ h, count }) {
   )
 }
 
+const LOOKS = [
+  ['lemon', 'Lemon & Raspberry', 'Yellow rounded buttons, stronger headings', ['#0b3a3a', '#ffdf2b', '#c2185b']],
+  ['raspberry', 'Raspberry', 'Raspberry square buttons, finer headings', ['#0b3a3a', '#d81b60', '#ff86b0']],
+]
+
 const SECTIONS = [
   ['upcoming', 'Upcoming tours', true],
   ['visa', 'Visa services', true],
@@ -213,6 +218,18 @@ export default function SiteContent({ toast }) {
             {field('brand.phone', 'Phone')}
             {field('brand.short', 'Short name', { hint: '(beside the logo and in emails)' })}
           </div>
+          <fieldset className="rounded-md border border-ink/10 bg-sand/50 p-4">
+            <legend className="px-1 text-sm font-bold text-ink">Look of the website</legend>
+            <div role="radiogroup" aria-label="Look of the website" className="grid gap-3 sm:grid-cols-2">
+              {LOOKS.map(([k, label, text, colours]) => (
+                <label key={k} className="flex cursor-pointer items-center gap-3 rounded-md border border-ink/15 bg-shell p-3 text-sm text-ink has-checked:border-ocean">
+                  <input type="radio" name="look" checked={site.brand.look === k} onChange={() => set('brand.look')(k)} className="h-4 w-4 shrink-0 accent-[#0b3a3a]" />
+                  <span aria-hidden="true" className="flex shrink-0">{colours.map((c) => <span key={c} className="-ml-1.5 h-6 w-6 rounded-full border-2 border-shell first:ml-0" style={{ background: c }} />)}</span>
+                  <span><span className="block font-semibold">{label}</span><span className="text-muted">{text}</span></span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <fieldset className="space-y-4 rounded-md border border-ink/10 bg-sand/50 p-4">
             <legend className="px-1 text-sm font-bold text-ink">Trip requests & enquiries</legend>
             {field('brand.whatsapp', 'WhatsApp number', { type: 'tel', hint: '(with the country code, e.g. +972 52 123 4567)' })}

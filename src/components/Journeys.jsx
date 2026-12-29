@@ -160,7 +160,7 @@ export default function Journeys({ onOpen }) {
             </div>
           )}
           {journeys.length > per && (
-            <a href="/tours" className="group mt-10 inline-flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal">
+            <a href="/tours" className="group mt-10 inline-flex min-h-12 items-center gap-3 btn btn-main px-7 font-medium">
               {buttons.seeAll.replaceAll('{count}', journeys.length)}
               <Arrow to="next" className="transition-transform duration-300 group-hover:translate-x-1" />
             </a>

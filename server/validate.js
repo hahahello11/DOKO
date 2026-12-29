@@ -265,6 +265,7 @@ export function siteInput(body) {
       else if (k === 'items') out[k] = services(v, def)
       else if (k === 'offices' && Array.isArray(def)) out[k] = offices(v, key)
       else if (k === 'paces' || k === 'comforts') out[k] = options(v, def, key)
+      else if (k === 'look') out[k] = ['lemon', 'raspberry'].includes(v) ? v : def
       else if (k === 'contactBy') out[k] = ['choose', 'email', 'whatsapp'].includes(v) ? v : def
       else if (k === 'whatsapp' && at === 'brand') {
         out[k] = line(v, 30)

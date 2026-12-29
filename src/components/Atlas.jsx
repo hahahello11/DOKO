@@ -124,7 +124,7 @@ export default function Atlas({ onOpen }) {
                     e.preventDefault()
                     onOpen(current.slug)
                   }}
-                  className="group mt-6 inline-flex min-h-12 items-center gap-3 bg-ocean px-6 font-medium text-sand transition-colors duration-200 hover:bg-teal"
+                  className="group mt-6 inline-flex min-h-12 items-center gap-3 btn btn-main px-6 font-medium"
                 >
                   {buttons.seeJourney}
                   <Arrow to="next" className="transition-transform duration-300 group-hover:translate-x-1" />

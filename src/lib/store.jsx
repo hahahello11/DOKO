@@ -1,5 +1,5 @@
 // Site-wide state: editable content (from the API) and the signed-in visitor/admin.
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api'
 import { mergeSite } from '../data/site'
 import { chapterNumbers } from './chapters'
@@ -100,6 +100,11 @@ export function ContentProvider({ children }) {
       window.removeEventListener('focus', onVisible)
     }
   }, [load, first])
+
+  const look = content?.site.brand.look
+  useLayoutEffect(() => {
+    if (look) document.documentElement.dataset.look = look
+  }, [look])
 
   const value = useMemo(() => (content ? { ...content, reload: load } : null), [content, load])
   return (

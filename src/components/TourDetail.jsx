@@ -242,7 +242,7 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
                         }`}
                       >
                         <span className="flex items-center gap-4">
-                          <input type="radio" name="departure" checked={!sold && dep === d.date} disabled={sold} onChange={() => setDep(d.date)} className="h-4 w-4 accent-[#c9a96e]" />
+                          <input type="radio" name="departure" checked={!sold && dep === d.date} disabled={sold} onChange={() => setDep(d.date)} className="h-4 w-4 accent-brass" />
                           <span>
                             <span className={`block font-semibold ${sold ? 'line-through' : ''}`}>{showDate(d.date)}</span>
                             <span className={`block text-sm ${d.status === 'limited' ? 'text-sun' : 'text-sand/70'}`}>{seatText(d, w)}</span>
@@ -258,12 +258,12 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
             <div className="mt-8 flex flex-wrap gap-3">
               <button
                 onClick={() => onPlan(j.slug, chosen?.date)}
-                className="group flex min-h-12 items-center gap-3 bg-sand px-7 font-medium text-deep transition-colors duration-200 hover:bg-brass"
+                className="group flex min-h-12 items-center gap-3 btn btn-main px-7 font-medium"
               >
                 {buttons.planJourney}
                 <Arrow to="next" className="transition-transform duration-300 group-hover:translate-x-1" />
               </button>
-              <a href={brand.email ? `mailto:${brand.email}?subject=${encodeURIComponent(j.title)}` : '/contact'} className="flex min-h-12 items-center border border-sand/40 px-7 font-medium transition-colors hover:bg-sand hover:text-deep">
+              <a href={brand.email ? `mailto:${brand.email}?subject=${encodeURIComponent(j.title)}` : '/contact'} className="flex min-h-12 items-center btn border border-sand/40 px-7 font-medium hover:bg-sand hover:text-deep">
                 {buttons.talk}
               </a>
             </div>

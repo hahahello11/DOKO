@@ -19,7 +19,7 @@ export default function Visa({ params }) {
       <PageHeader eyebrow={words.menu.visa} title={page.title} intro={page.intro} />
       <section aria-label={words.menu.visa} className="px-5 py-14 md:px-10 md:py-24">
         <div className="mx-auto max-w-[1600px]">
-          <VisaCheck state={state} headingLevel="h2" action={<button type="button" onClick={() => scrollToId('ask')} className="min-h-12 bg-brass px-7 font-medium text-deep transition-colors duration-200 hover:bg-sand">{words.visa.handle}</button>} />
+          <VisaCheck state={state} headingLevel="h2" action={<button type="button" onClick={() => scrollToId('ask')} className="min-h-12 btn btn-main px-7 font-medium">{words.visa.handle}</button>} />
         </div>
       </section>
       {page.steps.length > 0 && (

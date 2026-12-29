@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { dayRange, monthOf, pricePerPerson, showDate } from '../../src/lib/estimate.js'
 import { legacyPath, matchRoute } from '../../src/lib/routes.js'
@@ -58,6 +59,22 @@ test('WhatsApp numbers and ways to send', () => {
   assert.equal(waLink('052 123 4567'), '')
   assert.deepEqual(sendWays({ whatsapp: '', contactBy: 'whatsapp' }), ['email'])
   assert.deepEqual(sendWays({ whatsapp: '+972521234567', contactBy: 'choose' }), ['email', 'whatsapp'])
+})
+test('both looks are easy to read', () => {
+  const css = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8')
+  const read = (block) => Object.fromEntries([...block.matchAll(/--color-([\w-]+): (#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]))
+  const lemon = read(css.split('@theme')[1].split('}')[0])
+  const raspberry = { ...lemon, ...read(css.split("[data-look='raspberry'] {")[1].split('}')[0]) }
+  assert.notEqual(lemon.action, raspberry.action)
+  const light = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  for (const [name, c] of Object.entries({ lemon, raspberry }))
+    for (const [text, ground] of [['on-action', 'action'], ['on-action', 'action-hover'], ['brass-deep', 'sand'], ['brass-deep', 'shell'], ['brass', 'deep'], ['brass', 'ocean'], ['ink', 'sand'], ['muted', 'sand'], ['teal', 'sand'], ['sun', 'deep']]) {
+      const [a, b] = [light(c[text]), light(c[ground])].sort((x, y) => y - x)
+      assert.ok((a + 0.05) / (b + 0.05) >= 4.5, `${name}: ${text} on ${ground}`)
+    }
 })
 test('chapter numbers have no gaps', () => {
   const all = { site: SITE_DEFAULTS, upcoming: [1], experiences: [1], testimonials: [1] }

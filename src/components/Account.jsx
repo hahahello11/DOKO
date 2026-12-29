@@ -93,7 +93,7 @@ export default function Account({ onOpen, goTo }) {
             <p className="mt-4 text-sand/75">{user.email}</p>
           </div>
           <div className="flex gap-3">
-            <button onClick={() => goTo('planner')} className="min-h-12 bg-sand px-6 font-medium text-deep transition-colors hover:bg-brass">
+            <button onClick={() => goTo('planner')} className="min-h-12 btn btn-main px-6 font-medium">
               {menu.plan}
             </button>
             <button
@@ -101,7 +101,7 @@ export default function Account({ onOpen, goTo }) {
                 await signOut()
                 navigate('/')
               }}
-              className="min-h-12 border border-sand/40 px-6 font-medium transition-colors hover:bg-sand hover:text-deep"
+              className="min-h-12 btn border border-sand/40 px-6 font-medium hover:bg-sand hover:text-deep"
             >
               Sign out
             </button>

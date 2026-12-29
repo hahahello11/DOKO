@@ -89,7 +89,7 @@ export default function Tours({ params, onOpen }) {
             <div className="py-16">
               <h2 className="display text-4xl text-ink">{w.none}</h2>
               <p className="mt-4 max-w-md text-muted">{w.noneText}</p>
-              <a href="/contact" className="mt-8 inline-flex min-h-12 items-center bg-ocean px-6 font-medium text-sand transition-colors hover:bg-teal">{buttons.ask}</a>
+              <a href="/contact" className="mt-8 inline-flex min-h-12 items-center btn btn-main px-6 font-medium">{buttons.ask}</a>
             </div>
           ) : (
             <ul className="mt-8 grid gap-x-6 gap-y-14 sm:grid-cols-2 xl:grid-cols-3">
