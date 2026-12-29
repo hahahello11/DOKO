@@ -5,7 +5,7 @@ import { useGSAP } from '@gsap/react'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { img, srcSet } from '../lib/media'
 import { useContent } from '../lib/store'
-import { lengthOf, priceOf, showDate } from '../lib/estimate'
+import { lengthOf, moneyOf, priceOf, showDate } from '../lib/estimate'
 import { tourPath } from '../lib/routes'
 import { HeartButton } from './Account'
 import { Arrow } from './Controls'
@@ -105,7 +105,7 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
                 [w.duration, lengthOf(j, tours)],
                 [w.level, j.level],
                 [w.group, j.group],
-                j.price ? [w.from, `$${j.price.toLocaleString('en-US')}`] : [w.price, priceOf(j, tours)],
+                moneyOf(j) ? [w.from, moneyOf(j)] : [w.price, priceOf(j, tours)],
               ].filter(([, v]) => v).map(([k, v]) => (
                 <div key={k}>
                   <dt className="eyebrow text-sand/70">{k}</dt>
@@ -248,7 +248,7 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
                             <span className={`block text-sm ${d.status === 'limited' ? 'text-sun' : 'text-sand/70'}`}>{seatText(d, w)}</span>
                           </span>
                         </span>
-                        <span className="text-lg font-semibold">{d.price || j.price ? `$${Number(d.price ?? j.price).toLocaleString('en-US')}` : priceOf(j, tours)}</span>
+                        <span className="text-right text-lg font-semibold">{moneyOf(d) || moneyOf(j) || priceOf(j, tours)}</span>
                       </label>
                     )
                   })}

@@ -1,6 +1,22 @@
 @import 'tailwindcss';
 @import 'lenis/dist/lenis.css';
 
+/* Our fonts have no shekel sign. The device's own is drawn as tall as the numbers beside it. */
+@font-face {
+  font-family: Shekel;
+  src: local('Segoe UI'), local('Arial');
+  font-weight: 400 500;
+  size-adjust: 125%;
+  unicode-range: U+20AA;
+}
+@font-face {
+  font-family: Shekel;
+  src: local('Segoe UI Semibold'), local('Segoe UI Bold'), local('Arial Bold');
+  font-weight: 600 700;
+  size-adjust: 125%;
+  unicode-range: U+20AA;
+}
+
 @theme {
   /* These are the "Lemon & Raspberry" look. The other look, below, changes only what differs. */
   --color-sand: #f6f6ef;
@@ -27,7 +43,7 @@
   --radius-btn: 999px;
 
   --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Source Sans 3', system-ui, sans-serif;
+  --font-sans: 'Source Sans 3', Shekel, system-ui, sans-serif;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }

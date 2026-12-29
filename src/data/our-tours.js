@@ -1,7 +1,7 @@
 // The tours DOKO sells, taken from its Facebook page in December 2026. The server adds them once, first in the list;
 // after that they are edited in the admin. What the page does not say (a price, a length) stays empty here.
 const tour = ({ photos, ...j }) => ({
-  onHome: true, days: null, level: '', group: '', price: null, priceText: '', rate: null, includes: [], departures: [],
+  onHome: true, days: null, level: '', group: '', price: null, priceIls: null, priceText: '', rate: null, includes: [], departures: [],
   image: photos[0], gallery: photos.length > 1 ? [photos[1], photos[0]] : photos, ...j,
 })
 const stop = (title, text, image, day = '') => ({ day, title, text, image })
@@ -17,7 +17,7 @@ const inIsrael = [
   tour({
     slug: 'mount-hermon', region: 'Israel', place: 'Mount Hermon', title: 'Brunch in the Snow', kicker: 'A cable car, a white slope and a long brunch',
     coords: [35.77, 33.31], landscape: ['mountains'], activities: ['adventure', 'food', 'family'], months: ['Jan'],
-    days: 1, priceText: '350 NIS per person', departures: [{ date: '2027-01-16', status: 'open' }],
+    days: 1, priceIls: 350, departures: [{ date: '2027-01-16', status: 'open' }],
     photos: [SNOW], alt: 'A smooth snow-covered slope under a deep blue sky', credit: 'Marishka Tsiklauri',
     summary: 'A winter day on the highest mountain in Israel. We travel up by bus, take the cable car and have brunch together at the top.',
     itinerary: [
@@ -99,12 +99,12 @@ export { inIsrael, abroad }
 /** Dated tours for the "Upcoming tours" section. */
 export const firstUpcoming = [
   {
-    title: 'Mount Hermon', place: 'Israel', date: '2027-01-16', until: '', meeting: '', price: '350 NIS per person', seats: 'Limited',
+    title: 'Mount Hermon', place: 'Israel', date: '2027-01-16', until: '', meeting: '', priceUsd: null, priceIls: 350, price: '', seats: 'Limited',
     text: 'Snow, a cable car ride and brunch together at the top.', includes: 'Comfortable bus\nBrunch\nEntry tickets\nCable car', bring: '',
     image: SNOW, alt: 'A smooth snow-covered slope under a deep blue sky',
   },
   {
-    title: 'London & Scotland', place: 'United Kingdom', date: '2027-03-20', until: '2027-03-27', meeting: '', price: '', seats: 'Limited',
+    title: 'London & Scotland', place: 'United Kingdom', date: '2027-03-20', until: '2027-03-27', meeting: '', priceUsd: null, priceIls: null, price: '', seats: 'Limited',
     text: 'The famous streets of London, then the castles and landscapes of Scotland.', includes: '', bring: '',
     image: BIG_BEN, alt: 'Big Ben with a red double-decker bus going past',
   },

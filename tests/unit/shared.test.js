@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { dayRange, monthOf, pricePerPerson, showDate } from '../../src/lib/estimate.js'
+import { bothPrices, dayRange, money, monthOf, priceOf, pricePerPerson, showDate, upcomingPrice, withBoth } from '../../src/lib/estimate.js'
 import { legacyPath, matchRoute } from '../../src/lib/routes.js'
 import { spread } from '../../src/lib/route.js'
 import { findRule } from '../../src/lib/visa.js'
@@ -10,13 +10,37 @@ import { chapterNumbers } from '../../src/lib/chapters.js'
 import { SITE_DEFAULTS } from '../../src/data/site.js'
 import { targetSize } from '../../src/admin/photo.js'
 
+test('dollars and shekels', () => {
+  // The missing one comes from the rate; what the admin typed never changes.
+  assert.deepEqual(bothPrices({ usd: null, ils: 350 }, 3.7), { usd: 95, ils: 350 })
+  assert.deepEqual(bothPrices({ usd: 1001, ils: null }, 3.7), { usd: 1001, ils: 3705 })
+  assert.deepEqual(bothPrices({ usd: 99, ils: 351 }, 3.7), { usd: 99, ils: 351 })
+  assert.deepEqual(bothPrices({ usd: null, ils: 350 }, 0), { usd: null, ils: 350 })
+  assert.deepEqual(bothPrices({ usd: null, ils: null }, 3.7), { usd: null, ils: null })
+
+  const tour = withBoth({ days: 4, price: null, priceIls: 4000, departures: [{ date: 'a' }, { date: 'b', price: 1200 }] }, 4)
+  assert.deepEqual([tour.price, tour.priceIls, tour.departures], [1000, 4000, [{ date: 'a' }, { date: 'b', price: 1200, priceIls: 4800 }]])
+  assert.deepEqual(pricePerPerson({ journey: tour, days: 8 }), { usd: 2000, ils: 8000 })
+  assert.deepEqual(pricePerPerson({ journey: tour, days: 4, departure: tour.departures[1] }), { usd: 1200, ils: 4800 })
+  assert.deepEqual(pricePerPerson({ journey: { ...tour, rate: 200 }, days: 6, factor: 1.5 }), { usd: 1800, ils: 7200 })
+  // A day trip has no price for more days, and no price stays no price.
+  assert.equal(pricePerPerson({ journey: { days: 1, priceIls: 350 }, days: 3 }), null)
+  assert.equal(pricePerPerson({ journey: { days: 4 }, days: 4 }), null)
+
+  const words = { tours: { from: 'from', askPrice: 'Ask' }, upcoming: { perPerson: '{price} per person' } }
+  assert.equal(money({ usd: 1000, ils: 3500 }), '$1,000 / ₪3,500')
+  assert.deepEqual([tour, { priceIls: 350 }, { priceText: 'Later' }, {}].map((j) => priceOf(j, words.tours)), ['from $1,000 / ₪4,000', 'from ₪350', 'Later', 'Ask'])
+  assert.deepEqual([{ priceUsd: 95, priceIls: 350, price: 'x' }, { price: 'Later' }, {}].map((t) => upcomingPrice(t, words)), ['$95 / ₪350 per person', 'Later', 'Ask'])
+})
+
 test('prices', () => {
   const journey = { days: 14, price: 4280, rate: 300 }
-  assert.equal(pricePerPerson({ journey, days: 14 }), 4280)
-  assert.equal(pricePerPerson({ journey, days: 14, departure: { price: 4520 } }), 4520)
-  assert.equal(pricePerPerson({ journey, days: 14, departure: {} }), 4280)
-  assert.equal(pricePerPerson({ journey, days: 10 }), 3000)
-  assert.equal(pricePerPerson({ journey, days: 14, factor: 1.45 }), 6210)
+  const usd = (x) => pricePerPerson({ journey, days: 14, ...x }).usd
+  assert.deepEqual(pricePerPerson({ journey, days: 14 }), { usd: 4280, ils: null })
+  assert.equal(usd({ departure: { price: 4520 } }), 4520)
+  assert.equal(usd({ departure: {} }), 4280)
+  assert.equal(usd({ days: 10 }), 3000)
+  assert.equal(usd({ factor: 1.45 }), 6210)
 })
 test('trip lengths and dates', () => {
   assert.deepEqual(dayRange(null), [5, 21])

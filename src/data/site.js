@@ -36,9 +36,9 @@ const visaRule = (from, to, kind) => ({ from, to, purpose: '', kind, stay: '', t
 
 export const SITE_DEFAULTS = {
   brand: {
-    name: 'DOKO Tours & Travels',
+    name: 'DOKO Tours & Travel',
     short: 'DOKO', // beside the logo and at the top of emails
-    about: 'DOKO Tours & Travels. Small-group journeys, led by people from the places you visit.',
+    about: 'DOKO Tours & Travel. Small-group journeys, led by people from the places you visit.',
     email: 'dokotourtravel@gmail.com',
     phone: '+972 53-591-9702',
     offices: '', // the footer's line; blank lists the offices' towns
@@ -51,9 +51,9 @@ export const SITE_DEFAULTS = {
     contactBy: 'choose', // how requests are sent: choose (the visitor picks), email or whatsapp
   },
   seo: {
-    title: 'DOKO Tours & Travels: Go where the map goes quiet',
+    title: 'DOKO Tours & Travel: Go where the map goes quiet',
     description:
-      'Group and private tours in Israel, Europe and beyond, with help for visas, flights and hotels. DOKO Tours & Travels, Tel Aviv.',
+      'Group and private tours in Israel, Europe and beyond, with help for visas, flights and hotels. DOKO Tours & Travel, Tel Aviv.',
   },
   hero: {
     chapter: 'Departure',
@@ -162,6 +162,9 @@ export const SITE_DEFAULTS = {
     testimonials: { chapter: 'Voices from the road', seconds: 5, photo: '1606312563142-6647e31eaf6b' },
     planner: { chapter: 'Trip planner', before: 'Sketch your journey. ', accent: 'We’ll draw the map.', after: '' },
     footer: { chapter: 'The next one', before: 'Where to ', accent: 'next?', after: '' },
+  },
+  prices: {
+    ilsPerDollar: 0, // shekels for one dollar; 0 = only the prices that were typed are shown
   },
   booking: {
     depositNote: '',
@@ -359,7 +362,7 @@ Write to us to see, correct or delete what we hold about you.`,
     menu: {
       upcoming: 'Upcoming tours', destinations: 'Destinations', tours: 'Tours', atlas: 'Atlas', experiences: 'Experiences', stories: 'Stories', visa: 'Visas', services: 'Services', contact: 'Contact', plan: 'Plan a trip',
       journeys: 'Journeys', signIn: 'Sign in', myTrips: 'My trips', about: 'About us', faq: 'FAQ', allTours: 'All tours', terms: 'Terms', privacy: 'Privacy', staff: 'Staff sign-in',
-      tagline: 'TOURS & TRAVELS', photoCredits: 'Photo credits',
+      tagline: 'TOURS & TRAVEL', photoCredits: 'Photo credits',
     },
     buttons: {
       explore: 'Start exploring', seeJourney: 'See the journey', fullDetails: 'Full journey details', seeAll: 'See all {count} tours', allTours: 'See all tours', planJourney: 'Plan this journey', talk: 'Talk to a designer',
@@ -375,7 +378,7 @@ Write to us to see, correct or delete what we hold about you.`,
       included: 'What’s included', departures: 'Choose a departure', soldOut: 'Sold out', fewLeft: 'Few places left', available: 'Places available', next: 'Next journey', browse: 'Other destinations', previousPlace: 'Previous destination', nextPlace: 'Next destination',
     },
     upcoming: {
-      when: 'Date', meeting: 'Meeting point', price: 'Price', seats: 'Places',
+      when: 'Date', meeting: 'Meeting point', price: 'Price', perPerson: '{price} per person', seats: 'Places',
       included: 'What’s included', bring: 'What to bring', book: 'Ask for a place', others: 'Also coming up',
       message: 'I would like to join {title} on {date}. Number of people:',
     },

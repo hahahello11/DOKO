@@ -7,7 +7,7 @@ import nodemailer from 'nodemailer'
  */
 export function createMailer() {
   const env = process.env
-  const from = env.MAIL_FROM || (env.SMTP_USER ? `"DOKO Tours & Travels" <${env.SMTP_USER}>` : '"DOKO Tours & Travels" <no-reply@localhost>')
+  const from = env.MAIL_FROM || (env.SMTP_USER ? `"DOKO Tours & Travel" <${env.SMTP_USER}>` : '"DOKO Tours & Travel" <no-reply@localhost>')
 
   if (String(env.MAIL_DRY_RUN).toLowerCase() === 'true') {
     const transport = nodemailer.createTransport({ jsonTransport: true })

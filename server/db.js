@@ -8,6 +8,7 @@ import { moreJourneys } from '../src/data/more-journeys.js'
 import { newJourneys } from '../src/data/new-journeys.js'
 import { abroad, firstUpcoming, inIsrael, KEPT } from '../src/data/our-tours.js'
 import { SITE_DEFAULTS, mergeSite } from '../src/data/site.js'
+import { bothPrices, withBoth } from '../src/lib/estimate.js'
 import { publicRules } from '../src/lib/visa.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -31,7 +32,7 @@ export function backupTo(name) {
 }
 
 // Raise this when tables or stored data change: existing databases are copied first.
-const SCHEMA = 6
+const SCHEMA = 8
 const version = existed ? db.prepare('PRAGMA user_version').get().user_version : SCHEMA
 if (version < SCHEMA) {
   backupTo(`before-upgrade-${new Date().toISOString().replace(/[:.]/g, '-')}.db`)
@@ -320,6 +321,25 @@ if (version < 6) {
   }
 }
 
+// One-time: Mount Hermon's price was written in words. As a number it can be shown in dollars too.
+if (version < 7) {
+  const words = '350 NIS per person'
+  for (const [table, key] of [['journeys', 'priceText'], ['upcoming', 'price']]) {
+    for (const r of db.prepare(`SELECT id, data FROM ${table}`).all()) {
+      const data = JSON.parse(r.data)
+      if (data[key] !== words || (table === 'journeys' && data.price)) continue
+      db.prepare(`UPDATE ${table} SET data = ? WHERE id = ?`).run(JSON.stringify({ ...data, priceIls: 350, [key]: '' }), r.id)
+    }
+  }
+}
+
+// One-time: the brand is "Tours & Travel", without the last s. Everything else in the saved wording stays.
+if (version < 8) {
+  const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
+  const renamed = row?.data.replace(/(Tours & Travel)s\b/gi, '$1')
+  if (row && renamed !== row.data) db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(renamed)
+}
+
 db.exec(`PRAGMA user_version = ${SCHEMA}`)
 
 // ---- site settings (Site content tab) -------------------------------------------
@@ -357,10 +377,15 @@ export function publicContent() {
   const now = new Date().toISOString().slice(0, 10)
   const site = getSite()
   const tidy = ({ published: _p, position: _o, ...x }) => x
+  const perDollar = site.prices.ilsPerDollar
+  const priced = (t) => {
+    const { usd, ils } = bothPrices({ usd: t.priceUsd, ils: t.priceIls }, perDollar)
+    return { ...t, priceUsd: usd, priceIls: ils }
+  }
   return {
     site: { ...site, visa: { ...site.visa, rules: publicRules(site.visa.rules) } }, // unconfirmed answers stay in the admin
-    journeys: listJourneys().map((j) => ({ ...tidy(j), departures: (j.departures || []).filter((d) => d.date >= now) })),
-    upcoming: listUpcoming().filter((t) => t.date >= now).map(tidy),
+    journeys: listJourneys().map((j) => withBoth({ ...tidy(j), departures: (j.departures || []).filter((d) => d.date >= now) }, perDollar)),
+    upcoming: listUpcoming().filter((t) => t.date >= now).map((t) => priced(tidy(t))),
     experiences: listExperiences().map(tidy),
     testimonials: listTestimonials().map(tidy),
     redirects: listRedirects(),

@@ -1,11 +1,10 @@
-import { showDate } from '../src/lib/estimate.js'
+import { money, showDate } from '../src/lib/estimate.js'
 import { waLink } from '../src/lib/whatsapp.js'
 import { getSite } from './db.js'
 
 // Email bodies. Wording for visitors comes from the admin (Site content, Emails). Everything user-supplied is HTML-escaped.
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
-const money = (n) => `$${n.toLocaleString('en-US')}`
 // A name typed into a form ends up in an email to someone, so links and long texts are not used as names.
 const firstName = (name) => {
   const first = String(name).trim().split(/\s+/)[0] || ''
@@ -14,6 +13,7 @@ const firstName = (name) => {
 const fill = (text, d) => text.replaceAll('{name}', firstName(d.name || '')).replaceAll('{place}', d.journey?.place || '').replaceAll('{ref}', d.ref || '')
 
 function rows(d) {
+  const each = money({ usd: d.perPerson, ils: d.perPersonIls })
   return [
     ['Journey', `${d.journey.title} (${d.journey.place}, ${d.journey.region})`],
     ['Landscapes', d.landscapes.join(', ')],
@@ -22,7 +22,7 @@ function rows(d) {
     ['Travellers', String(d.travellers)],
     ['Pace', d.pace],
     ['Comfort', d.comfort],
-    d.perPerson === null ? ['Price', (d.days === d.journey.days && d.journey.priceText) || 'To be confirmed'] : ['Estimate', `${money(d.perPerson)} per person, ${money(d.total)} total`],
+    each ? ['Estimate', `${each} per person, ${money({ usd: d.total, ils: d.totalIls })} total`] : ['Price', (d.days === d.journey.days && d.journey.priceText) || 'To be confirmed'],
     ...viaWhatsApp(d),
   ]
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { api } from '../lib/api'
 import { useAuth, useContent } from '../lib/store'
-import { lengthOf, priceOf, showDate } from '../lib/estimate'
+import { lengthOf, money, priceOf, showDate } from '../lib/estimate'
 import { img } from '../lib/media'
 import { navigate } from '../lib/nav'
 
@@ -78,7 +78,6 @@ export default function Account({ onOpen, goTo }) {
   if (!user) return <main id="main" className="min-h-screen bg-sand" />
 
   const saved = journeys.filter((j) => favourites.has(j.slug))
-  const money = (n) => `$${Number(n).toLocaleString()}`
   const fmt = (s) => new Date(s.replace(' ', 'T') + 'Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
   return (
@@ -176,7 +175,7 @@ export default function Account({ onOpen, goTo }) {
                     {r.departure ? showDate(r.departure) : r.month} · {lengthOf(r, tours)} · {r.travellers} {r.travellers === 1 ? 'traveller' : 'travellers'}
                   </p>
                   <p className="text-sm text-ink">
-                    {r.total !== null && <>Est. {money(r.perPerson)} pp <span className="block text-muted">{money(r.total)} total</span></>}
+                    {(r.total || r.totalIls) && <>Est. {money({ usd: r.perPerson, ils: r.perPersonIls })} pp <span className="block text-muted">{money({ usd: r.total, ils: r.totalIls })} total</span></>}
                   </p>
                   <div className="md:text-right">
                     <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold capitalize ${statusStyle[r.status] || statusStyle.received}`}>{r.status}</span>

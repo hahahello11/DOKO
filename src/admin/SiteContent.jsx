@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { api } from '../lib/api'
 import { useContent } from '../lib/store'
 import { fillCount } from '../data/site'
-import { pricePerPerson } from '../lib/estimate'
+import { bothPrices, money, pricePerPerson } from '../lib/estimate'
 import { useUnsaved } from './unsaved'
 import { RecentPhotos, VisaRules } from './SiteLists'
 import { Button, Err, IconButton, Icon, ImageInput, Label, Text, VideoInput, inputCls } from './ui'
@@ -216,7 +216,7 @@ export default function SiteContent({ toast }) {
     }
   }
 
-  const sample = content?.journeys.find((j) => j.price && j.days)
+  const sample = content?.journeys.find((j) => (j.price || j.priceIls) && j.days)
 
   return (
     <form onSubmit={save} noValidate className="mx-auto max-w-4xl">
@@ -397,6 +397,11 @@ export default function SiteContent({ toast }) {
           })}
         </Group>
 
+        <Group title="Prices: dollars & shekels" note="Tours, dates and upcoming tours each have a dollar and a shekel price. Fill in one, and the website works out the other from this rate, to the nearest 5. A price you typed yourself never changes.">
+          <Text label="Shekels for one US dollar" type="number" step="0.01" min={0} hint="(e.g. 3.5; leave empty to show only the prices you typed)" value={site.prices.ilsPerDollar || ''} onChange={set('prices.ilsPerDollar')} error={err('prices.ilsPerDollar')} />
+          {Number(site.prices.ilsPerDollar) > 0 && <p className="text-sm text-muted">For example, {money(bothPrices({ ils: 350 }, Number(site.prices.ilsPerDollar)))} and {money(bothPrices({ usd: 1000 }, Number(site.prices.ilsPerDollar)))}.</p>}
+        </Group>
+
         <Group title="Journey pages: booking" onReset={reset('booking')}>
           {field('booking.depositNote', 'Deposit note', { multiline: true, hint: '(under the departure dates)' })}
           {field('booking.noDates', 'Message when a journey has no upcoming dates', { multiline: true })}
@@ -438,7 +443,7 @@ export default function SiteContent({ toast }) {
                 <Err>{err(`planner.comforts.${c.id}`)}</Err>
                 {sample && Number(c.factor) > 0 && (
                   <p className="mt-1 text-xs text-muted">
-                    e.g. {sample.title}, {sample.days} days: about ${pricePerPerson({ journey: sample, days: sample.days, factor: Number(c.factor) }).toLocaleString()} per person
+                    e.g. {sample.title}, {sample.days} days: about {money(pricePerPerson({ journey: sample, days: sample.days, factor: Number(c.factor) }))} per person
                   </p>
                 )}
               </div>
