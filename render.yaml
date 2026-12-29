@@ -29,7 +29,7 @@ services:
       - key: MAIL_TO
         value: info@dokotour.com
       - key: MAIL_FROM
-        value: DOKO Tours & Travels <info@dokotour.com>
+        value: DOKO Tours & Travel <info@dokotour.com>
       - key: SMTP_HOST
         value: mail.privateemail.com
       - key: SMTP_PORT
