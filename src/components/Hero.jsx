@@ -124,9 +124,10 @@ export default function Hero({ ready }) {
       <div className="relative z-10 mx-auto flex h-full max-w-[1600px] flex-col justify-end px-5 pb-8 md:px-10 md:pb-10">
         <h1 data-hero-title className="display hero-title leading-[0.86]!">
           {lines.map((l, i) => (
-            <span key={i} className="-mb-[0.16em] block overflow-hidden pb-[0.22em]">
+            // The space on the left keeps the tail of an italic letter from being cut off.
+            <span key={i} className="-mb-[0.16em] -ml-[0.1em] block overflow-hidden pb-[0.22em] pl-[0.1em]">
               <motion.span
-                className={`block ${i === 2 ? 'pl-[8vw] italic' : i === 1 ? 'pl-[22vw] md:pl-[30vw]' : ''}`}
+                className={`block ${i === 2 ? 'italic' : ''}`}
                 initial={{ y: '110%' }}
                 animate={ready ? { y: 0 } : {}}
                 transition={{ duration: 1.3, ease, delay: 0.15 + i * 0.12 }}

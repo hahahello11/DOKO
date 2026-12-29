@@ -116,3 +116,13 @@ test('the full name stands beside the logo on every screen, clear of the menu', 
   }
   await expect(page.locator('footer').getByText('TOURS & TRAVEL', { exact: true })).toBeVisible()
 })
+
+test('the headline’s lines start at one left edge, in line with the text below', async ({ page }) => {
+  for (const width of [375, 768, 1366]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    await settle(page)
+    const edges = await page.locator('[data-hero-title] > span > span, [data-hero-meta] p').evaluateAll((all) => all.slice(0, 4).map((x) => Math.round(x.getBoundingClientRect().left)))
+    expect(edges, `at ${width}px`).toEqual(Array(4).fill(edges[3]))
+  }
+})
