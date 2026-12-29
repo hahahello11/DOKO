@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { journeys as seedJourneys, launchActivities, experiences as seedExperiences, testimonials as seedTestimonials } from '../src/data/content.js'
 import { moreJourneys } from '../src/data/more-journeys.js'
 import { newJourneys } from '../src/data/new-journeys.js'
-import { firstUpcoming } from '../src/data/upcoming.js'
+import { abroad, firstUpcoming, inIsrael, KEPT } from '../src/data/our-tours.js'
 import { SITE_DEFAULTS, mergeSite } from '../src/data/site.js'
 import { publicRules } from '../src/lib/visa.js'
 
@@ -204,9 +204,9 @@ function addNewJourneys() {
 }
 addNewJourneys()
 
-// One-time: the first upcoming tour. Once deleted in the admin, it stays deleted.
+// One-time: the first upcoming tours. Once deleted in the admin, they stay deleted.
 if (!db.prepare("SELECT 1 FROM settings WHERE key = 'first-upcoming'").get()) {
-  db.prepare('INSERT INTO upcoming (data) VALUES (?)').run(JSON.stringify(firstUpcoming))
+  firstUpcoming.forEach((t, i) => db.prepare('INSERT INTO upcoming (position, data) VALUES (?, ?)').run(i, JSON.stringify(t)))
   db.prepare("INSERT INTO settings (key, data) VALUES ('first-upcoming', 'true')").run()
 }
 
@@ -230,6 +230,37 @@ for (const r of db.prepare('SELECT id, data FROM journeys').all()) {
   db.prepare('UPDATE journeys SET data = ? WHERE id = ?').run(JSON.stringify(data), r.id)
 }
 
+// One-time: DOKO's own tours come first. The sample tours are hidden, not deleted, except three in Israel, which
+// lose the prices and dates that were made up. Tours the admin added, and prices the admin changed, stay as they are.
+function addOurTours() {
+  if (db.prepare("SELECT 1 FROM settings WHERE key = 'our-tours'").get()) return
+  const samples = [...newJourneys, ...seedJourneys, ...moreJourneys]
+  const update = db.prepare('UPDATE journeys SET position = ?, published = ?, featured = 0, data = ? WHERE id = ?')
+  db.exec('BEGIN')
+  try {
+    const rows = db.prepare('SELECT * FROM journeys ORDER BY position, id').all()
+    const kept = rows.filter((r) => KEPT.includes(r.slug))
+    const rest = rows.filter((r) => !KEPT.includes(r.slug))
+    const ins = db.prepare('INSERT OR IGNORE INTO journeys (slug, position, published, featured, data) VALUES (?, ?, 1, ?, ?)')
+    const add = (list, from) => list.forEach(({ slug, ...data }, i) => ins.run(slug, from + i, slug === inIsrael[0].slug ? 1 : 0, JSON.stringify(data)))
+    add(inIsrael, 0)
+    kept.forEach((r, i) => {
+      const data = JSON.parse(r.data)
+      if (data.price === samples.find((s) => s.slug === r.slug).price) Object.assign(data, { price: null, rate: null, departures: [] })
+      update.run(inIsrael.length + i, r.published, JSON.stringify(data), r.id)
+    })
+    add(abroad, inIsrael.length + kept.length)
+    const after = inIsrael.length + kept.length + abroad.length
+    rest.forEach((r, i) => update.run(after + i, samples.some((s) => s.slug === r.slug) ? 0 : r.published, r.data, r.id))
+    db.prepare("INSERT INTO settings (key, data) VALUES ('our-tours', 'true')").run()
+    db.exec('COMMIT')
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+}
+addOurTours()
+
 // One-time: the slides became quicker. Only the old standard timings change; the admin's own stay.
 if (version < 3) {
   const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
@@ -250,6 +281,28 @@ if (version < 4) {
   if (brand) delete brand.since
   if (brand?.about) brand.about = brand.about.replace('Small-group journeys since 2009, led by', 'Small-group journeys, led by')
   if (places?.intro) places.intro = places.intro.replace('Scroll along the strip and pick one to see its journey.', 'Pick one to see its journey.')
+  if (saved) db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))
+}
+
+// One-time: the made-up contact details and two sentences about hidden tours give way to the real ones.
+// Anything the admin has written stays.
+if (version < 5) {
+  const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
+  const saved = row && JSON.parse(row.data)
+  const swap = (at, key, old, now) => at?.[key] === old && (at[key] = now)
+  const { brand, seo, sections, booking, pages } = saved || {}
+  const real = SITE_DEFAULTS.brand
+  swap(brand, 'email', 'hello@doko.travel', real.email)
+  swap(brand, 'phone', '+977 1 555 0199', real.phone)
+  swap(brand, 'offices', 'Kathmandu · Lisbon', real.offices)
+  swap(brand, 'hours', 'Monday to Friday, 9:00 to 17:30', real.hours)
+  swap(brand, 'whatsapp', '', real.whatsapp)
+  swap(seo, 'description', 'Slow, small-group journeys to the Himalaya, Patagonia, Iceland, Kyoto, the Sahara and beyond. Plan your next adventure with DOKO Tours & Travels.', SITE_DEFAULTS.seo.description)
+  for (const end of ['Pick one to see its journey.', 'Scroll along the strip and pick one to see its journey.']) {
+    swap(sections?.destinations, 'intro', `From the high Khumbu to the Namib, these are the places we have walked for years. ${end}`, SITE_DEFAULTS.sections.destinations.intro)
+  }
+  swap(booking, 'depositNote', 'A $500 deposit holds your place, refundable up to 60 days before departure.', '')
+  if (pages?.contact?.offices?.map((o) => o.city).join() === 'Kathmandu,Lisbon') pages.contact.offices = SITE_DEFAULTS.pages.contact.offices
   if (saved) db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))
 }
 

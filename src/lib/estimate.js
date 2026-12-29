@@ -9,12 +9,19 @@ export const dayRange = (journey) => [Math.min(5, journey?.days ?? 5), Math.max(
  * - At the tour's usual length: the advertised price.
  * - Any other length: the daily rate times the days, to the nearest $10.
  * The comfort factor then scales it (1 = the normal price).
+ * Null when the tour has no price in dollars: then the team answers with one.
  */
 export function pricePerPerson({ journey, days, factor = 1, departure = null }) {
   const base = departure ? (departure.price ?? journey.price) : days === journey.days ? journey.price : null
+  if (!base && !journey.price) return null
   if (base !== null) return factor === 1 ? base : Math.round((base * factor) / 10) * 10
   return Math.round((journey.rate * days * factor) / 10) * 10
 }
+
+/** "7 days", "1 day", or nothing when the length is not set. */
+export const lengthOf = (j, words) => (j.days ? `${j.days} ${j.days === 1 ? words.day : words.days}` : '')
+/** "from $980", the admin's own words such as "350 NIS per person", or "Ask us for the price". */
+export const priceOf = (j, words) => (j.price ? `${words.from} $${j.price.toLocaleString('en-US')}` : j.priceText || words.askPrice)
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 export const monthOf = (iso) => MONTHS[Number(iso.slice(5, 7)) - 1]

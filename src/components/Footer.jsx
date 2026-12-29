@@ -65,7 +65,7 @@ export default function Footer({ goTo, chapter = false }) {
             </p>
           </div>
 
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-8 text-sm md:col-span-4">
+          <nav aria-label="Footer" className="grid grid-cols-[2fr_3fr] gap-6 text-sm md:col-span-4">
             <ul className="space-y-3">
               {[['destinations', w.destinations], ['atlas', w.atlas], ['planner', w.plan]].map(([id, l]) => (
                 <li key={id}>

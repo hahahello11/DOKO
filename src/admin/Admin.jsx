@@ -10,10 +10,11 @@ import Newsletter from './Newsletter'
 import '@fontsource/playfair-display/400.css'
 import '@fontsource/playfair-display/400-italic.css'
 import { navigate, useAddress } from '../lib/nav'
-import { fullDate, showDate } from '../lib/estimate'
+import { fullDate, lengthOf, priceOf, showDate } from '../lib/estimate'
 import { mayLeave, useUnsaved } from './unsaved'
 import { Button, ConfirmDelete, IconButton, Icon, ImageInput, Text, useToast } from './ui'
 
+const ADMIN_WORDS = { day: 'day', days: 'days', from: 'from', askPrice: 'no price yet' }
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'upcoming', label: 'Upcoming tours' },
@@ -248,7 +249,7 @@ function Journeys({ toast, startNew, clearStartNew }) {
                 {j.published && j.onHome === false && !j.featured && <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-bold text-muted">Not on the slider</span>}
               </p>
               <p className="truncate text-sm text-muted">
-                {j.place}, {j.region} · {j.days} days · from ${Number(j.price).toLocaleString()}
+                {[`${j.place}, ${j.region}`, lengthOf(j, ADMIN_WORDS), priceOf(j, ADMIN_WORDS)].filter(Boolean).join(' · ')}
               </p>
             </div>
             <RowControls
@@ -468,7 +469,7 @@ function Requests({ toast }) {
                   {r.name} <span className="font-normal text-muted">→ {r.title}</span>
                 </p>
                 <p className="text-sm text-muted">
-                  {r.departure ? `Departs ${showDate(r.departure)}` : r.month} · {r.days} days · {r.travellers} travellers · est. {money(r.total)}
+                  {r.departure ? `Departs ${showDate(r.departure)}` : r.month} · {r.days} days · {r.travellers} travellers · {r.total === null ? 'price to be confirmed' : `est. ${money(r.total)}`}
                   {r.channel === 'whatsapp' && <span className="ml-2 rounded-full bg-teal/15 px-2 py-0.5 text-xs font-semibold text-teal">WhatsApp</span>}
                   {r.hasAccount && <span className="ml-2 rounded-full bg-teal/15 px-2 py-0.5 text-xs font-semibold text-teal">Has account</span>}
                 </p>
@@ -494,8 +495,7 @@ function Requests({ toast }) {
                   ['Landscapes', (r.landscapes || []).join(', ') || '—'],
                   ['Pace', <span key="p" className="capitalize">{r.pace}</span>],
                   ['Comfort', <span key="c" className="capitalize">{r.comfort}</span>],
-                  ['Per person', money(r.perPerson)],
-                  ['Total', money(r.total)],
+                  ...(r.total === null ? [['Price', 'To be confirmed']] : [['Per person', money(r.perPerson)], ['Total', money(r.total)]]),
                 ].map(([k, v]) => (
                   <div key={k}>
                     <dt className="text-xs font-semibold uppercase tracking-wider text-muted">{k}</dt>

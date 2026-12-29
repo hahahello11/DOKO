@@ -39,19 +39,19 @@ export const SITE_DEFAULTS = {
     name: 'DOKO Tours & Travels',
     short: 'DOKO', // beside the logo and at the top of emails
     about: 'DOKO Tours & Travels. Small-group journeys, led by people from the places you visit.',
-    email: 'hello@doko.travel',
-    phone: '+977 1 555 0199',
-    offices: 'Kathmandu · Lisbon',
-    hours: 'Monday to Friday, 9:00 to 17:30',
+    email: 'dokotourtravel@gmail.com',
+    phone: '+972 53-591-9702',
+    offices: 'Tel Aviv',
+    hours: '',
     loader: true, // show the loading screen, once per visit
     loaderName: 'DOKO TOURS',
-    whatsapp: '', // with the country code, such as +972 52 123 4567
+    whatsapp: '+972 53-591-9702', // with the country code
     contactBy: 'choose', // how requests are sent: choose (the visitor picks), email or whatsapp
   },
   seo: {
     title: 'DOKO Tours & Travels: Go where the map goes quiet',
     description:
-      'Slow, small-group journeys to the Himalaya, Patagonia, Iceland, Kyoto, the Sahara and beyond. Plan your next adventure with DOKO Tours & Travels.',
+      'Group and private tours in Israel, Europe and beyond, with help for visas, flights and hotels. DOKO Tours & Travels, Tel Aviv.',
   },
   hero: {
     chapter: 'Departure',
@@ -144,7 +144,7 @@ export const SITE_DEFAULTS = {
       before: '{Count} places\n',
       accent: 'we love.',
       after: '',
-      intro: 'From the high Khumbu to the Namib, these are the places we have walked for years. Pick one to see its journey.',
+      intro: 'From the snow of Mount Hermon to the old squares of Europe. Pick a place to see its tour.',
       seconds: 3,
     },
     atlas: {
@@ -162,7 +162,7 @@ export const SITE_DEFAULTS = {
     footer: { chapter: 'The next one', before: 'Where to ', accent: 'next?', after: '' },
   },
   booking: {
-    depositNote: 'A $500 deposit holds your place, refundable up to 60 days before departure.',
+    depositNote: '',
     noDates: 'New dates are being set. Tell us when you would like to travel and we will plan around you.',
   },
   planner: {
@@ -212,8 +212,7 @@ Most people come to us for a complete journey. We can also look after the parts 
       title: 'Talk to a person.',
       intro: 'Write to us about a journey, a date or a question that is keeping you from booking. We usually reply within one working day.',
       offices: [
-        { city: 'Kathmandu', address: 'Street address to be added', phone: '+977 1 555 0199', email: '' },
-        { city: 'Lisbon', address: 'Street address to be added', phone: '', email: '' },
+        { city: 'Tel Aviv', address: 'Yessod HaMa’ala 27', phone: '+972 53-591-9702', email: '' },
       ],
     },
     services: {
@@ -363,16 +362,16 @@ Write to us to see, correct or delete what we hold about you.`,
       next: 'Continue', back: 'Back', request: 'Request my itinerary', another: 'Plan another journey', sendEnquiry: 'Send enquiry', sendAnother: 'Send another', subscribe: 'Subscribe', clear: 'Clear filters', ask: 'Ask us', home: 'Go to the home page',
     },
     tours: {
-      days: 'days', from: 'from', all: 'All', short: 'Under 10 days', long: '10+ days', easy: 'Gentle pace', everything: 'Everything', country: 'Country', allCountries: 'All countries', sort: 'Sort by',
+      day: 'day', days: 'days', from: 'from', askPrice: 'Ask us for the price', all: 'All', short: 'Under 10 days', long: '10+ days', easy: 'Gentle pace', everything: 'Everything', country: 'Country', allCountries: 'All countries', sort: 'Sort by',
       byName: 'Place, A to Z', byPrice: 'Lowest price', byShort: 'Shortest first', byLong: 'Longest first', none: 'Nothing matches yet.', noneText: 'Clear the filters, or tell us what you have in mind and we will plan it with you.',
     },
     tourPage: {
-      duration: 'Duration', level: 'Level', group: 'Group', from: 'From', journey: 'The journey', dayByDay: 'Day by day', itinerary: 'Itinerary', day: 'Day',
+      duration: 'Duration', level: 'Level', group: 'Group', from: 'From', price: 'Price', stop: 'Stop', journey: 'The journey', dayByDay: 'Day by day', itinerary: 'Itinerary', day: 'Day',
       note: 'Every day can be adjusted. We change plans for the weather, for your energy, and sometimes because a festival has started in the next village.',
       included: 'What’s included', departures: 'Choose a departure', soldOut: 'Sold out', fewLeft: 'Few places left', available: 'Places available', next: 'Next journey', browse: 'Other destinations', previousPlace: 'Previous destination', nextPlace: 'Next destination',
     },
     upcoming: {
-      when: 'Date', meeting: 'Meeting point', price: 'Price', seats: 'Places', askPrice: 'Ask us for the price',
+      when: 'Date', meeting: 'Meeting point', price: 'Price', seats: 'Places',
       included: 'What’s included', bring: 'What to bring', book: 'Ask for a place', others: 'Also coming up',
       message: 'I would like to join {title} on {date}. Number of people:',
     },

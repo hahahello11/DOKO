@@ -8,7 +8,7 @@ import { Button, Chips, Err, IconButton, Icon, ImageInput, Text } from './ui'
 
 const blank = {
   slug: '', title: '', place: '', region: '', kicker: '', summary: '',
-  days: 7, level: 'Moderate', group: '2 to 10', price: 3000, rate: '',
+  days: 7, level: 'Moderate', group: '2 to 10', price: '', priceText: '', rate: '',
   coords: ['', ''], landscape: [], activities: [], onHome: true, months: [], image: '', alt: '', gallery: [], credit: '',
   itinerary: [{ day: '01', title: '', text: '', image: '' }], includes: [''],
   departures: [],
@@ -37,7 +37,7 @@ export default function JourneyEditor({ item, onClose, onSaved }) {
   const content = useContent()
   const { landscapes, activities } = content.site.lists
   const isNew = !item
-  const [f, setF] = useState(() => (item ? { ...blank, ...item, rate: item.rate ?? '', includes: item.includes?.length ? item.includes : [''] } : blank))
+  const [f, setF] = useState(() => (item ? { ...blank, ...item, days: item.days ?? '', price: item.price ?? '', rate: item.rate ?? '', includes: item.includes?.length ? item.includes : [''] } : blank))
   const [start] = useState(() => JSON.stringify(f))
   useUnsaved(JSON.stringify(f) !== start)
   const cancel = () => mayLeave() && onClose()
@@ -74,9 +74,6 @@ export default function JourneyEditor({ item, onClose, onSaved }) {
     setMessage('')
     const body = {
       ...f,
-      days: Number(f.days),
-      price: Number(f.price),
-      rate: f.rate === '' ? undefined : Number(f.rate),
       coords: f.coords.map((c) => (c === '' || c == null ? null : Number(c))),
       gallery: f.gallery.filter(Boolean),
       includes: f.includes.filter((x) => x.trim()),
@@ -130,14 +127,15 @@ export default function JourneyEditor({ item, onClose, onSaved }) {
         <Text label="Summary" multiline value={f.summary} onChange={set('summary')} error={errors.summary} hint="(2–3 sentences shown on the journey page)" />
       </Section>
 
-      <Section title="Trip details" note="The planner uses the daily rate for its estimates. Leave it blank to use price ÷ days.">
+      <Section title="Trip details" note="The planner uses the daily rate for its estimates. Leave it blank to use price ÷ days. Without a price in dollars, visitors see your own words, or “Ask us for the price”.">
         <div className="grid gap-5 sm:grid-cols-2 md:grid-cols-5">
-          <Text label="Days" type="number" min={1} max={60} value={f.days} onChange={set('days')} error={errors.days} />
-          <Text label="Price from ($)" type="number" min={0} value={f.price} onChange={set('price')} error={errors.price} />
-          <Text label="Daily rate ($)" type="number" min={0} value={f.rate} onChange={set('rate')} error={errors.rate} placeholder={f.days ? String(Math.round(f.price / f.days)) : ''} />
+          <Text label="Days" type="number" min={1} max={60} value={f.days} onChange={set('days')} error={errors.days} hint="(optional)" />
+          <Text label="Price from ($)" type="number" min={0} value={f.price} onChange={set('price')} error={errors.price} hint="(optional)" />
+          <Text label="Daily rate ($)" type="number" min={0} value={f.rate} onChange={set('rate')} error={errors.rate} placeholder={f.days && f.price ? String(Math.round(f.price / f.days)) : ''} />
           <Text label="Difficulty" value={f.level} onChange={set('level')} error={errors.level} />
           <Text label="Group size" value={f.group} onChange={set('group')} error={errors.group} />
         </div>
+        <Text label="Price in your own words" hint="(used when the dollar price is empty, e.g. “350 NIS per person”)" value={f.priceText} onChange={set('priceText')} />
         <Chips label="Landscapes (used by the trip planner)" options={landscapes} value={f.landscape} onChange={set('landscape')} error={errors.landscape} />
         <Chips label="Activities (filters on the Tours page)" options={activities} value={f.activities} onChange={set('activities')} error={errors.activities} />
         <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
@@ -241,7 +239,7 @@ export default function JourneyEditor({ item, onClose, onSaved }) {
                 </span>
               </div>
               <div className="grid gap-4 md:grid-cols-[8rem_1fr]">
-                <Text label="Day(s)" value={d.day} onChange={(e) => setDay(i, 'day', e.target.value)} placeholder="03 – 04" />
+                <Text label="Day(s)" hint="(optional)" value={d.day} onChange={(e) => setDay(i, 'day', e.target.value)} placeholder="03 – 04" />
                 <Text label="Title" value={d.title} onChange={(e) => setDay(i, 'title', e.target.value)} placeholder="Reinebringen ridge" />
               </div>
               <Text className="mt-4" label="What happens" multiline value={d.text} onChange={(e) => setDay(i, 'text', e.target.value)} />

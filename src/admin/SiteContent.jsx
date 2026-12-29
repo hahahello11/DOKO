@@ -195,7 +195,7 @@ export default function SiteContent({ toast }) {
     }
   }
 
-  const sample = content?.journeys[0]
+  const sample = content?.journeys.find((j) => j.price && j.days)
 
   return (
     <form onSubmit={save} noValidate className="mx-auto max-w-4xl">
@@ -227,7 +227,7 @@ export default function SiteContent({ toast }) {
             <p className="text-sm text-muted">Without a number, everything goes by email. With WhatsApp, the visitor’s own WhatsApp opens with the details written in, and they press Send. Every request is also saved here and emailed to you, so none is lost.</p>
           </fieldset>
           {field('brand.hours', 'Opening hours')}
-          {field('brand.offices', 'Offices', { hint: '(e.g. “Kathmandu · Lisbon”)' })}
+          {field('brand.offices', 'Offices', { hint: '(e.g. “Tel Aviv · London”)' })}
           {field('brand.about', 'Footer description', { multiline: true })}
           <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
             <input type="checkbox" checked={site.brand.loader} onChange={(e) => set('brand.loader')(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />

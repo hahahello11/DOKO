@@ -5,7 +5,7 @@ import { useGSAP } from '@gsap/react'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { img, srcSet } from '../lib/media'
 import { useContent } from '../lib/store'
-import { showDate } from '../lib/estimate'
+import { lengthOf, priceOf, showDate } from '../lib/estimate'
 import { tourPath } from '../lib/routes'
 import { HeartButton } from './Account'
 import { Arrow } from './Controls'
@@ -102,11 +102,11 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
               className="grid max-w-3xl flex-1 grid-cols-2 gap-x-6 gap-y-4 border-t border-sand/25 pt-5 sm:grid-cols-4 lg:pt-6"
             >
               {[
-                [w.duration, `${j.days} ${tours.days}`],
+                [w.duration, lengthOf(j, tours)],
                 [w.level, j.level],
                 [w.group, j.group],
-                [w.from, `$${j.price.toLocaleString()}`],
-              ].map(([k, v]) => (
+                j.price ? [w.from, `$${j.price.toLocaleString('en-US')}`] : [w.price, priceOf(j, tours)],
+              ].filter(([, v]) => v).map(([k, v]) => (
                 <div key={k}>
                   <dt className="eyebrow text-sand/70">{k}</dt>
                   <dd className="mt-1 text-lg font-semibold">{v}</dd>
@@ -170,7 +170,7 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
             {j.itinerary.map((d, i) => {
               const open = openDay === i
               return (
-                <li key={d.day} className="border-b border-ink/15">
+                <li key={i} className="border-b border-ink/15">
                   <h3>
                     <button
                       onClick={() => setOpenDay(open ? -1 : i)}
@@ -178,7 +178,7 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
                       aria-controls={`day-${i}`}
                       className="group grid w-full grid-cols-[4.5rem_1fr_auto] sm:grid-cols-[5.5rem_1fr_auto] items-center gap-4 py-7 text-left md:grid-cols-[8rem_1fr_auto]"
                     >
-                      <span className="eyebrow text-teal">{w.day} {d.day}</span>
+                      <span className="eyebrow text-teal">{d.day ? `${w.day} ${d.day}` : `${w.stop} ${i + 1}`}</span>
                       <span className={`display min-w-0 text-3xl [overflow-wrap:anywhere] transition-colors md:text-4xl ${open ? 'italic text-ocean' : 'text-ink group-hover:text-teal'}`}>{d.title}</span>
                       <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink/20 transition-transform duration-300 ${open ? 'rotate-45 bg-ocean text-sand' : ''}`} aria-hidden="true">
                         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
@@ -213,7 +213,7 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
       {/* Inclusions + departures */}
       <section className="bg-deep px-5 py-24 text-sand md:px-10 md:py-32" aria-labelledby="book-title">
         <div className="mx-auto grid max-w-[1600px] gap-16 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+          {j.includes.length > 0 && <div className="lg:col-span-5">
             <p className="eyebrow text-brass">{w.included}</p>
             <ul className="mt-8 space-y-4">
               {j.includes.map((x) => (
@@ -223,8 +223,8 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
                 </li>
               ))}
             </ul>
-          </div>
-          <div className="lg:col-span-6 lg:col-start-7">
+          </div>}
+          <div className={`lg:col-span-6 ${j.includes.length ? 'lg:col-start-7' : ''}`}>
             <h2 id="book-title" className="display text-5xl md:text-7xl">{w.departures}</h2>
             {deps.length === 0 ? (
               <p className="mt-8 max-w-md border-l-2 border-brass pl-5 text-sand/85">{booking.noDates}</p>
@@ -248,7 +248,7 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
                             <span className={`block text-sm ${d.status === 'limited' ? 'text-sun' : 'text-sand/70'}`}>{seatText(d, w)}</span>
                           </span>
                         </span>
-                        <span className="text-lg font-semibold">${Number(d.price ?? j.price).toLocaleString()}</span>
+                        <span className="text-lg font-semibold">{d.price || j.price ? `$${Number(d.price ?? j.price).toLocaleString('en-US')}` : priceOf(j, tours)}</span>
                       </label>
                     )
                   })}
@@ -288,7 +288,7 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
         <div className="relative flex h-full flex-col items-center justify-center px-5 text-center">
           <p className="eyebrow text-brass">{w.next}</p>
           <p className="display mt-4 text-[16vw] leading-none transition-colors duration-500 group-hover:text-brass md:text-[10vw]">{next.place}</p>
-          <p className="mt-4 text-sand/85">{next.title} · {next.days} {tours.days}</p>
+          <p className="mt-4 text-sand/85">{[next.title, lengthOf(next, tours)].filter(Boolean).join(' · ')}</p>
         </div>
       </a>
     </main>

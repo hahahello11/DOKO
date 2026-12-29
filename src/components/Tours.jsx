@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { lengthOf, priceOf } from '../lib/estimate'
 import { img, srcSet } from '../lib/media'
 import { navigate } from '../lib/nav'
 import { useContent } from '../lib/store'
@@ -8,9 +9,9 @@ import { Heading } from './Rich'
 
 const SORTS = {
   name: { label: 'byName', by: (a, b) => a.place.localeCompare(b.place) },
-  price: { label: 'byPrice', by: (a, b) => a.price - b.price },
-  short: { label: 'byShort', by: (a, b) => a.days - b.days },
-  long: { label: 'byLong', by: (a, b) => b.days - a.days },
+  price: { label: 'byPrice', by: (a, b) => (a.price || Infinity) - (b.price || Infinity) || 0 },
+  short: { label: 'byShort', by: (a, b) => (a.days || Infinity) - (b.days || Infinity) || 0 },
+  long: { label: 'byLong', by: (a, b) => (b.days || 0) - (a.days || 0) },
 }
 const selectCls = 'mt-2 min-h-12 w-full border border-ink/25 bg-shell px-5 text-ink outline-none transition-colors hover:border-ocean focus-visible:border-ocean'
 
@@ -117,9 +118,9 @@ export default function Tours({ params, onOpen }) {
                     <h2 className="display mt-2 pr-12 text-3xl text-ink transition-colors group-hover:text-teal md:text-4xl">{j.title}</h2>
                     <p className="mt-2 text-muted">{j.kicker}</p>
                     <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink">
-                      <span>{j.days} {w.days}</span>
-                      <span>{j.level}</span>
-                      <span className="font-semibold"><span className="first-letter:uppercase inline-block">{w.from}</span> ${j.price.toLocaleString()}</span>
+                      {lengthOf(j, w) && <span>{lengthOf(j, w)}</span>}
+                      {j.level && <span>{j.level}</span>}
+                      <span className="inline-block font-semibold first-letter:uppercase">{priceOf(j, w)}</span>
                     </p>
                   </a>
                   <div className="absolute right-3 top-3 rounded-full bg-sand/90"><HeartButton slug={j.slug} /></div>

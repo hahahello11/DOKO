@@ -6,7 +6,7 @@ import { after, before, test } from 'node:test'
 import { ADMIN, startServer } from './helpers.js'
 
 let s
-before(async () => (s = await startServer()))
+before(async () => (s = await startServer({ samples: true })))
 after(() => s.stop())
 const post = (url, body, extra) => s.call(url, { method: 'POST', body, ...extra })
 const person = (n) => ({ name: 'V', email: `v${n}@example.com`, password: 'abcdefghij1' })

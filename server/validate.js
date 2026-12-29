@@ -59,19 +59,22 @@ export function journeyInput(body, { existingSlug, lists } = {}) {
   const region = req('region', 'Country or region', 60)
   const kicker = req('kicker', 'Tagline', 120)
   const summary = req('summary', 'Summary', 1200)
-  const level = req('level', 'Difficulty', 40)
-  const group = req('group', 'Group size', 40)
+  const level = line(body.level, 40)
+  const group = line(body.group, 40)
+  const priceText = line(body.priceText, 60)
   const alt = req('alt', 'Image description', 200)
   const credit = line(body.credit, 80)
 
-  const days = int(body.days, 1, 60)
-  if (days === null) e.days = 'Days must be a whole number from 1 to 60.'
-  const price = int(body.price, 0, 1_000_000)
-  if (price === null) e.price = 'Price must be a whole number.'
-  const rate = int(body.rate, 0, 100_000) ?? (days && price !== null ? Math.round(price / days) : null)
-  if (rate === null) e.rate = 'Daily rate must be a whole number.'
-
+  // Length and price may be left empty while they are not decided. A price of 0 counts as empty.
   const blank = (v) => v === null || v === undefined || v === ''
+  const days = blank(body.days) ? null : int(body.days, 1, 60)
+  if (days === null && !blank(body.days)) e.days = 'Days must be a whole number from 1 to 60.'
+  if (days === null && body.departures?.length) e.days = 'Tours with dates need their length in days.'
+  const price = blank(body.price) ? null : int(body.price, 0, 1_000_000) || (Number(body.price) === 0 ? null : undefined)
+  if (price === undefined) e.price = 'Price must be a whole number.'
+  const rate = price ? (blank(body.rate) ? Math.round(price / (days || 7)) : int(body.rate, 0, 100_000)) : null
+  if (price && rate === null) e.rate = 'Daily rate must be a whole number.'
+
   const lat = blank(body.coords?.[1]) ? NaN : Number(body.coords[1])
   const lng = blank(body.coords?.[0]) ? NaN : Number(body.coords[0])
   if (!(lat >= -90 && lat <= 90) || !(lng >= -180 && lng <= 180)) e.coords = 'Latitude must be -90 to 90 and longitude -180 to 180.'
@@ -93,7 +96,7 @@ export function journeyInput(body, { existingSlug, lists } = {}) {
     text: str(d?.text, 800),
     image: imageRef(d?.image) || image,
   }))
-  if (!itinerary.length || itinerary.some((d) => !d.day || !d.title)) e.itinerary = 'Each itinerary day needs a day label and a title.'
+  if (!itinerary.length || itinerary.some((d) => !d.title)) e.itinerary = 'Each itinerary day needs a title.'
 
   const includes = (Array.isArray(body.includes) ? body.includes : []).map((x) => line(x, 120)).filter(Boolean).slice(0, 20)
 
@@ -116,7 +119,7 @@ export function journeyInput(body, { existingSlug, lists } = {}) {
   return {
     slug,
     data: {
-      region, place, title, kicker, coords: [lng, lat], landscape, activities, onHome: body.onHome !== false, days, level, group, price, rate,
+      region, place, title, kicker, coords: [lng, lat], landscape, activities, onHome: body.onHome !== false, days, level, group, price, priceText, rate,
       months: ms, image, alt, gallery: gallery.length ? gallery : [image], credit, summary, itinerary, includes, departures,
     },
     renamed: existingSlug && existingSlug !== slug,

@@ -65,23 +65,23 @@ export default function Itinerary({ onOpen }) {
           <div className="absolute inset-0 bg-gradient-to-t from-deep via-deep/20 to-deep/40" />
           <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-6 md:p-10">
             <div>
-              <p className="eyebrow text-brass">{tourPage.day}</p>
+              <p className="eyebrow text-brass">{day.day ? tourPage.day : tourPage.stop}</p>
               <AnimatePresence mode="wait">
                 <motion.p
-                  key={day.day}
+                  key={shown}
                   initial={{ y: 40, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   exit={{ y: -40, opacity: 0 }}
                   transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
                   className="display whitespace-nowrap text-6xl lining-nums tabular-nums md:text-8xl xl:text-9xl"
                 >
-                  {day.day}
+                  {day.day || shown + 1}
                 </motion.p>
               </AnimatePresence>
             </div>
             <ol className="flex gap-1.5 pb-4" aria-hidden="true">
               {featured.itinerary.map((d, i) => (
-                <li key={d.day} className={`h-1 rounded-full transition-all duration-500 ${i === shown ? 'w-8 bg-brass' : 'w-3 bg-sand/30'}`} />
+                <li key={i} className={`h-1 rounded-full transition-all duration-500 ${i === shown ? 'w-8 bg-brass' : 'w-3 bg-sand/30'}`} />
               ))}
             </ol>
           </div>
@@ -121,7 +121,7 @@ export default function Itinerary({ onOpen }) {
               const on = i === shown
               return (
                 <li
-                  key={d.day}
+                  key={i}
                   data-day
                   tabIndex={0}
                   aria-current={on ? 'step' : undefined}
@@ -137,7 +137,7 @@ export default function Itinerary({ onOpen }) {
                     aria-hidden="true"
                     className={`absolute -left-[2px] top-0 w-[2px] bg-brass transition-[height] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${on ? 'h-full' : 'h-0'}`}
                   />
-                  <p className="eyebrow text-brass">{tourPage.day} {d.day}</p>
+                  <p className="eyebrow text-brass">{d.day ? `${tourPage.day} ${d.day}` : `${tourPage.stop} ${i + 1}`}</p>
                   <h3 className={`display mt-3 text-4xl transition-colors duration-300 md:text-5xl ${on ? 'text-sand' : 'text-sand/60'}`}>
                     {d.title}
                   </h3>

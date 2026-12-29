@@ -20,7 +20,7 @@ function describe(route, content) {
   const data = {
     '@context': 'https://schema.org', '@type': 'TouristTrip', name: j.title, description: j.summary, image: absolute(image),
     provider: { '@type': 'TravelAgency', name: content.site.brand.name, url: siteOrigin() },
-    offers: { '@type': 'Offer', price: j.price, priceCurrency: 'USD', url: siteOrigin() + tourPath(j.slug) },
+    ...(j.price ? { offers: { '@type': 'Offer', price: j.price, priceCurrency: 'USD', url: siteOrigin() + tourPath(j.slug) } } : {}),
   }
   return { ...page, image, data }
 }

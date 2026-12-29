@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { lengthOf, priceOf } from '../lib/estimate'
 import { img } from '../lib/media'
 import { useNear } from '../lib/near'
 import { useContent } from '../lib/store'
@@ -20,7 +21,7 @@ export default function Journeys({ onOpen }) {
 
   // In the admin's order, like every list of tours. Only the Atlas route runs west to east.
   const matching = journeys.filter((j) =>
-    filter === 'short' ? j.days < 10 : filter === 'long' ? j.days >= 10 : filter === 'easy' ? j.level.startsWith('Easy') : true,
+    filter === 'short' ? j.days && j.days < 10 : filter === 'long' ? j.days >= 10 : filter === 'easy' ? j.level.startsWith('Easy') : true,
   )
 
   // A few tours at a time; the list moves on by itself until every tour has had its turn.
@@ -133,10 +134,10 @@ export default function Journeys({ onOpen }) {
                     </span>
                     <span className="col-span-2 text-sm text-muted md:col-span-1">
                       <span className="hidden md:inline">{j.place === j.region ? j.region : `${j.place}, ${j.region}`}</span>
-                      <span className="md:hidden">{j.days} {w.days} · {j.level} · {w.from} ${j.price.toLocaleString()}</span>
+                      <span className="md:hidden">{[lengthOf(j, w), j.level, priceOf(j, w)].filter(Boolean).join(' · ')}</span>
                     </span>
-                    <span className="hidden text-sm text-ink md:block">{j.days} {w.days}</span>
-                    <span className="hidden text-sm text-ink md:block">{w.from} ${j.price.toLocaleString()}</span>
+                    <span className="hidden text-sm text-ink md:block">{lengthOf(j, w)}</span>
+                    <span className="hidden text-sm text-ink md:block">{priceOf(j, w)}</span>
                     <span className="hidden h-11 w-11 items-center justify-center rounded-full border border-ink/20 transition-colors duration-300 group-hover:border-ocean group-hover:bg-ocean group-hover:text-sand md:flex">
                       <Arrow to="next" />
                     </span>

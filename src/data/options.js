@@ -12,7 +12,8 @@ export const enquiryFields = {
 
 // Photographers whose pictures are used outside the tours.
 export const credits = [
-  'Marishka Tsiklauri',
+  'Boris Izmaylov', 'Shalev Cohen', 'Gregory Atkats', 'Jörg Angeli', 'Max Adulyanukosol', 'Claudio Testa', 'Jason Mavrommatis',
+  'Adrien Olichon', 'Robby McCullough', 'David Köhler', 'Hasmik Ghazaryan Olson',
   'Rohit Tandon', 'Sebastian Pena Lambarri', 'Samuel Chenard', 'Daniel Arroyo', 'Robert Bye', 'Cosmic Timetraveler',
   'David Emrich', 'Svetlana Gumerova', 'Linus Mimietz', 'Il Vagabiondo', 'Jordan Steranka', 'Alessio Bachetti',
   'Silas Baisch', 'Anna Garden', 'David Becker', 'Fabian Jung', 'Grant Durr', 'Joshua Kettle', 'Sasha / Make Stories Studio',

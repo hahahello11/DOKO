@@ -37,7 +37,7 @@ export default function Upcoming() {
     setPicked(id)
     scrollToId('upcoming-details')
   }
-  const facts = [[w.when, fullDate(t.date, t.until)], [w.price, t.price || w.askPrice], [w.meeting, t.meeting], [w.seats, t.seats]].filter(([, v]) => v)
+  const facts = [[w.when, fullDate(t.date, t.until)], [w.price, t.price || site.words.tours.askPrice], [w.meeting, t.meeting], [w.seats, t.seats]].filter(([, v]) => v)
 
   return (
     <section id="upcoming" aria-labelledby="upcoming-title" className="relative bg-deep px-5 pb-24 pt-10 text-sand md:px-10 md:pb-36 md:pt-14">
