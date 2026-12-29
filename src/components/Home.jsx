@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useContent } from '../lib/store'
 import Hero from './Hero'
+import Upcoming from './Upcoming'
 import VisaSection from './VisaSection'
 import RecentTours from './RecentTours'
 import Atlas from './Atlas'
@@ -27,6 +28,7 @@ export default function Home({ ready, onReady, onOpen, preset, clearPreset }) {
     <>
       <main id="main" tabIndex={-1} className="outline-none">
         <Hero key={filmsKey} ready={ready} />
+        {chapters.upcoming && <Upcoming />}
         {chapters.visa && <VisaSection />}
         {chapters.recent && <RecentTours />}
         <Destinations onOpen={onOpen} />

@@ -21,7 +21,7 @@ export default function VisaSection() {
             state={state}
             action={
               <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
-                <a href={`/visa?${new URLSearchParams(state.trip)}#ask`} className="flex min-h-12 items-center bg-brass px-7 font-medium text-deep transition-colors duration-200 hover:bg-sand">{words.visa.handle}</a>
+                <a href={`/visa?${new URLSearchParams(state.trip)}#ask`} className="flex min-h-12 items-center btn btn-main px-7 font-medium">{words.visa.handle}</a>
                 <a href="/visa" className="link-underline text-sand/85 hover:text-sand">{words.visa.more}</a>
               </div>
             }

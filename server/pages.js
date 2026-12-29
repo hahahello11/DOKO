@@ -20,7 +20,7 @@ function describe(route, content) {
   const data = {
     '@context': 'https://schema.org', '@type': 'TouristTrip', name: j.title, description: j.summary, image: absolute(image),
     provider: { '@type': 'TravelAgency', name: content.site.brand.name, url: siteOrigin() },
-    offers: { '@type': 'Offer', price: j.price, priceCurrency: 'USD', url: siteOrigin() + tourPath(j.slug) },
+    ...(j.price ? { offers: { '@type': 'Offer', price: j.price, priceCurrency: 'USD', url: siteOrigin() + tourPath(j.slug) } } : {}),
   }
   return { ...page, image, data }
 }
@@ -83,6 +83,8 @@ export function pageHandler(file) {
 
     res.status(d.missing ? 404 : 200).set('Cache-Control', 'no-cache').type('html').send(
       template
+        .replace('<html lang="en">', `<html lang="en" data-look="${content.site.brand.look}">`)
+        .replace('/favicon.svg', content.site.brand.look === 'raspberry' ? '/favicon-raspberry.svg' : '/favicon.svg')
         .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(d.title)}</title>`)
         .replace(/(<meta name="description" content=")[^"]*(")/, (_m, a, b) => a + esc(d.description) + b)
         .replace('</head>', () => `  ${head}\n  </head>`),

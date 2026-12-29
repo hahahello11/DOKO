@@ -3,7 +3,7 @@ import { Component } from 'react'
 import { useContent } from '../lib/store'
 import PageHeader from './PageHeader'
 
-const button = 'inline-flex min-h-12 items-center px-7 font-medium transition-colors'
+const button = 'btn inline-flex min-h-12 items-center px-7 font-medium'
 
 export function NotFound() {
   const { site } = useContent()
@@ -13,7 +13,7 @@ export function NotFound() {
     <main id="main" tabIndex={-1} className="bg-sand outline-none">
       <PageHeader eyebrow="404" title={title} intro={intro} />
       <div className="mx-auto flex max-w-[1600px] flex-wrap gap-3 px-5 py-16 md:px-10 md:py-24">
-        <a href="/tours" className={`${button} bg-ocean text-sand hover:bg-teal`}>{buttons.allTours}</a>
+        <a href="/tours" className={`${button} btn-main`}>{buttons.allTours}</a>
         <a href="/" className={`${button} border border-ink/25 text-ink hover:border-ocean`}>{buttons.home}</a>
       </div>
     </main>
@@ -28,7 +28,7 @@ function Notice({ title, text, action, onClick }) {
         <h1 className="display text-5xl md:text-7xl">{title}</h1>
         <p className="mt-6 max-w-md text-lg text-sand/80">{text}</p>
       </div>
-      <button type="button" onClick={onClick} className={`${button} mt-8 bg-sand text-deep hover:bg-brass`}>{action}</button>
+      <button type="button" onClick={onClick} className={`${button} mt-8 btn-main`}>{action}</button>
     </main>
   )
 }

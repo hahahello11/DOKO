@@ -1,5 +1,8 @@
 // About, Contact, FAQ, Terms and Privacy. All wording comes from the admin (Site content).
+import { useMemo } from 'react'
+import { fullDate } from '../lib/estimate'
 import { img } from '../lib/media'
+import { useArriveAt } from '../lib/scroll'
 import { useContent } from '../lib/store'
 import { waLink } from '../lib/whatsapp'
 import { EnquiryForm } from './Enquiry'
@@ -17,8 +20,8 @@ function About({ page, goTo, words }) {
         <div className="lg:col-span-6 lg:col-start-7">
           <Prose text={page.body} />
           <div className="mt-12 flex flex-wrap gap-3">
-            <button type="button" onClick={() => goTo('planner')} className="min-h-12 bg-ocean px-7 font-medium text-sand transition-colors hover:bg-teal">{words.menu.plan}</button>
-            <a href="/tours" className="flex min-h-12 items-center border border-ink/25 px-7 font-medium text-ink transition-colors hover:border-ocean">{words.buttons.allTours}</a>
+            <button type="button" onClick={() => goTo('planner')} className="min-h-12 btn btn-main px-7 font-medium">{words.menu.plan}</button>
+            <a href="/tours" className="flex min-h-12 items-center btn border border-ink/25 px-7 font-medium text-ink hover:border-ocean">{words.buttons.allTours}</a>
           </div>
         </div>
       </div>
@@ -26,8 +29,13 @@ function About({ page, goTo, words }) {
   )
 }
 
-function Contact({ page, brand, words }) {
+function Contact({ page, brand, words, tour }) {
   const w = words.enquiry
+  // From an upcoming tour's button: the message already says which one.
+  const { title, date, until } = tour || {}
+  const { message } = words.upcoming
+  useArriveAt('write')
+  const preset = useMemo(() => (title ? { message: message.replaceAll('{title}', title).replaceAll('{date}', fullDate(date, until)) } : undefined), [title, date, until, message])
   return (
     <section className="px-5 py-16 md:px-10 md:py-24">
       <div className="mx-auto grid max-w-[1600px] gap-14 lg:grid-cols-12">
@@ -54,9 +62,9 @@ function Contact({ page, brand, words }) {
             </>
           )}
         </div>
-        <div className="self-start rounded-sm bg-shell p-6 md:p-10 lg:col-span-7 lg:col-start-6">
-          <h2 className="display mb-8 text-4xl text-ink">{w.contactForm}</h2>
-          <EnquiryForm service="general" />
+        <div id="write" className="scroll-mt-24 self-start outline-none rounded-sm bg-shell p-6 md:p-10 lg:col-span-7 lg:col-start-6">
+          <h2 className="display mb-8 text-4xl text-ink">{tour ? tour.title : w.contactForm}</h2>
+          <EnquiryForm service="general" preset={preset} />
         </div>
       </div>
     </section>
@@ -84,14 +92,14 @@ function Faq({ page, words }) {
   )
 }
 
-export default function InfoPage({ name, goTo }) {
-  const { site } = useContent()
+export default function InfoPage({ name, goTo, params }) {
+  const { site, upcoming } = useContent()
   const page = site.pages[name]
   return (
     <main id="main" tabIndex={-1} className="bg-sand outline-none">
       <PageHeader eyebrow={site.words.menu[name]} title={page.title} intro={page.intro || page.updated} />
       {name === 'about' && <About page={page} words={site.words} goTo={goTo} />}
-      {name === 'contact' && <Contact page={page} words={site.words} brand={site.brand} />}
+      {name === 'contact' && <Contact page={page} words={site.words} brand={site.brand} tour={upcoming.find((t) => String(t.id) === params.get('tour'))} />}
       {name === 'faq' && <Faq page={page} words={site.words} />}
       {(name === 'terms' || name === 'privacy') && (
         <section className="px-5 py-16 md:px-10 md:py-24"><div className="mx-auto max-w-3xl"><Prose text={page.body} /></div></section>

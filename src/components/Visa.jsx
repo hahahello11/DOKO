@@ -1,6 +1,6 @@
 // The Visas page: the checker, how the service works, and a form that already knows the trip.
-import { useEffect, useMemo } from 'react'
-import { scrollToId } from '../lib/scroll'
+import { useMemo } from 'react'
+import { scrollToId, useArriveAt } from '../lib/scroll'
 import { useContent } from '../lib/store'
 import { EnquiryForm } from './Enquiry'
 import PageHeader from './PageHeader'
@@ -12,19 +12,14 @@ export default function Visa({ params }) {
   const state = useVisaTrip({ from: params.get('from') ?? undefined, to: params.get('to') ?? undefined, purpose: params.get('purpose') })
   const { from, to, purpose } = state.trip
   const preset = useMemo(() => ({ from, to, purpose }), [from, to, purpose])
-  useEffect(() => {
-    // After the page curtain has lifted, which also returns the page to its top.
-    if (window.location.hash !== '#ask') return
-    const id = setTimeout(() => scrollToId('ask', { immediate: true }), 350)
-    return () => clearTimeout(id)
-  }, [])
+  useArriveAt('ask')
 
   return (
     <main id="main" tabIndex={-1} className="bg-sand outline-none">
       <PageHeader eyebrow={words.menu.visa} title={page.title} intro={page.intro} />
       <section aria-label={words.menu.visa} className="px-5 py-14 md:px-10 md:py-24">
         <div className="mx-auto max-w-[1600px]">
-          <VisaCheck state={state} headingLevel="h2" action={<button type="button" onClick={() => scrollToId('ask')} className="min-h-12 bg-brass px-7 font-medium text-deep transition-colors duration-200 hover:bg-sand">{words.visa.handle}</button>} />
+          <VisaCheck state={state} headingLevel="h2" action={<button type="button" onClick={() => scrollToId('ask')} className="min-h-12 btn btn-main px-7 font-medium">{words.visa.handle}</button>} />
         </div>
       </section>
       {page.steps.length > 0 && (

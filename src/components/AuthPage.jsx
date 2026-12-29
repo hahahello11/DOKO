@@ -53,7 +53,7 @@ function SubmitButton({ busy, children, busyText = 'Please wait…' }) {
     <button
       type="submit"
       disabled={busy}
-      className="flex min-h-12 w-full items-center justify-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal disabled:cursor-wait disabled:opacity-70"
+      className="flex min-h-12 w-full items-center justify-center gap-3 btn btn-main px-7 font-medium disabled:cursor-wait disabled:opacity-70"
     >
       {busy && <span className="h-4 w-4 animate-spin rounded-full border-2 border-sand/30 border-t-sand" aria-hidden="true" />}
       {busy ? busyText : children}

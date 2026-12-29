@@ -4,7 +4,7 @@ import { PLAN, startServer } from './helpers.js'
 
 let s, admin
 before(async () => {
-  s = await startServer()
+  s = await startServer({ samples: true })
   admin = await s.admin()
 })
 after(() => s.stop())
@@ -116,6 +116,7 @@ test('requests go by email or WhatsApp, as the admin allows and the visitor choo
   const ask = { service: 'general', name: 'Noa Levi', email: 'noa@example.com', message: 'Two of us & a dog?' }
 
   // No number yet: the choice does nothing.
+  await save({ whatsapp: '' })
   assert.equal((await post('/api/enquiry', { ...ask, channel: 'whatsapp' })).json.whatsapp, undefined)
   for (const wrong of ['052-123 4567', '12345', 'javascript:alert(1)']) assert.ok((await save({ whatsapp: wrong })).json.errors['brand.whatsapp'], wrong)
 

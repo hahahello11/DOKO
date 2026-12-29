@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { after } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -25,7 +26,8 @@ const freePort = () =>
 const running = new Set()
 after(() => running.forEach((c) => c.kill()))
 
-export async function startServer({ env = {}, args = [], dataDir } = {}) {
+/** `samples`: also publishes the sample tours, which have the prices, lengths and dates that many tests need. */
+export async function startServer({ env = {}, args = [], dataDir, samples = false } = {}) {
   const dir = dataDir || mkdtempSync(path.join(tmpdir(), 'doko-test-'))
   const port = await freePort()
   const base = `http://localhost:${port}`
@@ -48,6 +50,12 @@ export async function startServer({ env = {}, args = [], dataDir } = {}) {
     })(),
     exited,
   ])
+
+  if (samples) {
+    const db = new DatabaseSync(path.join(dir, 'doko.db'))
+    db.exec('UPDATE journeys SET published = 1')
+    db.close()
+  }
 
   let ip = 1
   /** `as` keeps a cookie between calls: pass the same object each time. */

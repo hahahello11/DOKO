@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { lengthOf, priceOf } from '../lib/estimate'
 import { img, srcSet } from '../lib/media'
 import { useAutoplay } from '../lib/autoplay'
 import { useNear } from '../lib/near'
@@ -77,7 +78,7 @@ export default function Destinations({ onOpen }) {
               }}
               onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
               onTouchEnd={onTouchEnd}
-              aria-label={`${j.place}, ${j.region}: ${j.title}. ${j.days} days. View journey.`}
+              aria-label={`${j.place}, ${j.region}: ${j.title}. ${lengthOf(j, tours)} View journey.`}
               className="group relative block h-[62svh] max-h-[46rem] min-h-[24rem] touch-pan-y overflow-hidden bg-deep"
             >
               <AnimatePresence initial={false}>
@@ -110,7 +111,7 @@ export default function Destinations({ onOpen }) {
                       <p className="mt-3 max-w-md text-sand/85">{j.kicker}</p>
                     </div>
                     <span className="hidden shrink-0 border-b border-sand/50 pb-1 transition-colors duration-300 group-hover:border-brass group-hover:text-brass md:block">
-                      {j.days} {tours.days}, {tours.from} ${j.price.toLocaleString()}
+                      {[lengthOf(j, tours), priceOf(j, tours)].filter(Boolean).join(', ')}
                     </span>
                   </div>
                 </motion.div>

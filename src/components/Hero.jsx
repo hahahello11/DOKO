@@ -162,7 +162,7 @@ export default function Hero({ ready }) {
             </AnimatePresence>
             <button
               onClick={() => scrollToId('destinations')}
-              className="group flex min-h-12 shrink-0 whitespace-nowrap items-center gap-3 bg-sand px-6 font-medium text-deep transition-colors duration-200 hover:bg-brass"
+              className="group flex min-h-12 shrink-0 whitespace-nowrap items-center gap-3 btn btn-main px-6 font-medium"
             >
               {site.words.buttons.explore}
               <svg className="h-4 w-4 transition-transform duration-300 group-hover:translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg>

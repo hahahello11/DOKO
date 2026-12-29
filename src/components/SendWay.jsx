@@ -13,7 +13,7 @@ export default function SendWay({ value, onChange, name }) {
       <div className="mt-3 flex flex-wrap gap-2">
         {ways.map((x) => (
           <label key={x} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-full border border-ink/20 px-5 text-ink transition-colors hover:border-ocean has-checked:border-ocean has-checked:bg-ocean has-checked:text-sand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus">
-            <input type="radio" name={name} value={x} checked={(value || ways[0]) === x} onChange={() => onChange(x)} className="h-4 w-4 accent-[#c9a96e]" />
+            <input type="radio" name={name} value={x} checked={(value || ways[0]) === x} onChange={() => onChange(x)} className="h-4 w-4 accent-brass" />
             {words.whatsapp[x]}
           </label>
         ))}
@@ -25,7 +25,7 @@ export default function SendWay({ value, onChange, name }) {
 export function OpenWhatsApp({ href }) {
   const w = useContent().site.words.whatsapp
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex min-h-12 items-center bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex min-h-12 items-center btn btn-main px-7 font-medium">
       {w.open}
     </a>
   )

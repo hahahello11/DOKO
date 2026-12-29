@@ -217,14 +217,14 @@ export default function Globe({ places, active, onPick, onOpen, label }) {
           <stop offset="100%" stopColor="#041515" stopOpacity="0.62" />
         </radialGradient>
       </defs>
-      <circle cx={MID} cy={MID} r={R + 12} fill="none" stroke="#a8834a" strokeOpacity="0.55" strokeWidth={px} />
-      <path d={TICKS} fill="none" stroke="#a8834a" strokeOpacity="0.55" strokeWidth={px} />
+      <circle cx={MID} cy={MID} r={R + 12} fill="none" stroke="var(--color-brass-deep)" strokeOpacity="0.55" strokeWidth={px} />
+      <path d={TICKS} fill="none" stroke="var(--color-brass-deep)" strokeOpacity="0.55" strokeWidth={px} />
       <circle cx={MID} cy={MID} r={R} fill="url(#globe-sea)" />
       <path data-grid fill="none" stroke="#7fcfc8" strokeOpacity="0.13" strokeWidth="0.8" />
       <path data-land fill="#d8c8a6" stroke="#f1e6cb" strokeOpacity="0.55" strokeWidth="0.7" strokeLinejoin="round" />
       <circle cx={MID} cy={MID} r={R} fill="url(#globe-shade)" className="pointer-events-none" />
       <path data-route fill="none" stroke="#062020" strokeOpacity="0.35" strokeWidth={4 * px} strokeLinecap="round" className="pointer-events-none" />
-      <path data-route fill="none" stroke="#dcb873" strokeWidth={1.8 * px} strokeLinecap="round" className="pointer-events-none" />
+      <path data-route fill="none" stroke="var(--color-action)" strokeWidth={1.8 * px} strokeLinecap="round" className="pointer-events-none" />
       {pins.map(({ p, at }) => {
         const on = p.slug === here.slug
         const spot = small || !spots[p.slug] ? { x: 0, y: -19 * px, a: 'middle' } : spots[p.slug]
@@ -247,14 +247,14 @@ export default function Globe({ places, active, onPick, onOpen, label }) {
             className="group cursor-pointer outline-none [&:focus-visible_circle.ring]:stroke-white"
           >
             <circle r={small ? 12 * unit : 16} fill="transparent" />
-            {on && <circle r={13 * px} fill="none" stroke="#dcb873" strokeOpacity="0.7" className="animate-ping origin-center [transform-box:fill-box]" />}
-            <circle className="ring" r={(on ? 8.5 : 6) * px} fill={on ? '#dcb873' : '#fbfaf6'} stroke="#072626" strokeWidth={2 * px} style={{ transition: 'r .3s' }} />
+            {on && <circle r={13 * px} fill="none" stroke="var(--color-action)" strokeOpacity="0.7" className="animate-ping origin-center [transform-box:fill-box]" />}
+            <circle className="ring" r={(on ? 8.5 : 6) * px} fill={on ? 'var(--color-action)' : '#fbfaf6'} stroke="#072626" strokeWidth={2 * px} style={{ transition: 'r .3s' }} />
             <text
               x={spot.x}
               y={spot.y}
               textAnchor={spot.a}
               className="pointer-events-none"
-              style={{ display: small && !on ? 'none' : undefined, font: `${on ? 600 : 500} ${(small ? 16 : 15) * px}px "Source Sans 3", sans-serif`, paintOrder: 'stroke', stroke: '#072626', strokeWidth: 4 * px, strokeLinejoin: 'round', fill: on ? '#f3dfb4' : '#fbfaf6', opacity: on || spots[p.slug] ? 1 : 0, transition: 'opacity .3s' }}
+              style={{ display: small && !on ? 'none' : undefined, font: `${on ? 600 : 500} ${(small ? 16 : 15) * px}px "Source Sans 3", sans-serif`, paintOrder: 'stroke', stroke: '#072626', strokeWidth: 4 * px, strokeLinejoin: 'round', fill: on ? '#ffffff' : '#fbfaf6', opacity: on || spots[p.slug] ? 1 : 0, transition: 'opacity .3s' }}
             >
               {p.place}
             </text>

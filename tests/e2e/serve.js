@@ -20,3 +20,6 @@ process.on('exit', () => {
   }
 })
 await import('../../server/index.js')
+// The sample tours have the prices, lengths and dates that many tests need.
+const { db } = await import('../../server/db.js')
+db.exec('UPDATE journeys SET published = 1')

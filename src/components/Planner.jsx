@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, animate, motion } from 'framer-motion'
 import { months } from '../data/options'
-import { dayRange, monthOf, pricePerPerson, showDate } from '../lib/estimate'
+import { dayRange, lengthOf, monthOf, priceOf, pricePerPerson, showDate } from '../lib/estimate'
 import { img } from '../lib/media'
 import { useAuth, useContent } from '../lib/store'
 import { Heading } from './Rich'
@@ -106,12 +106,10 @@ export default function Planner({ preset, clearPreset }) {
     clearPreset()
   }, [preset, clearPreset, journeys])
 
-  // The tour picked on its own page sets how short or long the trip can be. A chosen
+  // The tour shown sets how short or long the trip can be. A chosen
   // departure also fixes the length, the price and how many places are left.
   const own = journeys.find((j) => j.slug === pinned) || null
   const departure = own?.departures?.find((d) => d.date === chosenDate && d.status !== 'soldout') || null
-  const [shortest, longest] = dayRange(own)
-  const days = departure ? own.days : Math.min(longest, Math.max(shortest, length ?? own?.days ?? 10))
   const most = Math.min(12, departure?.seats || 12)
   const people = Math.min(party, most)
 
@@ -120,7 +118,7 @@ export default function Planner({ preset, clearPreset }) {
       .map((j) => {
         let s = j.landscape.filter((l) => land.includes(l)).length * 3
         if (month && j.months.includes(month)) s += 2
-        if (length !== null) s += Math.max(0, 2 - Math.abs(j.days - length) / 4)
+        if (length !== null && j.days) s += Math.max(0, 2 - Math.abs(j.days - length) / 4)
         if (pace === 'gentle' && j.level.startsWith('Easy')) s += 1.5
         if (pace === 'bold' && /Challenging|Moderate/.test(j.level)) s += 1.5
         return { j, s, fits: j.landscape.some((l) => land.includes(l)) }
@@ -129,6 +127,8 @@ export default function Planner({ preset, clearPreset }) {
   }, [journeys, land, month, length, pace])
 
   const top = own || ranked[0].j
+  const [shortest, longest] = dayRange(top)
+  const days = departure ? own.days : Math.min(longest, Math.max(shortest, length ?? top.days ?? 10))
   // The destination list: the best few, or all. A chosen one never drops out of sight.
   const listed = allPlaces ? ranked : ranked.filter(({ j }, i) => i < FEW || j === own)
   const choose = (j) => {
@@ -139,7 +139,7 @@ export default function Planner({ preset, clearPreset }) {
   const { factor } = comforts.find((c) => c.id === comfort)
   const perPerson = pricePerPerson({ journey: top, days, factor, departure })
   const when = departure ? showDate(departure.date) : month
-  const total = perPerson * people
+  const total = perPerson === null ? null : perPerson * people
 
   const validate = (s) => {
     const e = {}
@@ -252,7 +252,7 @@ export default function Planner({ preset, clearPreset }) {
                     <a href="/account" className="link-underline font-semibold text-teal">{site.words.menu.myTrips}</a>.
                   </p>
                 )}
-                <button onClick={restart} className="mt-8 min-h-12 border border-ink/25 px-6 font-medium text-ink transition-colors hover:border-ocean hover:bg-ocean hover:text-sand">
+                <button onClick={restart} className="mt-8 min-h-12 btn border border-ink/25 px-6 font-medium text-ink hover:border-ocean hover:bg-ocean hover:text-sand">
                   {buttons.another}
                 </button>
               </motion.div>
@@ -313,7 +313,7 @@ export default function Planner({ preset, clearPreset }) {
                                         <span className="display text-2xl leading-tight text-ink">{j.place}</span>
                                         {fits && i < 3 && <span className="text-sm font-semibold text-brass-deep">{w.recommended}</span>}
                                       </span>
-                                      <span className="block text-sm text-muted">{j.region} · {j.days} {site.words.tours.days}, {site.words.tours.from} ${j.price.toLocaleString()}</span>
+                                      <span className="block text-sm text-muted">{j.region} · {[lengthOf(j, site.words.tours), priceOf(j, site.words.tours)].filter(Boolean).join(', ')}</span>
                                     </span>
                                     <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors duration-200 ${on ? 'border-ocean bg-ocean text-sand' : 'border-ink/30 group-hover:border-ocean'}`}>
                                       {on && <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
@@ -336,7 +336,7 @@ export default function Planner({ preset, clearPreset }) {
                           <div className="border-l-2 border-brass bg-shell p-6">
                             <p className="font-medium text-muted">{w.yourDate}</p>
                             <p className="display mt-2 text-4xl text-ink">{when}</p>
-                            <p className="mt-2 text-ink">{own.title} · {days} {site.words.tours.days} · {'$'}{(departure.price ?? own.price).toLocaleString()}</p>
+                            <p className="mt-2 text-ink">{own.title} · {lengthOf({ days }, site.words.tours)} · {departure.price ? `$${departure.price.toLocaleString('en-US')}` : priceOf(own, site.words.tours)}</p>
                           </div>
                           {errors.departure && <p role="alert" className={errorCls}>{errors.departure}</p>}
                           <button type="button" onClick={() => { setChosenDate(null); setErrors({}) }} className="mt-5 min-h-11 font-semibold text-teal underline underline-offset-4 hover:text-ocean">{w.otherDates}</button>
@@ -360,20 +360,20 @@ export default function Planner({ preset, clearPreset }) {
                           <div>
                             <div className="flex items-baseline justify-between">
                               <label htmlFor="days" className="font-medium text-ink">{w.length}</label>
-                              <span className="display text-4xl text-ocean lining-nums tabular-nums">{days} {site.words.tours.days}</span>
+                              <span className="display text-4xl text-ocean lining-nums tabular-nums">{lengthOf({ days }, site.words.tours)}</span>
                             </div>
                             <input
                               id="days"
                               type="range"
                               min={shortest}
                               max={longest}
-                              aria-valuetext={`${days} ${site.words.tours.days}`}
+                              aria-valuetext={lengthOf({ days }, site.words.tours)}
                               aria-describedby={errors.days ? 'days-err' : undefined}
                               value={days}
                               onChange={(e) => setDays(Number(e.target.value))}
                               className="mt-4 h-11 w-full cursor-pointer accent-[#0b3a3a]"
                             />
-                            <div className="flex justify-between text-xs text-muted"><span>{shortest} {site.words.tours.days}</span><span>{longest} {site.words.tours.days}</span></div>
+                            <div className="flex justify-between text-xs text-muted"><span>{lengthOf({ days: shortest }, site.words.tours)}</span><span>{lengthOf({ days: longest }, site.words.tours)}</span></div>
                             {errors.days && <p id="days-err" role="alert" className={errorCls}>{errors.days}</p>}
                           </div>
                         </div>
@@ -481,7 +481,7 @@ export default function Planner({ preset, clearPreset }) {
                   </button>
                   {/* The keys keep these two apart. Without them React turns Continue into Send during the click, and the request goes out unseen. */}
                   {step < LAST ? (
-                    <button key="next" type="button" onClick={() => move(1)} className="group flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal">
+                    <button key="next" type="button" onClick={() => move(1)} className="group flex min-h-12 items-center gap-3 btn btn-main px-7 font-medium">
                       {buttons.next}
                       <Arrow to="next" className="transition-transform duration-300 group-hover:translate-x-1" />
                     </button>
@@ -490,7 +490,7 @@ export default function Planner({ preset, clearPreset }) {
                       key="send"
                       type="submit"
                       disabled={status === 'sending'}
-                      className="flex min-h-12 items-center gap-3 bg-ocean px-7 font-medium text-sand transition-colors duration-200 hover:bg-teal disabled:cursor-wait disabled:opacity-70"
+                      className="flex min-h-12 items-center gap-3 btn btn-main px-7 font-medium disabled:cursor-wait disabled:opacity-70"
                     >
                       {status === 'sending' && <span className="h-4 w-4 animate-spin rounded-full border-2 border-sand/30 border-t-sand" aria-hidden="true" />}
                       {status === 'sending' ? 'Sending…' : buttons.request}
@@ -526,10 +526,10 @@ export default function Planner({ preset, clearPreset }) {
                 <p className="display mt-2 text-4xl">{top.title}</p>
                 <dl className="mt-6 grid grid-cols-3 gap-4 border-y border-sand/15 py-5 text-sm">
                   <div><dt className="text-sand/70">{w.when}</dt><dd className="mt-1 font-semibold">{when || '—'}</dd></div>
-                  <div><dt className="text-sand/70">{w.duration}</dt><dd className="mt-1 font-semibold">{days} {site.words.tours.days}</dd></div>
+                  <div><dt className="text-sand/70">{w.duration}</dt><dd className="mt-1 font-semibold">{lengthOf({ days }, site.words.tours)}</dd></div>
                   <div><dt className="text-sand/70">{w.travellers}</dt><dd className="mt-1 font-semibold">{people}</dd></div>
                 </dl>
-                <div className="mt-6 flex items-end justify-between">
+                {perPerson === null ? <p className="display mt-6 text-4xl text-brass">{days === top.days ? priceOf(top, site.words.tours) : site.words.tours.askPrice}</p> : <div className="mt-6 flex items-end justify-between">
                   <div>
                     <p className="text-sm text-sand/70">{w.perPerson}</p>
                     <p className="display text-5xl text-brass"><Money value={perPerson} /></p>
@@ -538,7 +538,7 @@ export default function Planner({ preset, clearPreset }) {
                     <p className="text-sm text-sand/70">{w.total}</p>
                     <p className="text-xl font-semibold"><Money value={total} /></p>
                   </div>
-                </div>
+                </div>}
                 <p className="mt-6 text-sm text-sand/70">{w.also}</p>
                 <ul className="mt-2 space-y-1">
                   {ranked.filter(({ j }) => j !== top).slice(0, 2).map(({ j }) => (

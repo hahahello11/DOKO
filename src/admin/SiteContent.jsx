@@ -55,7 +55,13 @@ function HeadingPreview({ h, count }) {
   )
 }
 
+const LOOKS = [
+  ['lemon', 'Lemon & Raspberry', 'Yellow rounded buttons, stronger headings', ['#0b3a3a', '#ffdf2b', '#c2185b']],
+  ['raspberry', 'Raspberry', 'Raspberry square buttons, finer headings', ['#0b3a3a', '#d81b60', '#ff86b0']],
+]
+
 const SECTIONS = [
+  ['upcoming', 'Upcoming tours', true],
   ['visa', 'Visa services', true],
   ['recent', 'Recent tours', true],
   ['destinations', 'Places slider', true],
@@ -70,6 +76,7 @@ const SECTIONS = [
 
 // Where the things shown in a section come from, when it isn't this page.
 const NOTES = {
+  upcoming: 'The tours, their photos and details are in the Upcoming tours tab. The section hides itself when no date is ahead.',
   destinations: 'The places are your journeys, in the order of your Journeys list: open Journeys, then New journey, to add one. Untick “Show in the home page places slider” on a journey to leave it out.',
   atlas: 'Every live journey has a pin, also those left out of the places slider. Add a journey, click its spot on the map and save: the Atlas redraws itself.',
   journeys: 'Every live journey takes its turn, in the order of your Journeys list.',
@@ -193,7 +200,7 @@ export default function SiteContent({ toast }) {
     }
   }
 
-  const sample = content?.journeys[0]
+  const sample = content?.journeys.find((j) => j.price && j.days)
 
   return (
     <form onSubmit={save} noValidate className="mx-auto max-w-4xl">
@@ -211,6 +218,18 @@ export default function SiteContent({ toast }) {
             {field('brand.phone', 'Phone')}
             {field('brand.short', 'Short name', { hint: '(beside the logo and in emails)' })}
           </div>
+          <fieldset className="rounded-md border border-ink/10 bg-sand/50 p-4">
+            <legend className="px-1 text-sm font-bold text-ink">Look of the website</legend>
+            <div role="radiogroup" aria-label="Look of the website" className="grid gap-3 sm:grid-cols-2">
+              {LOOKS.map(([k, label, text, colours]) => (
+                <label key={k} className="flex cursor-pointer items-center gap-3 rounded-md border border-ink/15 bg-shell p-3 text-sm text-ink has-checked:border-ocean">
+                  <input type="radio" name="look" checked={site.brand.look === k} onChange={() => set('brand.look')(k)} className="h-4 w-4 shrink-0 accent-[#0b3a3a]" />
+                  <span aria-hidden="true" className="flex shrink-0">{colours.map((c) => <span key={c} className="-ml-1.5 h-6 w-6 rounded-full border-2 border-shell first:ml-0" style={{ background: c }} />)}</span>
+                  <span><span className="block font-semibold">{label}</span><span className="text-muted">{text}</span></span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <fieldset className="space-y-4 rounded-md border border-ink/10 bg-sand/50 p-4">
             <legend className="px-1 text-sm font-bold text-ink">Trip requests & enquiries</legend>
             {field('brand.whatsapp', 'WhatsApp number', { type: 'tel', hint: '(with the country code, e.g. +972 52 123 4567)' })}
@@ -225,7 +244,7 @@ export default function SiteContent({ toast }) {
             <p className="text-sm text-muted">Without a number, everything goes by email. With WhatsApp, the visitor’s own WhatsApp opens with the details written in, and they press Send. Every request is also saved here and emailed to you, so none is lost.</p>
           </fieldset>
           {field('brand.hours', 'Opening hours')}
-          {field('brand.offices', 'Offices', { hint: '(e.g. “Kathmandu · Lisbon”)' })}
+          {field('brand.offices', 'Offices', { hint: '(e.g. “Tel Aviv · London”)' })}
           {field('brand.about', 'Footer description', { multiline: true })}
           <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
             <input type="checkbox" checked={site.brand.loader} onChange={(e) => set('brand.loader')(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
@@ -336,9 +355,9 @@ export default function SiteContent({ toast }) {
                     onChange={set(`sections.${key}.intro`)}
                   />
                 )}
-                {key === 'experiences' && (
+                {(key === 'upcoming' || key === 'experiences') && (
                   <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
-                    <input type="checkbox" checked={h.show} onChange={(e) => set('sections.experiences.show')(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
+                    <input type="checkbox" checked={h.show} onChange={(e) => set(`sections.${key}.show`)(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
                     Show this chapter on the home page
                   </label>
                 )}
@@ -421,7 +440,7 @@ export default function SiteContent({ toast }) {
         </Group>
 
         {[
-          ['menu', 'Wording: menu & footer'], ['buttons', 'Wording: buttons', '{count} becomes the number of tours.'], ['planner', 'Wording: trip planner', '{name}, {place} and {ref} are filled in for each visitor.'],
+          ['upcoming', 'Wording: upcoming tours', '{title} and {date} are filled in for each tour.'], ['menu', 'Wording: menu & footer'], ['buttons', 'Wording: buttons', '{count} becomes the number of tours.'], ['planner', 'Wording: trip planner', '{name}, {place} and {ref} are filled in for each visitor.'],
           ['tours', 'Wording: tour lists & filters'], ['tourPage', 'Wording: tour pages'], ['stories', 'Wording: “Share your story” form'], ['enquiry', 'Wording: enquiry & contact forms'], ['visa', 'Wording: visa checker'], ['whatsapp', 'Wording: email or WhatsApp', '{name} and {ref} are filled in for each visitor.'], ['account', 'Wording: sign-in & My trips'],
         ].map(([key, title, note]) => (
           <Group key={key} title={title} onReset={resetIn('words', key)} note={`Each field is labelled with its original wording. Leave one empty to go back to it. ${note || ''}`}>

@@ -4,10 +4,10 @@ import multer from 'multer'
 import { randomBytes } from 'node:crypto'
 import { closeSync, openSync, readSync, renameSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
-import { db, ENQUIRY_STATUSES, getSite, listExperiences, listJourneys, listTestimonials, REQUEST_STATUSES, saveSite, SITE_DEFAULTS, UPLOAD_DIR } from '../db.js'
+import { db, ENQUIRY_STATUSES, getSite, listExperiences, listJourneys, listTestimonials, listUpcoming, REQUEST_STATUSES, saveSite, SITE_DEFAULTS, UPLOAD_DIR } from '../db.js'
 import { requireAdmin } from '../auth.js'
 import { lastBackup } from '../backup.js'
-import { experienceInput, journeyInput, siteInput, testimonialInput } from '../validate.js'
+import { experienceInput, journeyInput, siteInput, testimonialInput, upcomingInput } from '../validate.js'
 
 const r = Router()
 r.use(requireAdmin)
@@ -88,7 +88,7 @@ r.delete('/journeys/:id', (req, res) => {
   res.json({ ok: true }) // past requests keep their snapshot
 })
 
-// ---- experiences & testimonials (same shape) ----------------------------------
+// ---- upcoming tours, experiences & testimonials (same shape) ----------------------------------
 function simpleCrud(name, table, input, list) {
   r.get(`/${name}`, (_req, res) => res.json({ ok: true, items: list({ all: true }) }))
   r.post(`/${name}`, (req, res) => {
@@ -115,6 +115,7 @@ function simpleCrud(name, table, input, list) {
     info.changes ? res.json({ ok: true }) : notFound(res)
   })
 }
+simpleCrud('upcoming', 'upcoming', upcomingInput, listUpcoming)
 simpleCrud('experiences', 'experiences', experienceInput, listExperiences)
 // Approving a visitor's story publishes it and takes it off the waiting list.
 r.post('/testimonials/:id/approve', (req, res) => {
@@ -124,7 +125,7 @@ r.post('/testimonials/:id/approve', (req, res) => {
 simpleCrud('testimonials', 'testimonials', testimonialInput, listTestimonials)
 
 // Reorder any list: body { ids: [3, 1, 2] }
-const ORDERABLE = { journeys: 'journeys', experiences: 'experiences', testimonials: 'testimonials' }
+const ORDERABLE = { upcoming: 'upcoming', journeys: 'journeys', experiences: 'experiences', testimonials: 'testimonials' }
 r.post('/:kind/reorder', (req, res) => {
   const table = ORDERABLE[req.params.kind]
   const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(Number).filter(Number.isInteger) : []

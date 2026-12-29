@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { api } from '../lib/api'
 import { useAuth, useContent } from '../lib/store'
-import { showDate } from '../lib/estimate'
+import { lengthOf, priceOf, showDate } from '../lib/estimate'
 import { img } from '../lib/media'
 import { navigate } from '../lib/nav'
 
@@ -93,7 +93,7 @@ export default function Account({ onOpen, goTo }) {
             <p className="mt-4 text-sand/75">{user.email}</p>
           </div>
           <div className="flex gap-3">
-            <button onClick={() => goTo('planner')} className="min-h-12 bg-sand px-6 font-medium text-deep transition-colors hover:bg-brass">
+            <button onClick={() => goTo('planner')} className="min-h-12 btn btn-main px-6 font-medium">
               {menu.plan}
             </button>
             <button
@@ -101,7 +101,7 @@ export default function Account({ onOpen, goTo }) {
                 await signOut()
                 navigate('/')
               }}
-              className="min-h-12 border border-sand/40 px-6 font-medium transition-colors hover:bg-sand hover:text-deep"
+              className="min-h-12 btn border border-sand/40 px-6 font-medium hover:bg-sand hover:text-deep"
             >
               Sign out
             </button>
@@ -138,7 +138,7 @@ export default function Account({ onOpen, goTo }) {
                       </div>
                       <p className="eyebrow mt-5 text-teal">{j.place}, {j.region}</p>
                       <h3 className="display mt-2 text-3xl text-ink transition-colors group-hover:text-teal md:text-4xl">{j.title}</h3>
-                      <p className="mt-2 text-sm text-muted">{j.days} {tours.days} · {tours.from} {money(j.price)}</p>
+                      <p className="mt-2 text-sm text-muted">{[lengthOf(j, tours), priceOf(j, tours)].filter(Boolean).join(' · ')}</p>
                     </a>
                     <HeartButton slug={j.slug} light className="absolute right-4 top-4 bg-deep/30 backdrop-blur" />
                   </motion.li>
@@ -173,11 +173,10 @@ export default function Account({ onOpen, goTo }) {
                     <p className="text-sm text-muted">{r.place}</p>
                   </div>
                   <p className="text-sm text-ink">
-                    {r.departure ? showDate(r.departure) : r.month} · {r.days} {tours.days} · {r.travellers} {r.travellers === 1 ? 'traveller' : 'travellers'}
+                    {r.departure ? showDate(r.departure) : r.month} · {lengthOf(r, tours)} · {r.travellers} {r.travellers === 1 ? 'traveller' : 'travellers'}
                   </p>
                   <p className="text-sm text-ink">
-                    Est. {money(r.perPerson)} pp
-                    <span className="block text-muted">{money(r.total)} total</span>
+                    {r.total !== null && <>Est. {money(r.perPerson)} pp <span className="block text-muted">{money(r.total)} total</span></>}
                   </p>
                   <div className="md:text-right">
                     <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold capitalize ${statusStyle[r.status] || statusStyle.received}`}>{r.status}</span>

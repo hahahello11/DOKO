@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { img } from '../lib/media'
 import { useNear } from '../lib/near'
 import { useContent } from '../lib/store'
+import { lengthOf, priceOf } from '../lib/estimate'
 import { byRoute } from '../lib/route'
 import { Heading, Lines } from './Rich'
 import ChapterLine from './ChapterLine'
@@ -113,9 +114,9 @@ export default function Atlas({ onOpen }) {
                 <h3 className="display mt-2 text-4xl text-ink md:text-5xl">{current.title}</h3>
                 <p className="mt-3 text-muted">{current.summary}</p>
                 <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-ink">
-                  <span>{current.days} {tours.days}</span>
-                  <span>{current.level}</span>
-                  <span><span className="inline-block first-letter:uppercase">{tours.from}</span> ${current.price.toLocaleString()}</span>
+                  {lengthOf(current, tours) && <span>{lengthOf(current, tours)}</span>}
+                  {current.level && <span>{current.level}</span>}
+                  <span className="inline-block first-letter:uppercase">{priceOf(current, tours)}</span>
                 </div>
                 <a
                   href={`/tours/${current.slug}`}
@@ -123,7 +124,7 @@ export default function Atlas({ onOpen }) {
                     e.preventDefault()
                     onOpen(current.slug)
                   }}
-                  className="group mt-6 inline-flex min-h-12 items-center gap-3 bg-ocean px-6 font-medium text-sand transition-colors duration-200 hover:bg-teal"
+                  className="group mt-6 inline-flex min-h-12 items-center gap-3 btn btn-main px-6 font-medium"
                 >
                   {buttons.seeJourney}
                   <Arrow to="next" className="transition-transform duration-300 group-hover:translate-x-1" />

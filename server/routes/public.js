@@ -74,7 +74,7 @@ function validatePlan(body) {
       ...(departure ? { departure: departure.date } : {}),
       landscapes: land.map((l) => landscapes.find((x) => x.id === l).label),
       perPerson,
-      total: perPerson * travellers,
+      total: perPerson === null ? null : perPerson * travellers,
       channel: channelOf(body, site),
       ref: newRef('DK'),
     },

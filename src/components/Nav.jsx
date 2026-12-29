@@ -5,6 +5,7 @@ import { useAuth, useContent } from '../lib/store'
 
 // `id` is a chapter of the home page, `href` a page of its own. Names come from the admin.
 const links = [
+  { id: 'upcoming', word: 'upcoming', menuOnly: true },
   { id: 'destinations', word: 'destinations' },
   { href: '/tours', word: 'tours' },
   { id: 'atlas', word: 'atlas' },
@@ -131,7 +132,7 @@ export default function Nav({ goTo, solid = false }) {
             </a>
             <button
               onClick={() => go('planner')}
-              className="mr-2 hidden min-h-11 border border-sand/45 px-6 text-sm text-sand transition-colors duration-300 hover:border-sand hover:bg-sand hover:text-deep sm:block"
+              className="mr-2 hidden min-h-11 btn border border-sand/45 px-6 text-sm text-sand hover:border-sand hover:bg-sand hover:text-deep sm:block"
             >
               {w.plan}
             </button>
@@ -167,7 +168,7 @@ export default function Nav({ goTo, solid = false }) {
             <div aria-hidden="true" className="pointer-events-none sticky top-0 z-10 -mb-24 h-24 bg-gradient-to-b from-deep via-deep/95 to-deep/0" />
             <div className="mx-auto grid min-h-full max-w-7xl gap-12 px-6 pb-12 pt-28 md:grid-cols-[1.4fr_1fr] md:px-10">
               <ul className="flex flex-col gap-1">
-                {[...links.filter((l) => l.id !== 'experiences' || chapters.experiences), { id: 'planner', word: 'plan' }].map((l, i) => (
+                {[...links.filter((l) => !['upcoming', 'experiences'].includes(l.id) || chapters[l.id]), { id: 'planner', word: 'plan' }].map((l, i) => (
                   <motion.li
                     key={l.word}
                     initial={{ opacity: 0, y: 40 }}
@@ -239,7 +240,7 @@ export function Logo({ className = 'h-7 w-7' }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
       <circle cx="32" cy="32" r="30" fill="none" stroke="currentColor" strokeWidth="2.5" />
-      <path d="M12 44 L27 22 L35 33 L41 26 L52 44 Z" fill="#F2795B" />
+      <path d="M12 44 L27 22 L35 33 L41 26 L52 44 Z" className="fill-brass" />
       <circle cx="45" cy="18" r="3.5" fill="currentColor" />
     </svg>
   )

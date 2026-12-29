@@ -18,11 +18,11 @@ function rows(d) {
     ['Journey', `${d.journey.title} (${d.journey.place}, ${d.journey.region})`],
     ['Landscapes', d.landscapes.join(', ')],
     ...(d.departure ? [['Departure', showDate(d.departure)]] : [['Month', d.month]]),
-    ['Length', `${d.days} days`],
+    ['Length', d.days === 1 ? '1 day' : `${d.days} days`],
     ['Travellers', String(d.travellers)],
     ['Pace', d.pace],
     ['Comfort', d.comfort],
-    ['Estimate', `${money(d.perPerson)} per person, ${money(d.total)} total`],
+    d.perPerson === null ? ['Price', (d.days === d.journey.days && d.journey.priceText) || 'To be confirmed'] : ['Estimate', `${money(d.perPerson)} per person, ${money(d.total)} total`],
     ...viaWhatsApp(d),
   ]
 }

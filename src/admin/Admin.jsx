@@ -7,15 +7,15 @@ import JourneyEditor from './JourneyEditor'
 import SiteContent from './SiteContent'
 import Enquiries from './Enquiries'
 import Newsletter from './Newsletter'
-import '@fontsource/playfair-display/400.css'
-import '@fontsource/playfair-display/400-italic.css'
 import { navigate, useAddress } from '../lib/nav'
-import { showDate } from '../lib/estimate'
+import { fullDate, lengthOf, priceOf, showDate } from '../lib/estimate'
 import { mayLeave, useUnsaved } from './unsaved'
 import { Button, ConfirmDelete, IconButton, Icon, ImageInput, Text, useToast } from './ui'
 
+const ADMIN_WORDS = { day: 'day', days: 'days', from: 'from', askPrice: 'no price yet' }
 const TABS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'upcoming', label: 'Upcoming tours' },
   { id: 'journeys', label: 'Journeys' },
   { id: 'experiences', label: 'Experiences' },
   { id: 'approvals', label: 'To approve' },
@@ -247,7 +247,7 @@ function Journeys({ toast, startNew, clearStartNew }) {
                 {j.published && j.onHome === false && !j.featured && <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-bold text-muted">Not on the slider</span>}
               </p>
               <p className="truncate text-sm text-muted">
-                {j.place}, {j.region} · {j.days} days · from ${Number(j.price).toLocaleString()}
+                {[`${j.place}, ${j.region}`, lengthOf(j, ADMIN_WORDS), priceOf(j, ADMIN_WORDS)].filter(Boolean).join(' · ')}
               </p>
             </div>
             <RowControls
@@ -324,6 +324,7 @@ function SimpleList({ kind, wanted, title, intro, empty = 'Nothing here yet.', f
             label={f.label}
             hint={f.hint}
             multiline={f.multiline}
+            type={f.type}
             value={editing[f.k] || ''}
             onChange={(e) => setEditing((x) => ({ ...x, [f.k]: e.target.value }))}
             error={errors[f.k]}
@@ -466,7 +467,7 @@ function Requests({ toast }) {
                   {r.name} <span className="font-normal text-muted">→ {r.title}</span>
                 </p>
                 <p className="text-sm text-muted">
-                  {r.departure ? `Departs ${showDate(r.departure)}` : r.month} · {r.days} days · {r.travellers} travellers · est. {money(r.total)}
+                  {r.departure ? `Departs ${showDate(r.departure)}` : r.month} · {r.days} days · {r.travellers} travellers · {r.total === null ? 'price to be confirmed' : `est. ${money(r.total)}`}
                   {r.channel === 'whatsapp' && <span className="ml-2 rounded-full bg-teal/15 px-2 py-0.5 text-xs font-semibold text-teal">WhatsApp</span>}
                   {r.hasAccount && <span className="ml-2 rounded-full bg-teal/15 px-2 py-0.5 text-xs font-semibold text-teal">Has account</span>}
                 </p>
@@ -492,8 +493,7 @@ function Requests({ toast }) {
                   ['Landscapes', (r.landscapes || []).join(', ') || '—'],
                   ['Pace', <span key="p" className="capitalize">{r.pace}</span>],
                   ['Comfort', <span key="c" className="capitalize">{r.comfort}</span>],
-                  ['Per person', money(r.perPerson)],
-                  ['Total', money(r.total)],
+                  ...(r.total === null ? [['Price', 'To be confirmed']] : [['Per person', money(r.perPerson)], ['Total', money(r.total)]]),
                 ].map(([k, v]) => (
                   <div key={k}>
                     <dt className="text-xs font-semibold uppercase tracking-wider text-muted">{k}</dt>
@@ -513,6 +513,20 @@ function Requests({ toast }) {
   )
 }
 
+const UPCOMING_FIELDS = [
+  { k: 'title', label: 'Title', hint: '(e.g. “Mount Hermon”)' },
+  { k: 'place', label: 'Place', hint: '(e.g. “Golan Heights, Israel”)' },
+  { k: 'date', label: 'Date of the tour', type: 'date' },
+  { k: 'until', label: 'Last day', hint: '(only for tours longer than one day)', type: 'date' },
+  { k: 'price', label: 'Price', hint: '(in any currency, e.g. “₪350 per person”)' },
+  { k: 'seats', label: 'Places', hint: '(e.g. “12 places left”)' },
+  { k: 'meeting', label: 'Meeting point and time' },
+  { k: 'text', label: 'Short description', multiline: true },
+  { k: 'includes', label: 'What’s included', hint: '(one per line)', multiline: true },
+  { k: 'bring', label: 'What to bring', hint: '(one per line)', multiline: true },
+  { k: 'image', label: 'Photo', image: true },
+  { k: 'alt', label: 'Describe the photo', hint: '(for screen readers)' },
+]
 const isWaiting = (x) => x.waiting
 const isApproved = (x) => !x.waiting
 const STORY_FIELDS = [
@@ -607,6 +621,27 @@ export default function Admin() {
         )}
         {tab === 'overview' && <Overview go={go} o={overview} />}
         {tab === 'journeys' && <Journeys toast={notify} startNew={startNew} clearStartNew={clearStartNew} />}
+        {tab === 'upcoming' && (
+          <SimpleList
+            kind="upcoming"
+            title="Upcoming tours"
+            intro="Tours with a set date. The first one here is shown large on the home page, the others below it. A tour leaves the website by itself the day after it starts. Details you leave empty are not shown; an empty price reads “Ask us for the price”."
+            empty="No upcoming tours. The section is hidden from the website until you add one."
+            blank={{ title: '', place: '', date: '', until: '', price: '', seats: '', meeting: '', text: '', includes: '', bring: '', image: '', alt: '' }}
+            fields={UPCOMING_FIELDS}
+            summary={(x) => (
+              <div className="flex min-w-0 flex-1 items-center gap-4">
+                <img src={img(x.image, 240, 160)} alt="" className="h-16 w-24 shrink-0 rounded object-cover" />
+                <div className="min-w-0">
+                  <p className="font-semibold text-ink">{x.title}</p>
+                  <p className="text-sm text-muted">{fullDate(x.date, x.until)}{x.price && ` · ${x.price}`}</p>
+                  {x.date < new Date().toISOString().slice(0, 10) && <p className="text-sm font-semibold text-sun-deep">This date has passed, so visitors no longer see it.</p>}
+                </div>
+              </div>
+            )}
+            toast={notify}
+          />
+        )}
         {tab === 'experiences' && (
           <SimpleList
             kind="experiences"

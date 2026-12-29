@@ -1,8 +1,9 @@
 // The home page's chapters, in order. Hidden ones are skipped, so the numbers never have gaps.
-const ORDER = ['hero', 'visa', 'recent', 'destinations', 'atlas', 'journeys', 'itinerary', 'experiences', 'testimonials', 'planner', 'footer']
+const ORDER = ['hero', 'upcoming', 'visa', 'recent', 'destinations', 'atlas', 'journeys', 'itinerary', 'experiences', 'testimonials', 'planner', 'footer']
 
-export function chapterNumbers({ site, experiences, testimonials }) {
+export function chapterNumbers({ site, upcoming, experiences, testimonials }) {
   const hidden = {
+    upcoming: !site.sections.upcoming.show || !upcoming.length,
     visa: !site.sections.visa.show,
     recent: !site.sections.recent.show || !site.recent.photos.length,
     experiences: !site.sections.experiences.show || !experiences.length,

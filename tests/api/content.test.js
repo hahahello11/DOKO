@@ -7,19 +7,25 @@ import { PLAN, startServer } from './helpers.js'
 
 let s, admin
 before(async () => {
-  s = await startServer()
+  s = await startServer({ samples: true })
   admin = await s.admin()
 })
 after(() => s.stop())
 const site = async () => (await s.call('/api/admin/site', { as: admin })).json.site
 const save = (body) => s.call('/api/admin/site', { method: 'PUT', body, as: admin })
 
-test('fresh start: 29 tours live, one featured', async () => {
-  const c = (await s.call('/api/content')).json
-  assert.equal(c.journeys.length, 29)
-  assert.deepEqual(c.journeys.slice(0, 8).map((j) => j.region), ['Israel', 'Israel', 'Israel', 'United Kingdom', 'United Kingdom', 'Spain', 'Greece', 'Switzerland'])
-  assert.ok(c.journeys.every((j) => j.departures.length))
-  assert.equal(c.journeys.filter((j) => j.featured).length, 1)
+test('fresh start: our nine tours live, no made-up prices or contact details, samples hidden', async () => {
+  const fresh = await startServer()
+  const c = (await fresh.call('/api/content')).json
+  assert.equal(c.journeys.map((j) => j.slug).join(), 'mount-hermon,eilat,jerusalem,dead-sea-masada,galilee,london-scotland,europe-christmas,five-countries,south-korea')
+  assert.deepEqual(c.journeys.filter((j) => j.featured).map((j) => j.slug), ['mount-hermon'])
+  assert.ok(c.journeys.every((j) => j.price === null))
+  assert.deepEqual(c.journeys[0].priceText, '350 NIS per person')
+  assert.ok(c.journeys.slice(2, 5).every((j) => !j.departures.length))
+  assert.doesNotMatch(JSON.stringify([c.site.brand, c.site.pages.contact]), /977|Kathmandu|Lisbon/)
+  const { items } = (await fresh.call('/api/admin/journeys', { as: await fresh.admin() })).json
+  assert.deepEqual([items.length, items.filter((j) => !j.published).length], [35, 26])
+  await fresh.stop()
 })
 
 test('site content survives an unchanged save', async () => {
@@ -81,22 +87,28 @@ test('an older database is backed up before it is upgraded, and keeps its edits'
   const file = path.join(old.dir, 'doko.db')
   const db = new DatabaseSync(file)
   db.exec("PRAGMA user_version = 0; DROP TABLE IF EXISTS subscribers; DROP TABLE IF EXISTS slug_redirects; DELETE FROM journeys WHERE slug = 'bali'")
+  // As it was before DOKO's own tours: only samples, all live, plus one tour and one price that are the admin's own.
+  db.exec("DELETE FROM settings WHERE key = 'our-tours'; DELETE FROM journeys WHERE slug IN ('mount-hermon', 'eilat', 'london-scotland', 'europe-christmas', 'five-countries', 'south-korea'); UPDATE journeys SET published = 1")
+  db.exec("UPDATE journeys SET slug = 'our-own-petra' WHERE slug = 'khumbu'")
   // The review table as it was, and a site saved with the old standard timing for places but its own for reviews.
-  db.exec("DELETE FROM settings WHERE key = 'new-journeys'; DELETE FROM journeys WHERE position < 8")
+  db.exec("DELETE FROM settings WHERE key = 'new-journeys'; DELETE FROM journeys WHERE slug IN ('jerusalem', 'dead-sea-masada', 'london', 'isle-of-skye', 'granada', 'naxos', 'lauterbrunnen'); UPDATE journeys SET data = json_set(data, '$.price', 777) WHERE slug = 'galilee'")
   db.exec('ALTER TABLE testimonials DROP COLUMN waiting; ALTER TABLE testimonials DROP COLUMN email')
-  db.prepare("INSERT INTO settings (key, data) VALUES ('site', ?)").run(JSON.stringify({ brand: { since: '2009', about: 'DOKO Tours & Travels. Small-group journeys since 2009, led by people from the places you visit.' }, sections: { destinations: { seconds: 5, intro: 'Old places. Scroll along the strip and pick one to see its journey.' }, testimonials: { seconds: 12 } } }))
+  db.prepare("INSERT INTO settings (key, data) VALUES ('site', ?)").run(JSON.stringify({ booking: { depositNote: 'A $500 deposit holds your place, refundable up to 60 days before departure.' }, brand: { phone: '+977 1 555 0199', email: 'me@example.com', since: '2009', about: 'DOKO Tours & Travels. Small-group journeys since 2009, led by people from the places you visit.' }, sections: { destinations: { seconds: 5, intro: 'Old places. Scroll along the strip and pick one to see its journey.' }, testimonials: { seconds: 12 } } }))
   db.close()
   const again = await startServer({ dataDir: old.dir })
-  assert.equal((await again.call('/api/content')).json.journeys.length, 28)
+  const { journeys } = (await again.call('/api/content')).json
+  assert.equal(journeys.map((j) => j.slug).join(), 'mount-hermon,eilat,jerusalem,dead-sea-masada,galilee,london-scotland,europe-christmas,five-countries,south-korea,our-own-petra')
+  assert.deepEqual(journeys.slice(2, 5).map((j) => j.price), [null, null, 777])
   const { site: upgraded, testimonials } = (await again.call('/api/content')).json
   assert.deepEqual([upgraded.sections.destinations.seconds, upgraded.sections.testimonials.seconds, testimonials.length], [3, 12, 3])
   assert.doesNotMatch(JSON.stringify(upgraded), /2009/)
   assert.equal(upgraded.sections.destinations.intro, 'Old places. Pick one to see its journey.')
   assert.equal(upgraded.brand.about, 'DOKO Tours & Travels. Small-group journeys, led by people from the places you visit.')
-  // The new tours come first, live.
+  // The made-up phone and deposit are gone; the admin's own email address stays.
+  assert.deepEqual([upgraded.brand.phone, upgraded.brand.email, upgraded.booking.depositNote], ['+972 53-591-9702', 'me@example.com', ''])
   const as = await again.admin()
   const { items } = (await again.call('/api/admin/journeys', { as })).json
-  assert.deepEqual([items.length, items.every((x) => x.published), items.slice(8, 12).map((x) => x.slug).join()], [28, true, 'iceland,lofoten,amalfi,khumbu'])
+  assert.deepEqual([items.length, items.filter((x) => !x.published).length], [34, 24]) // hidden, not deleted
   assert.ok(readdirSync(path.join(old.dir, 'backups')).some((f) => f.startsWith('before-upgrade')))
   await again.stop()
 })
@@ -121,7 +133,7 @@ test('visa answers reach visitors only once they are confirmed', async () => {
 test('every tour that comes with the site can be saved as it is, hidden and published again', async () => {
   const { items } = (await s.call('/api/admin/journeys', { as: admin })).json
   for (const j of items) assert.equal((await s.call(`/api/admin/journeys/${j.id}`, { method: 'PUT', body: j, as: admin })).status, 200, j.slug)
-  const [first] = items
+  const first = items.find((j) => !j.featured)
   const live = async () => (await s.call('/api/content')).json.journeys.some((j) => j.id === first.id)
   for (const published of [false, true]) {
     assert.equal((await s.call(`/api/admin/journeys/${first.id}`, { method: 'PATCH', body: { published }, as: admin })).status, 200)
@@ -139,4 +151,61 @@ test('the countries and reasons in the visa checker belong to the admin', async 
   assert.equal(got.lists.purposes.at(-1).id, 'medical-care')
   got.visa.countries = '  '
   assert.match((await save(got)).json.site.visa.countries, /^Afghanistan\n/) // empty brings the full list back
+})
+
+test('upcoming tours: rules, details, order, hiding, and leaving once the date has passed', async () => {
+  const add = (body) => s.call('/api/admin/upcoming', { method: 'POST', body, as: admin })
+  const live = async () => (await s.call('/api/content')).json.upcoming
+  const mine = async () => (await live()).filter((t) => t.title.startsWith('Test ')).map((t) => t.title)
+  const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10)
+  const tour = { title: 'Test one', date: inDays(5), image: '1610127685758-002974138232', alt: 'Snow', price: '₪350 per person', includes: ' Bus \n\nGuide\n' }
+
+  assert.equal((await s.call('/api/admin/upcoming', { method: 'POST', body: tour })).status, 401)
+  assert.deepEqual(Object.keys((await add({ until: 'soon' })).json.errors).sort(), ['alt', 'date', 'image', 'title', 'until'])
+  assert.deepEqual(Object.keys((await add({ ...tour, until: inDays(4) })).json.errors), ['until'])
+
+  const { id } = (await add(tour)).json
+  await add({ ...tour, title: 'Test past', date: inDays(-1) })
+  const second = (await add({ ...tour, title: 'Test two', date: inDays(0) })).json.id
+  assert.deepEqual(await mine(), ['Test one', 'Test two'])
+  const shown = (await live()).find((t) => t.id === id)
+  assert.deepEqual([shown.price, shown.includes, shown.published], ['₪350 per person', 'Bus\nGuide', undefined])
+
+  await s.call('/api/admin/upcoming/reorder', { method: 'POST', body: { ids: [second, id] }, as: admin })
+  assert.deepEqual(await mine(), ['Test two', 'Test one'])
+  await s.call(`/api/admin/upcoming/${second}`, { method: 'PATCH', body: { published: false }, as: admin })
+  assert.deepEqual(await mine(), ['Test one'])
+  await s.call(`/api/admin/upcoming/${id}`, { method: 'DELETE', as: admin })
+  assert.deepEqual(await mine(), [])
+})
+
+test('the first upcoming tour comes once: deleted in the admin, it stays deleted', async () => {
+  const one = await startServer()
+  let as = await one.admin()
+  const { items } = (await one.call('/api/admin/upcoming', { as })).json
+  assert.deepEqual(items.map((t) => [t.title, t.date, t.price]), [['Mount Hermon', '2027-01-16', '350 NIS per person'], ['London & Scotland', '2027-03-20', '']])
+  assert.equal((await one.call(`/api/admin/upcoming/${items[0].id}`, { method: 'PUT', body: items[0], as })).status, 200)
+  for (const t of items) await one.call(`/api/admin/upcoming/${t.id}`, { method: 'DELETE', as })
+  await one.stop({ keep: true })
+  const again = await startServer({ dataDir: one.dir })
+  as = await again.admin()
+  assert.deepEqual((await again.call('/api/admin/upcoming', { as })).json.items, [])
+  await again.stop()
+})
+
+test('a tour without a price or length: nothing invented, and requests still arrive', async () => {
+  const { items } = (await s.call('/api/admin/journeys', { as: admin })).json
+  const korea = items.find((j) => j.slug === 'south-korea')
+  const put = (x) => s.call(`/api/admin/journeys/${korea.id}`, { method: 'PUT', body: { ...korea, ...x }, as: admin })
+  assert.deepEqual(Object.keys((await put({ days: 'x', price: 'y' })).json.errors).sort(), ['days', 'price'])
+  assert.deepEqual(Object.keys((await put({ departures: [{ date: '2099-01-01' }] })).json.errors), ['days'])
+  const r = await s.call('/api/plan', { method: 'POST', body: { ...PLAN, journey: 'south-korea', month: 'Jan', days: 9 } })
+  assert.equal(r.status, 200, r.text)
+  const saved = (await s.call('/api/admin/requests', { as: admin })).json.items.find((x) => x.ref === r.json.ref)
+  assert.deepEqual([saved.days, saved.perPerson, saved.total], [9, null, null])
+  const dated = await s.call('/api/plan', { method: 'POST', body: { ...PLAN, journey: 'mount-hermon', days: 1, month: 'Jan' } })
+  assert.equal(dated.status, 200, dated.text)
+  assert.match(s.log(), /Price: 350 NIS per person/)
+  assert.match(s.log(), /Price: To be confirmed/)
+  assert.doesNotMatch(s.log(), /\$(NaN|null|0) per person/)
 })

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import Lenis from 'lenis'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -33,6 +34,15 @@ export function scrollToId(id, { immediate = false, offset = 0 } = {}) {
     target.setAttribute('tabindex', '-1')
     target.focus({ preventScroll: true })
   }
+}
+
+/** For links such as /visa#ask: goes to that part once the page curtain has lifted, which also returns the page to its top. */
+export function useArriveAt(id) {
+  useEffect(() => {
+    if (window.location.hash !== `#${id}`) return
+    const wait = setTimeout(() => scrollToId(id, { immediate: true }), 350)
+    return () => clearTimeout(wait)
+  }, [id])
 }
 
 export function resetScroll() {
