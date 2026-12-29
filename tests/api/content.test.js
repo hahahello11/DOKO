@@ -181,9 +181,9 @@ test('an older database is backed up before it is upgraded, and keeps its edits'
   assert.deepEqual(journeys.slice(2, 5).map((j) => j.price), [null, null, 777])
   const { site: upgraded, testimonials } = (await again.call('/api/content')).json
   assert.deepEqual([upgraded.sections.destinations.seconds, upgraded.sections.testimonials.seconds, testimonials.length], [3, 12, 3])
-  assert.doesNotMatch(JSON.stringify(upgraded), /2009/)
+  assert.doesNotMatch(JSON.stringify(upgraded), /2009|Travels/i) // the saved wording has the new name too
   assert.equal(upgraded.sections.destinations.intro, 'Old places. Pick one to see its journey.')
-  assert.equal(upgraded.brand.about, 'DOKO Tours & Travels. Small-group journeys, led by people from the places you visit.')
+  assert.equal(upgraded.brand.about, 'DOKO Tours & Travel. Small-group journeys, led by people from the places you visit.')
   // The made-up phone and deposit are gone; the admin's own email address stays.
   assert.deepEqual([upgraded.brand.phone, upgraded.brand.email, upgraded.booking.depositNote], ['+972 53-591-9702', 'me@example.com', ''])
   const as = await again.admin()

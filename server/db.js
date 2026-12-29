@@ -32,7 +32,7 @@ export function backupTo(name) {
 }
 
 // Raise this when tables or stored data change: existing databases are copied first.
-const SCHEMA = 7
+const SCHEMA = 8
 const version = existed ? db.prepare('PRAGMA user_version').get().user_version : SCHEMA
 if (version < SCHEMA) {
   backupTo(`before-upgrade-${new Date().toISOString().replace(/[:.]/g, '-')}.db`)
@@ -331,6 +331,13 @@ if (version < 7) {
       db.prepare(`UPDATE ${table} SET data = ? WHERE id = ?`).run(JSON.stringify({ ...data, priceIls: 350, [key]: '' }), r.id)
     }
   }
+}
+
+// One-time: the brand is "Tours & Travel", without the last s. Everything else in the saved wording stays.
+if (version < 8) {
+  const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
+  const renamed = row?.data.replace(/(Tours & Travel)s\b/gi, '$1')
+  if (row && renamed !== row.data) db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(renamed)
 }
 
 db.exec(`PRAGMA user_version = ${SCHEMA}`)

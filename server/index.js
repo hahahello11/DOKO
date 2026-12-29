@@ -1,4 +1,4 @@
-// DOKO Tours & Travels API: content, trip planner, newsletter, accounts and admin.
+// DOKO Tours & Travel API: content, trip planner, newsletter, accounts and admin.
 import 'dotenv/config'
 import './start-check.js'
 import compression from 'compression'

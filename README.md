@@ -1,4 +1,4 @@
-# DOKO Tours & Travels
+# DOKO Tours & Travel
 
 The public website, its admin, and the server behind both. React and Vite in the browser, Express and SQLite on the server.
 
