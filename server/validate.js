@@ -22,6 +22,15 @@ function imageRef(v) {
   return null
 }
 
+/** A full https address, such as a Facebook page. */
+function webLink(v) {
+  try {
+    return new URL(v).protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 // A video is an uploaded file (/uploads/x.mp4|webm) or an https link to an MP4/WebM.
 function videoRef(v) {
   const s = str(v, 600)
@@ -270,6 +279,9 @@ export function siteInput(body) {
       else if (k === 'whatsapp' && at === 'brand') {
         out[k] = line(v, 30)
         if (out[k] && !waLink(out[k])) errors[key] = 'Start with the country code, such as +972 52 123 4567.'
+      } else if (key === 'brand.facebook') {
+        out[k] = str(v, 300)
+        if (out[k] && !webLink(out[k])) errors[key] = 'Paste the full address of the page, starting with https://'
       } else if (def && typeof def === 'object' && !Array.isArray(def)) out[k] = clean(v, def, key)
       else if (typeof def === 'boolean') out[k] = typeof v === 'boolean' ? v : def
       else if (typeof def === 'number') {
@@ -337,14 +349,18 @@ export function siteInput(body) {
       const x = (Array.isArray(v) ? v : []).find((o) => o?.id === d.id) || {}
       return { id: d.id, label: line(x.label, 40) || d.label, text: str(x.text, 300) }
     })
-  const offices = (v, key) =>
-    (Array.isArray(v) ? v : []).slice(0, 12).flatMap((x, i) => {
-      const o = { city: line(x?.city, 60), address: line(x?.address, 200), phone: line(x?.phone, 40), email: line(x?.email, 160) }
+  // Exactly one office is the main one: the one chosen, or else the first.
+  const offices = (v, key) => {
+    const list = (Array.isArray(v) ? v : []).slice(0, 12).flatMap((x, i) => {
+      const o = { country: line(x?.country, 60), city: line(x?.city, 60), name: line(x?.name, 80), phone: line(x?.phone, 40), address: line(x?.address, 200), email: line(x?.email, 160) }
       if (!Object.values(o).some(Boolean)) return []
-      if (!o.city) errors[`${key}.${i}.city`] = 'Name the town or city.'
+      if (!o.country && !o.city) errors[`${key}.${i}.country`] = 'Name the country or the town.'
       if (o.email && !EMAIL.test(o.email)) errors[`${key}.${i}.email`] = 'Enter a valid email address.'
-      return [o]
+      return [{ ...o, main: x.main === true }]
     })
+    const main = Math.max(0, list.findIndex((o) => o.main))
+    return list.map((o, i) => ({ ...o, main: i === main }))
+  }
   // Planner options keep their ids (the planner and saved requests use them); labels and prices are editable.
   const options = (v, def, key) =>
     def.map((d) => {

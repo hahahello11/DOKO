@@ -41,7 +41,8 @@ export const SITE_DEFAULTS = {
     about: 'DOKO Tours & Travels. Small-group journeys, led by people from the places you visit.',
     email: 'dokotourtravel@gmail.com',
     phone: '+972 53-591-9702',
-    offices: 'Tel Aviv',
+    offices: '', // the footer's line; blank lists the offices' towns
+    facebook: 'https://www.facebook.com/profile.php?id=100068786273945',
     hours: '',
     look: 'lemon', // the colours: lemon (& raspberry) or raspberry
     loader: true, // show the loading screen, once per visit
@@ -213,7 +214,9 @@ Most people come to us for a complete journey. We can also look after the parts 
       title: 'Talk to a person.',
       intro: 'Write to us about a journey, a date or a question that is keeping you from booking. We usually reply within one working day.',
       offices: [
-        { city: 'Tel Aviv', address: 'Yessod HaMa’ala 27', phone: '+972 53-591-9702', email: '' },
+        { country: 'Israel', city: 'Tel Aviv', name: 'Bigyan Nepal', phone: '+972 53-591-9702', address: 'Yesud ha-Ma’ala St 27, Tel Aviv', email: '', main: true },
+        { country: 'New Zealand', city: 'Auckland', name: 'Anuradha Nepal', phone: '+64 29 0247 2617', address: '6/9 Mountain Road, Mount Wellington, Auckland 1072', email: '', main: false },
+        { country: 'Nepal', city: 'Dhulabari', name: '', phone: '+977 981-4017149', address: 'Mechinagar-10, Dhulabari', email: '', main: false },
       ],
     },
     services: {
@@ -400,7 +403,7 @@ Write to us to see, correct or delete what we hold about you.`,
     },
     enquiry: {
       need: 'What do you need?', general: 'General question', phone: 'Phone', message: 'Your message', thanks: 'Thank you. We have it.', soon: 'We will write back soon. Nothing has been booked or charged.',
-      privacy: 'We use your details only to answer you.', contactForm: 'Send us a message', offices: 'Our offices', hours: 'Opening hours', wondering: 'Still wondering?', write: 'Write to us',
+      privacy: 'We use your details only to answer you.', contactForm: 'Send us a message', offices: 'Our offices', mainOffice: 'Main office', facebook: 'Follow us on Facebook', hours: 'Opening hours', wondering: 'Still wondering?', write: 'Write to us',
     },
     account: {
       loginOver: 'Welcome back', login: 'Sign in', signupOver: 'Join DOKO', newHere: 'New to DOKO?', signup: 'Create your account', forgotOver: 'It happens', forgot: 'Reset your password', resetOver: 'Almost there', reset: 'Choose a new password',

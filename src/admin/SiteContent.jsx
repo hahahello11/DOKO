@@ -84,9 +84,15 @@ const NOTES = {
   experiences: 'The texts and photos are in the Experiences tab.',
 }
 
-/** Add / edit / remove rows of small text fields (offices, questions). */
-function Rows({ value, onChange, fields, noun, errors = {}, at }) {
+/** Add / edit / remove rows of small text fields (offices, questions). `main` names a choice only one row can have; rows with it can also be moved. */
+function Rows({ value, onChange, fields, noun, errors = {}, at, main }) {
   const edit = (i, k, v) => onChange(value.map((x, j) => (j === i ? { ...x, [k]: v } : x)))
+  const move = (i, d) => {
+    const a = [...value]
+    const [x] = a.splice(i, 1)
+    a.splice(i + d, 0, x)
+    onChange(a)
+  }
   return (
     <div>
       <ol className="space-y-3">
@@ -98,8 +104,18 @@ function Rows({ value, onChange, fields, noun, errors = {}, at }) {
                   <Text label={label} multiline={wide === 'long'} value={x[k] || ''} onChange={(e) => edit(i, k, e.target.value)} error={errors[`${at}.${i}.${k}`]} />
                 </div>
               ))}
+              {main && (
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink">
+                  <input type="radio" name={`${at}.main`} checked={!!x.main} onChange={() => onChange(value.map((y, j) => ({ ...y, main: j === i })))} className="h-4 w-4 accent-[#0b3a3a]" />
+                  {main}
+                </label>
+              )}
             </div>
-            <IconButton label={`Remove ${noun} ${i + 1}`} onClick={() => onChange(value.filter((_, j) => j !== i))}>{Icon.x}</IconButton>
+            <div className="flex shrink-0 flex-col">
+              {main && <IconButton label={`Move ${noun} ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>{Icon.up}</IconButton>}
+              {main && <IconButton label={`Move ${noun} ${i + 1} down`} disabled={i === value.length - 1} onClick={() => move(i, 1)}>{Icon.down}</IconButton>}
+              <IconButton label={`Remove ${noun} ${i + 1}`} onClick={() => onChange(value.filter((_, j) => j !== i))}>{Icon.x}</IconButton>
+            </div>
           </li>
         ))}
       </ol>
@@ -244,7 +260,8 @@ export default function SiteContent({ toast }) {
             <p className="text-sm text-muted">Without a number, everything goes by email. With WhatsApp, the visitor’s own WhatsApp opens with the details written in, and they press Send. Every request is also saved here and emailed to you, so none is lost.</p>
           </fieldset>
           {field('brand.hours', 'Opening hours')}
-          {field('brand.offices', 'Offices', { hint: '(e.g. “Tel Aviv · London”)' })}
+          {field('brand.offices', 'Offices line in the footer', { hint: '(leave empty to list the offices’ towns by themselves)' })}
+          {field('brand.facebook', 'Facebook page', { type: 'url', hint: '(full address; leave empty to hide the link)' })}
           {field('brand.about', 'Footer description', { multiline: true })}
           <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
             <input type="checkbox" checked={site.brand.loader} onChange={(e) => set('brand.loader')(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
@@ -492,10 +509,10 @@ export default function SiteContent({ toast }) {
           <Raw label="Text" rows={14} hint={BODY_HINT} value={site.pages.about.body} onChange={set('pages.about.body')} />
         </Group>
 
-        <Group title="Page: Contact" onReset={resetPage('contact')} note="The main email, phone and opening hours are under “Business details & contact”.">
+        <Group title="Page: Contact & offices" onReset={resetPage('contact')} note="The main email, phone, WhatsApp number, Facebook page and opening hours are under “Business details & contact”. Changing an office here does not change those.">
           {field('pages.contact.title', 'Heading')}
           {field('pages.contact.intro', 'Intro', { multiline: true })}
-          <Rows noun="office" at="pages.contact.offices" errors={errors} value={site.pages.contact.offices} onChange={set('pages.contact.offices')} fields={[['city', 'City'], ['phone', 'Phone'], ['address', 'Address'], ['email', 'Email']]} />
+          <Rows noun="office" at="pages.contact.offices" errors={errors} value={site.pages.contact.offices} onChange={set('pages.contact.offices')} main="Main office" fields={[['country', 'Country'], ['city', 'Town or city'], ['name', 'Contact person'], ['phone', 'Phone (with the country code)'], ['address', 'Address', true], ['email', 'Email']]} />
         </Group>
 
         <Group title="Page: Services" onReset={resetPage('services')} note="Each service has its own enquiry form. Enquiries arrive in the Enquiries tab.">

@@ -13,6 +13,7 @@ export default function Footer({ goTo, chapter = false }) {
   const { brand, newsletter } = site
   const sec = site.sections.footer
   const { menu: w, buttons } = site.words
+  const offices = brand.offices || [...new Set(site.pages.contact.offices.map((o) => o.city || o.country))].join(' · ')
   const filmCredits = [...new Set(site.hero.clips.map((c) => c.credit).filter(Boolean))].join(', ')
   const photographers = [...new Set([...(content?.journeys || []).map((j) => j.credit).filter(Boolean), ...credits])]
   const [email, setEmail] = useState('')
@@ -82,7 +83,8 @@ export default function Footer({ goTo, chapter = false }) {
               {brand.email && <li><a className="link-underline hover:text-sand" href={`mailto:${brand.email}`}>{brand.email}</a></li>}
               {brand.phone && <li><a className="link-underline hover:text-sand" href={`tel:${brand.phone.replace(/[^\d+]/g, '')}`}>{brand.phone}</a></li>}
               {waLink(brand.whatsapp) && <li><a className="link-underline hover:text-sand" href={waLink(brand.whatsapp)} target="_blank" rel="noopener noreferrer">{site.words.whatsapp.chat}</a></li>}
-              {brand.offices && <li>{brand.offices}</li>}
+              {brand.facebook && <li><a className="link-underline hover:text-sand" href={brand.facebook} target="_blank" rel="noopener noreferrer">{site.words.enquiry.facebook}</a></li>}
+              {offices && <li>{offices}</li>}
               {brand.hours && <li>{brand.hours}</li>}
             </ul>
           </nav>
