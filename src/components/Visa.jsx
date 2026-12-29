@@ -1,6 +1,6 @@
 // The Visas page: the checker, how the service works, and a form that already knows the trip.
-import { useEffect, useMemo } from 'react'
-import { scrollToId } from '../lib/scroll'
+import { useMemo } from 'react'
+import { scrollToId, useArriveAt } from '../lib/scroll'
 import { useContent } from '../lib/store'
 import { EnquiryForm } from './Enquiry'
 import PageHeader from './PageHeader'
@@ -12,12 +12,7 @@ export default function Visa({ params }) {
   const state = useVisaTrip({ from: params.get('from') ?? undefined, to: params.get('to') ?? undefined, purpose: params.get('purpose') })
   const { from, to, purpose } = state.trip
   const preset = useMemo(() => ({ from, to, purpose }), [from, to, purpose])
-  useEffect(() => {
-    // After the page curtain has lifted, which also returns the page to its top.
-    if (window.location.hash !== '#ask') return
-    const id = setTimeout(() => scrollToId('ask', { immediate: true }), 350)
-    return () => clearTimeout(id)
-  }, [])
+  useArriveAt('ask')
 
   return (
     <main id="main" tabIndex={-1} className="bg-sand outline-none">

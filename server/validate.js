@@ -136,6 +136,24 @@ export function experienceInput(body) {
   return Object.keys(e).length ? { errors: e } : { data: { title, text, image, alt } }
 }
 
+/** A dated tour. Only what every tour has is required; details left empty are not shown. */
+export function upcomingInput(body) {
+  const e = {}
+  const lines = (v) => str(v, 3000).split(/\r?\n/).map((x) => line(x, 160)).filter(Boolean).slice(0, 20).join('\n')
+  const data = {
+    title: line(body.title, 80), place: line(body.place, 80), date: isoDate(body.date), until: isoDate(body.until),
+    meeting: line(body.meeting, 160), price: line(body.price, 60), seats: line(body.seats, 60), text: str(body.text, 600),
+    includes: lines(body.includes), bring: lines(body.bring), image: imageRef(body.image), alt: line(body.alt, 200),
+  }
+  if (!data.title) e.title = 'Title is required.'
+  if (!data.date) e.date = 'Pick the date of the tour.'
+  if (str(body.until, 10) && !data.until) e.until = 'Pick a date.'
+  else if (data.until && data.until < data.date) e.until = 'This is before the first day.'
+  if (!data.image) e.image = 'Add a photo.'
+  if (!data.alt) e.alt = 'Describe the photo for screen readers.'
+  return Object.keys(e).length ? { errors: e } : { data }
+}
+
 export function testimonialInput(body) {
   const e = {}
   const quote = str(body.quote, 600)

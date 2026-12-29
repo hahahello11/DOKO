@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { journeys as seedJourneys, launchActivities, experiences as seedExperiences, testimonials as seedTestimonials } from '../src/data/content.js'
 import { moreJourneys } from '../src/data/more-journeys.js'
 import { newJourneys } from '../src/data/new-journeys.js'
+import { firstUpcoming } from '../src/data/upcoming.js'
 import { SITE_DEFAULTS, mergeSite } from '../src/data/site.js'
 import { publicRules } from '../src/lib/visa.js'
 
@@ -30,7 +31,7 @@ export function backupTo(name) {
 }
 
 // Raise this when tables or stored data change: existing databases are copied first.
-const SCHEMA = 4
+const SCHEMA = 5
 const version = existed ? db.prepare('PRAGMA user_version').get().user_version : SCHEMA
 if (version < SCHEMA) {
   backupTo(`before-upgrade-${new Date().toISOString().replace(/[:.]/g, '-')}.db`)
@@ -98,6 +99,12 @@ CREATE TABLE IF NOT EXISTS testimonials (
   data TEXT NOT NULL,
   waiting INTEGER NOT NULL DEFAULT 0, -- 1 = sent in by a visitor, not yet approved
   email TEXT NOT NULL DEFAULT ''      -- the sender's address, for the admin only
+);
+CREATE TABLE IF NOT EXISTS upcoming (
+  id INTEGER PRIMARY KEY,
+  position INTEGER NOT NULL DEFAULT 0,
+  published INTEGER NOT NULL DEFAULT 1,
+  data TEXT NOT NULL            -- JSON: title, date, price, what is included, photo
 );
 CREATE TABLE IF NOT EXISTS enquiries (
   id INTEGER PRIMARY KEY,
@@ -197,6 +204,12 @@ function addNewJourneys() {
 }
 addNewJourneys()
 
+// One-time: the first upcoming tour. Once deleted in the admin, it stays deleted.
+if (!db.prepare("SELECT 1 FROM settings WHERE key = 'first-upcoming'").get()) {
+  db.prepare('INSERT INTO upcoming (data) VALUES (?)').run(JSON.stringify(firstUpcoming))
+  db.prepare("INSERT INTO settings (key, data) VALUES ('first-upcoming', 'true')").run()
+}
+
 // One-time: journeys from before real departure dates get their previous
 // auto-generated dates stored, so the admin can edit them from there.
 function suggestDepartures(j) {
@@ -272,7 +285,7 @@ const listRedirects = () =>
     db.prepare('SELECT r.old_slug, j.slug FROM slug_redirects r JOIN journeys j ON j.id = r.journey_id WHERE j.published = 1').all().map((r) => [r.old_slug, r.slug]),
   )
 
-/** Everything the public site shows, in display order. Past departures drop off by themselves. */
+/** Everything the public site shows, in display order. Past departures and tours drop off by themselves. */
 export function publicContent() {
   const now = new Date().toISOString().slice(0, 10)
   const site = getSite()
@@ -280,11 +293,14 @@ export function publicContent() {
   return {
     site: { ...site, visa: { ...site.visa, rules: publicRules(site.visa.rules) } }, // unconfirmed answers stay in the admin
     journeys: listJourneys().map((j) => ({ ...tidy(j), departures: (j.departures || []).filter((d) => d.date >= now) })),
+    upcoming: listUpcoming().filter((t) => t.date >= now).map(tidy),
     experiences: listExperiences().map(tidy),
     testimonials: listTestimonials().map(tidy),
     redirects: listRedirects(),
   }
 }
+export const listUpcoming = ({ all = false } = {}) =>
+  db.prepare(`SELECT * FROM upcoming ${all ? '' : 'WHERE published = 1'} ORDER BY position, id`).all().map(parseRow)
 export const listExperiences = ({ all = false } = {}) =>
   db.prepare(`SELECT * FROM experiences ${all ? '' : 'WHERE published = 1'} ORDER BY position, id`).all().map(parseRow)
 /** For the admin (`all`), stories waiting for approval come first, with the sender's address. */

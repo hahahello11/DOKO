@@ -140,3 +140,43 @@ test('the countries and reasons in the visa checker belong to the admin', async 
   got.visa.countries = '  '
   assert.match((await save(got)).json.site.visa.countries, /^Afghanistan\n/) // empty brings the full list back
 })
+
+test('upcoming tours: rules, details, order, hiding, and leaving once the date has passed', async () => {
+  const add = (body) => s.call('/api/admin/upcoming', { method: 'POST', body, as: admin })
+  const live = async () => (await s.call('/api/content')).json.upcoming
+  const mine = async () => (await live()).filter((t) => t.title.startsWith('Test ')).map((t) => t.title)
+  const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10)
+  const tour = { title: 'Test one', date: inDays(5), image: '1610127685758-002974138232', alt: 'Snow', price: '₪350 per person', includes: ' Bus \n\nGuide\n' }
+
+  assert.equal((await s.call('/api/admin/upcoming', { method: 'POST', body: tour })).status, 401)
+  assert.deepEqual(Object.keys((await add({ until: 'soon' })).json.errors).sort(), ['alt', 'date', 'image', 'title', 'until'])
+  assert.deepEqual(Object.keys((await add({ ...tour, until: inDays(4) })).json.errors), ['until'])
+
+  const { id } = (await add(tour)).json
+  await add({ ...tour, title: 'Test past', date: inDays(-1) })
+  const second = (await add({ ...tour, title: 'Test two', date: inDays(0) })).json.id
+  assert.deepEqual(await mine(), ['Test one', 'Test two'])
+  const shown = (await live()).find((t) => t.id === id)
+  assert.deepEqual([shown.price, shown.includes, shown.published], ['₪350 per person', 'Bus\nGuide', undefined])
+
+  await s.call('/api/admin/upcoming/reorder', { method: 'POST', body: { ids: [second, id] }, as: admin })
+  assert.deepEqual(await mine(), ['Test two', 'Test one'])
+  await s.call(`/api/admin/upcoming/${second}`, { method: 'PATCH', body: { published: false }, as: admin })
+  assert.deepEqual(await mine(), ['Test one'])
+  await s.call(`/api/admin/upcoming/${id}`, { method: 'DELETE', as: admin })
+  assert.deepEqual(await mine(), [])
+})
+
+test('the first upcoming tour comes once: deleted in the admin, it stays deleted', async () => {
+  const one = await startServer()
+  let as = await one.admin()
+  const { items } = (await one.call('/api/admin/upcoming', { as })).json
+  assert.deepEqual(items.map((t) => [t.title, t.date, t.price]), [['Mount Hermon', '2027-01-16', '']])
+  assert.equal((await one.call(`/api/admin/upcoming/${items[0].id}`, { method: 'PUT', body: items[0], as })).status, 200)
+  await one.call(`/api/admin/upcoming/${items[0].id}`, { method: 'DELETE', as })
+  await one.stop({ keep: true })
+  const again = await startServer({ dataDir: one.dir })
+  as = await again.admin()
+  assert.deepEqual((await again.call('/api/admin/upcoming', { as })).json.items, [])
+  await again.stop()
+})

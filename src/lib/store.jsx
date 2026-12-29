@@ -19,14 +19,15 @@ const initialsOf = (name) =>
     .join('')
 
 // Shape API content the way components expect (numbers, initials, a featured journey).
-function normalise({ journeys, experiences, testimonials, site, redirects = {} }) {
+function normalise({ journeys, upcoming = [], experiences, testimonials, site, redirects = {} }) {
   const featured = journeys.find((j) => j.featured) || journeys[0]
   const merged = mergeSite(site)
   return {
     site: merged,
-    chapters: chapterNumbers({ site: merged, experiences, testimonials }),
+    chapters: chapterNumbers({ site: merged, upcoming, experiences, testimonials }),
     redirects,
     journeys,
+    upcoming,
     // The home page shows a selection; the Tours page shows everything.
     homeJourneys: journeys.filter((j) => j.onHome !== false || j === featured),
     featured,
@@ -35,7 +36,7 @@ function normalise({ journeys, experiences, testimonials, site, redirects = {} }
   }
 }
 
-const rawOf = (d) => JSON.stringify([d.journeys, d.experiences, d.testimonials, d.site, d.redirects])
+const rawOf = (d) => JSON.stringify([d.journeys, d.upcoming, d.experiences, d.testimonials, d.site, d.redirects])
 
 /** The live server puts the content inside the page, so the first draw needs no extra request. */
 function embedded() {

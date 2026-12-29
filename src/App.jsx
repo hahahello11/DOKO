@@ -148,7 +148,7 @@ export default function App() {
     else if (route.name === 'account') page = <Account onOpen={openJourney} goTo={goTo} />
     else if (isAdmin) page = <div className="classic"><Admin /></div>
     else if (route.name === 'home') page = <Home ready={loaded} onReady={onHomeReady} onOpen={openJourney} preset={preset} clearPreset={clearPreset} />
-    else page = <InfoPage name={route.name} goTo={goTo} />
+    else page = <InfoPage name={route.name} goTo={goTo} params={params} />
   }
 
   if (!content && offline) return <Offline onRetry={offline} />

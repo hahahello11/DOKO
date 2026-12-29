@@ -114,6 +114,14 @@ export const SITE_DEFAULTS = {
     ],
   },
   sections: {
+    upcoming: {
+      show: true,
+      chapter: 'Upcoming tour',
+      before: 'Next on ',
+      accent: 'the road.',
+      after: '',
+      intro: 'A set date, a small group and everything arranged. Ask for a place and we will save you a seat.',
+    },
     visa: {
       show: true,
       chapter: 'Visa services',
@@ -346,7 +354,7 @@ Write to us to see, correct or delete what we hold about you.`,
   // Small fixed wording. The admin builds one field per line here, so adding a line adds its field.
   words: {
     menu: {
-      destinations: 'Destinations', tours: 'Tours', atlas: 'Atlas', experiences: 'Experiences', stories: 'Stories', visa: 'Visas', services: 'Services', contact: 'Contact', plan: 'Plan a trip',
+      upcoming: 'Upcoming tours', destinations: 'Destinations', tours: 'Tours', atlas: 'Atlas', experiences: 'Experiences', stories: 'Stories', visa: 'Visas', services: 'Services', contact: 'Contact', plan: 'Plan a trip',
       journeys: 'Journeys', signIn: 'Sign in', myTrips: 'My trips', about: 'About us', faq: 'FAQ', allTours: 'All tours', terms: 'Terms', privacy: 'Privacy', staff: 'Staff sign-in',
       tagline: 'TOURS & TRAVELS', photoCredits: 'Photo credits',
     },
@@ -362,6 +370,11 @@ Write to us to see, correct or delete what we hold about you.`,
       duration: 'Duration', level: 'Level', group: 'Group', from: 'From', journey: 'The journey', dayByDay: 'Day by day', itinerary: 'Itinerary', day: 'Day',
       note: 'Every day can be adjusted. We change plans for the weather, for your energy, and sometimes because a festival has started in the next village.',
       included: 'What’s included', departures: 'Choose a departure', soldOut: 'Sold out', fewLeft: 'Few places left', available: 'Places available', next: 'Next journey', browse: 'Other destinations', previousPlace: 'Previous destination', nextPlace: 'Next destination',
+    },
+    upcoming: {
+      when: 'Date', meeting: 'Meeting point', price: 'Price', seats: 'Places', askPrice: 'Ask us for the price',
+      included: 'What’s included', bring: 'What to bring', book: 'Ask for a place', others: 'Also coming up',
+      message: 'I would like to join {title} on {date}. Number of people:',
     },
     planner: {
       step1: 'Landscape', step2: 'Timing', step3: 'Travellers', step4: 'Details', ask1: 'What calls to you?', ask2: 'When, and for how long?', ask3: 'Who is coming along?', ask4: 'Where can we reach you?',

@@ -60,8 +60,8 @@ test('WhatsApp numbers and ways to send', () => {
   assert.deepEqual(sendWays({ whatsapp: '+972521234567', contactBy: 'choose' }), ['email', 'whatsapp'])
 })
 test('chapter numbers have no gaps', () => {
-  const all = { site: SITE_DEFAULTS, experiences: [1], testimonials: [1] }
-  assert.equal(chapterNumbers(all).footer, '10') // the experiences chapter is switched off
-  const less = chapterNumbers({ ...all, testimonials: [], site: { ...SITE_DEFAULTS, recent: { photos: [] } } })
+  const all = { site: SITE_DEFAULTS, upcoming: [1], experiences: [1], testimonials: [1] }
+  assert.equal(chapterNumbers(all).footer, '11') // the experiences chapter is switched off
+  const less = chapterNumbers({ ...all, upcoming: [], testimonials: [], site: { ...SITE_DEFAULTS, recent: { photos: [] } } })
   assert.deepEqual([less.visa, less.recent, less.destinations, less.footer], ['02', undefined, '03', '08'])
 })

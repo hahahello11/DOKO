@@ -56,6 +56,7 @@ function HeadingPreview({ h, count }) {
 }
 
 const SECTIONS = [
+  ['upcoming', 'Upcoming tours', true],
   ['visa', 'Visa services', true],
   ['recent', 'Recent tours', true],
   ['destinations', 'Places slider', true],
@@ -70,6 +71,7 @@ const SECTIONS = [
 
 // Where the things shown in a section come from, when it isn't this page.
 const NOTES = {
+  upcoming: 'The tours, their photos and details are in the Upcoming tours tab. The section hides itself when no date is ahead.',
   destinations: 'The places are your journeys, in the order of your Journeys list: open Journeys, then New journey, to add one. Untick “Show in the home page places slider” on a journey to leave it out.',
   atlas: 'Every live journey has a pin, also those left out of the places slider. Add a journey, click its spot on the map and save: the Atlas redraws itself.',
   journeys: 'Every live journey takes its turn, in the order of your Journeys list.',
@@ -336,9 +338,9 @@ export default function SiteContent({ toast }) {
                     onChange={set(`sections.${key}.intro`)}
                   />
                 )}
-                {key === 'experiences' && (
+                {(key === 'upcoming' || key === 'experiences') && (
                   <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
-                    <input type="checkbox" checked={h.show} onChange={(e) => set('sections.experiences.show')(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
+                    <input type="checkbox" checked={h.show} onChange={(e) => set(`sections.${key}.show`)(e.target.checked)} className="h-4 w-4 accent-[#0b3a3a]" />
                     Show this chapter on the home page
                   </label>
                 )}
@@ -421,7 +423,7 @@ export default function SiteContent({ toast }) {
         </Group>
 
         {[
-          ['menu', 'Wording: menu & footer'], ['buttons', 'Wording: buttons', '{count} becomes the number of tours.'], ['planner', 'Wording: trip planner', '{name}, {place} and {ref} are filled in for each visitor.'],
+          ['upcoming', 'Wording: upcoming tours', '{title} and {date} are filled in for each tour.'], ['menu', 'Wording: menu & footer'], ['buttons', 'Wording: buttons', '{count} becomes the number of tours.'], ['planner', 'Wording: trip planner', '{name}, {place} and {ref} are filled in for each visitor.'],
           ['tours', 'Wording: tour lists & filters'], ['tourPage', 'Wording: tour pages'], ['stories', 'Wording: “Share your story” form'], ['enquiry', 'Wording: enquiry & contact forms'], ['visa', 'Wording: visa checker'], ['whatsapp', 'Wording: email or WhatsApp', '{name} and {ref} are filled in for each visitor.'], ['account', 'Wording: sign-in & My trips'],
         ].map(([key, title, note]) => (
           <Group key={key} title={title} onReset={resetIn('words', key)} note={`Each field is labelled with its original wording. Leave one empty to go back to it. ${note || ''}`}>
