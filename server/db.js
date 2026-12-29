@@ -31,7 +31,7 @@ export function backupTo(name) {
 }
 
 // Raise this when tables or stored data change: existing databases are copied first.
-const SCHEMA = 5
+const SCHEMA = 6
 const version = existed ? db.prepare('PRAGMA user_version').get().user_version : SCHEMA
 if (version < SCHEMA) {
   backupTo(`before-upgrade-${new Date().toISOString().replace(/[:.]/g, '-')}.db`)
@@ -305,6 +305,19 @@ if (version < 5) {
   swap(booking, 'depositNote', 'A $500 deposit holds your place, refundable up to 60 days before departure.', '')
   if (pages?.contact?.offices?.map((o) => o.city).join() === 'Kathmandu,Lisbon') pages.contact.offices = SITE_DEFAULTS.pages.contact.offices
   if (saved) db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))
+}
+
+// One-time: the single Tel Aviv office gives way to the three real ones, unless the admin changed it.
+if (version < 6) {
+  const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
+  const saved = row && JSON.parse(row.data)
+  const contact = saved?.pages?.contact
+  const [only, ...more] = contact?.offices || []
+  if (only && !more.length && only.city === 'Tel Aviv' && only.address === 'Yessod HaMa’ala 27' && only.phone === '+972 53-591-9702' && !only.email) {
+    contact.offices = SITE_DEFAULTS.pages.contact.offices
+    if (saved.brand?.offices === 'Tel Aviv') saved.brand.offices = ''
+    db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))
+  }
 }
 
 db.exec(`PRAGMA user_version = ${SCHEMA}`)

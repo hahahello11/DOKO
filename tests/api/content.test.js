@@ -22,7 +22,7 @@ test('fresh start: our nine tours live, no made-up prices or contact details, sa
   assert.ok(c.journeys.every((j) => j.price === null))
   assert.deepEqual(c.journeys[0].priceText, '350 NIS per person')
   assert.ok(c.journeys.slice(2, 5).every((j) => !j.departures.length))
-  assert.doesNotMatch(JSON.stringify([c.site.brand, c.site.pages.contact]), /977|Kathmandu|Lisbon/)
+  assert.doesNotMatch(JSON.stringify([c.site.brand, c.site.pages.contact]), /555 0199|Kathmandu|Lisbon/)
   const { items } = (await fresh.call('/api/admin/journeys', { as: await fresh.admin() })).json
   assert.deepEqual([items.length, items.filter((j) => !j.published).length], [35, 26])
   await fresh.stop()
@@ -79,6 +79,43 @@ test('renaming a tour keeps old links and past requests working', async () => {
   assert.equal(reqs.find((r) => r.title === j.title).slug, 'lofoten-sea')
   await put('lofoten')
   assert.equal((await s.call('/api/content')).json.redirects.lofoten, undefined)
+})
+
+test('offices: names, order and the main office save; mistakes are explained', async () => {
+  const before = await site()
+  const { offices } = before.pages.contact
+  assert.deepEqual(offices.map((o) => [o.country, o.name, o.main]), [['Israel', 'Bigyan Nepal', true], ['New Zealand', 'Anuradha Nepal', false], ['Nepal', '', false]])
+  const with_ = (list, facebook = before.brand.facebook) => save({ ...before, brand: { ...before.brand, facebook }, pages: { ...before.pages, contact: { ...before.pages.contact, offices: list } } })
+
+  const [israel, nz, nepal] = offices
+  const london = { country: 'United Kingdom', city: 'London', name: 'New Person', phone: '+44 20 7946 0000', address: '', email: '', main: true }
+  const changed = (await with_([nz, { ...nepal, name: 'A Name' }, { ...israel, main: false }, london, { country: '', city: '' }])).json.site.pages.contact.offices
+  assert.deepEqual(changed.map((o) => [o.country, o.name, o.main]), [['New Zealand', 'Anuradha Nepal', false], ['Nepal', 'A Name', false], ['Israel', 'Bigyan Nepal', false], ['United Kingdom', 'New Person', true]])
+  // Without a choice, or with two, one office is still the main one.
+  assert.deepEqual((await with_([nz, nepal])).json.site.pages.contact.offices.map((o) => o.main), [true, false])
+  assert.deepEqual((await with_([nz, israel, london])).json.site.pages.contact.offices.map((o) => o.main), [false, true, false])
+
+  const bad = await with_([{ ...nz, country: '', city: '' }, { ...israel, email: 'nope' }], 'javascript:alert(1)')
+  assert.deepEqual(Object.keys(bad.json.errors).sort(), ['brand.facebook', 'pages.contact.offices.0.country', 'pages.contact.offices.1.email'])
+  assert.equal((await with_(offices, '')).json.site.brand.facebook, '')
+  await save(before)
+})
+
+test('the three offices replace the single old one, but never the admin’s own', async () => {
+  const upgrade = async (office) => {
+    const s = await startServer()
+    await s.stop({ keep: true })
+    const db = new DatabaseSync(path.join(s.dir, 'doko.db'))
+    db.exec('PRAGMA user_version = 5')
+    db.prepare("INSERT INTO settings (key, data) VALUES ('site', ?)").run(JSON.stringify({ brand: { offices: 'Tel Aviv' }, pages: { contact: { offices: [office] } } }))
+    db.close()
+    const again = await startServer({ dataDir: s.dir })
+    const { site: now } = (await again.call('/api/content')).json
+    await again.stop()
+    return [now.brand.offices, now.pages.contact.offices.map((o) => o.country || o.city).join()]
+  }
+  const old = { city: 'Tel Aviv', address: 'Yessod HaMa’ala 27', phone: '+972 53-591-9702', email: '' }
+  assert.deepEqual(await Promise.all([upgrade(old), upgrade({ ...old, phone: '+972 50 000 0000' })]), [['', 'Israel,New Zealand,Nepal'], ['Tel Aviv', 'Tel Aviv']])
 })
 
 test('an older database is backed up before it is upgraded, and keeps its edits', async () => {

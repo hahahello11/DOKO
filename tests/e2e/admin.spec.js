@@ -131,6 +131,38 @@ test('visa answers, recent photos and WhatsApp are set in the admin', async ({ p
   await admin('/site', 'PUT', before)
 })
 
+test('offices, contact persons and the Facebook link are set in the admin', async ({ page, admin }) => {
+  const { site: before } = await admin('/site')
+  await page.goto('/contact')
+  const offices = page.locator('main li').filter({ has: page.locator('h3') })
+  await expect(offices.locator('h3')).toHaveText(['Israel', 'New Zealand', 'Nepal'])
+  await expect(offices.first()).toContainText('Main office')
+
+  await page.goto('/admin?tab=site')
+  await page.getByText('Page: Contact & offices', { exact: true }).click()
+  const rows = page.locator('details[open] li').filter({ has: page.getByRole('radio', { name: 'Main office' }) })
+  await rows.nth(2).getByLabel('Contact person').fill('Someone New')
+  await page.getByRole('button', { name: 'Move office 3 up' }).click()
+  await page.getByRole('button', { name: 'Add office' }).click()
+  await expect(rows).toHaveCount(4)
+  await rows.nth(3).getByLabel('Country', { exact: true }).fill('Portugal')
+  await rows.nth(3).getByLabel('Town or city').fill('Porto')
+  await rows.nth(3).getByRole('radio', { name: 'Main office' }).check()
+  await page.getByLabel('Facebook page').fill('https://www.facebook.com/another.page')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('All changes saved.')).toBeVisible()
+
+  await page.goto('/contact')
+  await expect(offices.locator('h3')).toHaveText(['Israel', 'Nepal', 'New Zealand', 'Portugal'])
+  await expect(offices.nth(1)).toContainText('Someone New')
+  await expect(offices.nth(3)).toContainText('Main office')
+  await expect(offices.first()).not.toContainText('Main office')
+  await expect(page.getByRole('link', { name: 'Follow us on Facebook' })).toHaveCount(2)
+  await expect(page.locator('footer').getByRole('link', { name: 'Follow us on Facebook' })).toHaveAttribute('href', 'https://www.facebook.com/another.page')
+  await expect(page.locator('footer')).toContainText('Tel Aviv · Dhulabari · Auckland · Porto')
+  await admin('/site', 'PUT', before)
+})
+
 test('an upcoming tour: added in the admin, shown on the home page, and named in the request', async ({ page, admin }) => {
   await admin('/overview')
   const day = new Date(Date.now() + 9 * 86400000)

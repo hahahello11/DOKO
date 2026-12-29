@@ -29,6 +29,30 @@ function About({ page, goTo, words }) {
   )
 }
 
+function Offices({ offices, w }) {
+  return (
+    <div className="mx-auto mt-16 max-w-[1600px] md:mt-24">
+      <h2 className="display text-4xl text-ink md:text-5xl">{w.offices}</h2>
+      <ul className="mt-8 grid gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
+        {offices.map((o, i) => (
+          <li key={i} className={`border-t-2 pt-5 ${o.main ? 'border-ocean' : 'border-ink/15'}`}>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <h3 className="display text-3xl text-ink">{o.country || o.city}</h3>
+              {o.main && offices.length > 1 && <span className="rounded-full bg-ocean px-3 py-1 text-xs font-semibold text-sand">{w.mainOffice}</span>}
+            </div>
+            <div className="mt-4 space-y-1 text-lg">
+              {o.name && <p className="font-semibold text-ink">{o.name}</p>}
+              {o.phone && <p><a className={link} href={tel(o.phone)}>{o.phone}</a></p>}
+              {o.email && <p className="break-words"><a className={link} href={`mailto:${o.email}`}>{o.email}</a></p>}
+            </div>
+            {(o.address || (o.country && o.city)) && <p className="mt-3 max-w-xs text-muted">{o.address || o.city}</p>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function Contact({ page, brand, words, tour }) {
   const w = words.enquiry
   // From an upcoming tour's button: the message already says which one.
@@ -46,27 +70,14 @@ function Contact({ page, brand, words, tour }) {
             {waLink(brand.whatsapp) && <div><dt className="text-sm text-muted">{words.whatsapp.whatsapp}</dt><dd className="mt-1 text-lg"><a className={link} href={waLink(brand.whatsapp)} target="_blank" rel="noopener noreferrer">{words.whatsapp.chat}</a></dd></div>}
             {brand.hours && <div><dt className="text-sm text-muted">{w.hours}</dt><dd className="mt-1 text-lg text-ink">{brand.hours}</dd></div>}
           </dl>
-          {page.offices.length > 0 && (
-            <>
-              <h2 className="display mt-14 text-4xl text-ink">{w.offices}</h2>
-              <ul className="mt-6 border-t border-ink/15">
-                {page.offices.map((o, i) => (
-                  <li key={i} className="border-b border-ink/15 py-5">
-                    <h3 className="font-semibold text-ink">{o.city}</h3>
-                    {o.address && <p className="mt-1 text-muted">{o.address}</p>}
-                    {o.phone && <p className="mt-1"><a className={link} href={tel(o.phone)}>{o.phone}</a></p>}
-                    {o.email && <p className="mt-1"><a className={link} href={`mailto:${o.email}`}>{o.email}</a></p>}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+          {brand.facebook && <p className="mt-6 text-lg"><a className={link} href={brand.facebook} target="_blank" rel="noopener noreferrer">{w.facebook}</a></p>}
         </div>
         <div id="write" className="scroll-mt-24 self-start outline-none rounded-sm bg-shell p-6 md:p-10 lg:col-span-7 lg:col-start-6">
           <h2 className="display mb-8 text-4xl text-ink">{tour ? tour.title : w.contactForm}</h2>
           <EnquiryForm service="general" preset={preset} />
         </div>
       </div>
+      {page.offices.length > 0 && <Offices offices={page.offices} w={w} />}
     </section>
   )
 }
