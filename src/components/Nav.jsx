@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { lockScroll } from '../lib/scroll'
 import { useAuth, useContent } from '../lib/store'
+import { Logo } from './Logo'
 
 // `id` is a chapter of the home page, `href` a page of its own. Names come from the admin.
 const links = [
@@ -233,15 +234,5 @@ export function BrandName({ name, tagline }) {
       <span className="text-sm font-bold leading-none tracking-[0.3em]">{name}</span>
       <span className="whitespace-nowrap text-[0.65rem] leading-none tracking-[0.12em] text-sand/75 sm:tracking-[0.2em] lg:tracking-[0.12em] xl:tracking-[0.2em]">{tagline}</span>
     </span>
-  )
-}
-
-export function Logo({ className = 'h-7 w-7' }) {
-  return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <circle cx="32" cy="32" r="30" fill="none" stroke="currentColor" strokeWidth="2.5" />
-      <path d="M12 44 L27 22 L35 33 L41 26 L52 44 Z" className="fill-brass" />
-      <circle cx="45" cy="18" r="3.5" fill="currentColor" />
-    </svg>
   )
 }

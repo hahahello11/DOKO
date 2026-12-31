@@ -126,3 +126,16 @@ test('the headline’s lines start at one left edge, in line with the text below
     expect(edges, `at ${width}px`).toEqual(Array(4).fill(edges[3]))
   }
 })
+
+test('the traveller logo is in the header, the footer and the icons', async ({ page }) => {
+  await page.goto('/about')
+  await settle(page)
+  for (const place of ['header', 'footer']) {
+    const { width, height } = await page.locator(`${place} svg[viewBox="0 0 199 233"], ${place} svg[viewBox="0 0 197 229"]`).boundingBox()
+    expect(height / width, place).toBeCloseTo(1.17, 1) // never squashed
+  }
+  for (const icon of await page.locator('link[rel=icon], link[rel=apple-touch-icon]').evaluateAll((all) => all.map((x) => x.href))) {
+    const r = await page.request.get(icon)
+    expect([r.status(), r.headers()['content-type'].split('/')[0]], icon).toEqual([200, 'image'])
+  }
+})
