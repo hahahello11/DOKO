@@ -6,16 +6,17 @@ import { siteOrigin } from '../config.js'
 import { burnTime, clearRate, rateCount, endSession, hashPassword, newToken, rateLimited, sha256, startSession, verifyPassword } from '../auth.js'
 import { EMAIL, line } from '../validate.js'
 import { resetEmail } from '../templates.js'
+import { checkPassword } from '../../src/lib/password.js'
 
 const r = Router()
 const RESET_TTL = 60 * 60 * 1000 // 1 hour
 const GENERIC = 'That email and password don\u2019t match an account.'
 
 function passwordProblem(pw) {
-  if (typeof pw !== 'string' || pw.length < 10) return 'Use at least 10 characters.'
-  if (pw.length > 200) return 'That password is too long.'
-  if (!/[a-zA-Z]/.test(pw) || !/[^a-zA-Z]/.test(pw)) return 'Mix letters with at least one number or symbol.'
-  return null
+  if (typeof pw === 'string' && pw.length > 200) return 'That password is too long.'
+  const words = getSite().words.account
+  const missing = checkPassword(typeof pw === 'string' ? pw : '').filter((x) => !x.ok)
+  return missing.length ? `${words.pwNeeds} ${missing.map((x) => words[x.word]).join(' · ')}` : null
 }
 
 const taken = (res) =>
