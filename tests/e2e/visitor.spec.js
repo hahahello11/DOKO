@@ -1,7 +1,7 @@
 import { expect, settle, signInAdmin, test } from './base.js'
 
 test('a departure goes from the tour page into the planner, the admin and My trips', async ({ page }) => {
-  await page.request.post('/api/auth/signup', { data: { name: 'Dep Tester', email: `dep${Date.now()}@example.com`, password: 'abcdefghij1' } })
+  await page.request.post('/api/auth/signup', { data: { name: 'Dep Tester', email: `dep${Date.now()}@example.com`, password: 'Abcdefg1!' } })
   await page.goto('/tours/khumbu')
   const row = page.locator('label:has(input[name=departure])').filter({ hasNotText: 'Sold out' }).last()
   const date = await row.locator('span.font-semibold').first().innerText()
@@ -403,4 +403,23 @@ test('a shekel price, or none at all, shows as it is, and the planner keeps thei
   await expect(summary).toContainText('4 days')
   await expect(summary).toContainText('Ask us for the price')
   expect(await page.locator('main').innerText()).not.toMatch(/NaN|undefined|\$0\b/)
+})
+
+test('the sign-up page ticks each password rule as it is met', async ({ page }) => {
+  await page.goto('/signup')
+  await settle(page)
+  const met = page.locator('#password-needs li.font-semibold')
+  await expect(page.locator('#password-needs li')).toHaveCount(4)
+  await expect(met).toHaveCount(0)
+  await page.getByLabel('Full name').fill('Rule Tester')
+  await page.getByRole('textbox', { name: 'Email' }).fill(`rules${Date.now()}@example.com`)
+  const password = page.getByRole('textbox', { name: 'Password' })
+  await password.fill('abcdefg1')
+  await expect(met).toHaveText([/At least 8/, /A number/])
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Your password needs: A capital letter · A symbol, such as ! ? # or @')
+  await password.fill('Abcdefg1!')
+  await expect(met).toHaveCount(4)
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page).toHaveURL('/account')
 })

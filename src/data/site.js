@@ -39,7 +39,7 @@ export const SITE_DEFAULTS = {
     name: 'DOKO Tours & Travel',
     short: 'DOKO', // beside the logo and at the top of emails
     about: 'DOKO Tours & Travel. Small-group journeys, led by people from the places you visit.',
-    email: 'dokotourtravel@gmail.com',
+    email: 'info@dokotour.com',
     phone: '+972 53-591-9702',
     offices: '', // the footer's line; blank lists the offices' towns
     facebook: 'https://www.facebook.com/profile.php?id=100068786273945',
@@ -410,6 +410,7 @@ Write to us to see, correct or delete what we hold about you.`,
     },
     account: {
       loginOver: 'Welcome back', login: 'Sign in', signupOver: 'Join DOKO', newHere: 'New to DOKO?', signup: 'Create your account', forgotOver: 'It happens', forgot: 'Reset your password', resetOver: 'Almost there', reset: 'Choose a new password',
+      pwNeeds: 'Your password needs:', pwLength: 'At least 8 characters', pwNumber: 'A number', pwCapital: 'A capital letter', pwSymbol: 'A symbol, such as ! ? # or @',
       photoLine: 'Save the places that call to you.', photoAccent: 'We’ll keep the map.', hello: 'Hello,', saved: 'Saved journeys', noneSaved: 'Nothing saved yet. Tap the heart on any journey to keep it here.', requests: 'Trip requests', noRequests: 'No requests yet. Requests you send while signed in appear here.',
       received: 'Received. A designer will reply within one working day.', sent: 'Your first itinerary has been emailed to you.', booked: 'Booked. See you on the trail.', closed: 'Closed.',
     },

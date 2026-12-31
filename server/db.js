@@ -32,7 +32,7 @@ export function backupTo(name) {
 }
 
 // Raise this when tables or stored data change: existing databases are copied first.
-const SCHEMA = 8
+const SCHEMA = 9
 const version = existed ? db.prepare('PRAGMA user_version').get().user_version : SCHEMA
 if (version < SCHEMA) {
   backupTo(`before-upgrade-${new Date().toISOString().replace(/[:.]/g, '-')}.db`)
@@ -338,6 +338,16 @@ if (version < 8) {
   const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
   const renamed = row?.data.replace(/(Tours & Travel)s\b/gi, '$1')
   if (row && renamed !== row.data) db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(renamed)
+}
+
+// One-time: the company's own address replaces its Gmail one, unless the admin wrote another.
+if (version < 9) {
+  const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
+  const saved = row && JSON.parse(row.data)
+  if (saved?.brand?.email === 'dokotourtravel@gmail.com') {
+    saved.brand.email = SITE_DEFAULTS.brand.email
+    db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))
+  }
 }
 
 db.exec(`PRAGMA user_version = ${SCHEMA}`)

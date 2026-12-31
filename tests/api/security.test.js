@@ -9,7 +9,7 @@ let s
 before(async () => (s = await startServer({ samples: true })))
 after(() => s.stop())
 const post = (url, body, extra) => s.call(url, { method: 'POST', body, ...extra })
-const person = (n) => ({ name: 'V', email: `v${n}@example.com`, password: 'abcdefghij1' })
+const person = (n) => ({ name: 'V', email: `v${n}@example.com`, password: 'Abcdefg1!' })
 
 test('reset links use SITE_URL, never the Host header', async () => {
   await post('/api/auth/signup', person(1))
@@ -20,8 +20,8 @@ test('reset links use SITE_URL, never the Host header', async () => {
   assert.doesNotMatch(s.log(), /evil\.example/)
   const token = s.log().match(new RegExp(`${s.base}/reset#token=([\\w-]+)`))?.[1]
   assert.ok(token)
-  assert.equal((await post('/api/auth/reset', { token, password: 'new-password-1' })).status, 200)
-  assert.equal((await post('/api/auth/reset', { token, password: 'new-password-2' })).status, 400)
+  assert.equal((await post('/api/auth/reset', { token, password: 'New-password-1' })).status, 200)
+  assert.equal((await post('/api/auth/reset', { token, password: 'New-password-2' })).status, 400)
 })
 
 test('the live server refuses to start without SITE_URL', async () => {
@@ -86,4 +86,16 @@ test('wrong admin guesses are limited even from changing addresses', async () =>
   for (let i = 0; i < 40; i++) seen.push((await post('/api/auth/admin/login', { email: ADMIN.email, password: 'nope' })).status)
   assert.equal(seen[0], 401)
   assert.equal(seen.at(-1), 429)
+})
+
+test('a new password needs 8 characters, a number, a capital letter and a symbol', async () => {
+  const rejected = { 'Abcde1!': 'At least 8', 'Abcdefgh!': 'A number', 'abcdefg1!': 'A capital', 'Abcdefgh1': 'A symbol' }
+  for (const [password, why] of Object.entries(rejected)) {
+    const r = await post('/api/auth/signup', { ...person(50), password })
+    assert.equal(r.status, 400, password)
+    assert.ok(r.json.errors.password.includes(why), r.json.errors.password)
+    assert.equal(r.json.errors.password.split('·').length, 1) // only what is missing
+  }
+  assert.equal((await post('/api/auth/signup', { ...person(50), password: undefined })).status, 400)
+  assert.equal((await post('/api/auth/signup', { ...person(50), password: 'Abcdef1!' })).status, 201)
 })
