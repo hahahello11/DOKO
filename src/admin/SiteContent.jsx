@@ -559,7 +559,7 @@ export default function SiteContent({ toast }) {
           {field('newsletter.thanks', 'Thank-you message')}
         </Group>
 
-        <Group title="Search engines & browser tab" onReset={reset('seo')} note="What Google and link previews show. Keep the title under ~60 characters and the description under ~155.">
+        <Group title="Search engines & browser tab" onReset={() => setSite((x) => ({ ...x, seo: { ...clone(defaults.seo), google: x.seo.google, bing: x.seo.bing } }))} note="What Google and link previews show. Keep the title under ~60 characters and the description under ~155.">
           {field('seo.title', 'Page title', { hint: `(${site.seo.title.length} characters)` })}
           {field('seo.description', 'Description', { multiline: true, hint: `(${site.seo.description.length} characters)` })}
           <div className="rounded-md border border-ink/10 bg-white p-4">
