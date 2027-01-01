@@ -55,12 +55,12 @@ test('a problem found by the server opens the step where it can be fixed', async
 
 test('every tour has its own address, title and description', async ({ page, request }) => {
   const html = await (await request.get('/tours/khumbu')).text()
-  expect(html).toMatch(/<title>In the Shadow of Ama Dablam, Himalaya \| DOKO/)
+  expect(html).toMatch(/<title>Himalaya tour: In the Shadow of Ama Dablam \| DOKO/)
   expect(html).toContain('/tours/khumbu" />')
   await page.goto('/tours')
   await page.locator('a[href="/tours/iceland"]').first().click()
   await expect(page).toHaveURL('/tours/iceland')
-  await expect(page).toHaveTitle(/Iceland \| DOKO/)
+  await expect(page).toHaveTitle(/^Iceland tour: .* \| DOKO/)
   await page.goBack()
   await expect(page).toHaveURL('/tours')
   await expect(page.locator('h1')).toContainText('Every journey')

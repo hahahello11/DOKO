@@ -566,6 +566,16 @@ export default function SiteContent({ toast }) {
             <p className="truncate text-lg text-[#1a0dab]">{site.seo.title}</p>
             <p className="line-clamp-2 text-sm text-[#4d5156]">{site.seo.description}</p>
           </div>
+          {field('seo.tour', 'Title of every tour page', { hint: '({place}, {title} and {region} are filled in for each tour)' })}
+          {Object.keys(defaults.seo.pages).map((k) => (
+            <fieldset key={k} className="space-y-4 rounded-md border border-ink/10 bg-sand/50 p-4">
+              <legend className="px-1 text-sm font-bold text-ink">Page: {k === 'tours' ? site.words.menu.allTours : site.words.menu[k]}</legend>
+              {field(`seo.pages.${k}.title`, 'Title', { hint: `(${site.seo.pages[k].title.length} characters; the business name is added)` })}
+              {field(`seo.pages.${k}.description`, 'Description', { multiline: true, hint: `(${site.seo.pages[k].description.length} characters)` })}
+            </fieldset>
+          ))}
+          {field('seo.google', 'Google Search Console code', { hint: '(paste the whole tag Google gives you; it proves the site is yours)' })}
+          {field('seo.bing', 'Bing Webmaster code', { hint: '(optional)' })}
         </Group>
       </div>
 

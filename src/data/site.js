@@ -51,9 +51,21 @@ export const SITE_DEFAULTS = {
     contactBy: 'choose', // how requests are sent: choose (the visitor picks), email or whatsapp
   },
   seo: {
-    title: 'DOKO Tours & Travel: Go where the map goes quiet',
+    title: 'DOKO Tours & Travel, Tel Aviv: tours, visas and flights',
     description:
       'Group and private tours in Israel, Europe and beyond, with help for visas, flights and hotels. DOKO Tours & Travel, Tel Aviv.',
+    tour: '{place} tour: {title}', // the title of every tour page
+    // Titles and descriptions of the other pages, in the words people search for. Blank = the page's own name and intro.
+    pages: {
+      tours: { title: 'Tours in Israel, Europe and beyond', description: 'Small-group and private tours in Israel, Europe and South Korea. See the dates, what is included and how to book with DOKO Tours & Travel in Tel Aviv.' },
+      visa: { title: 'Visa help in Israel and abroad', description: 'Leaving Israel, or coming to visit? We check the visa rules for your trip, prepare the forms and papers, and follow your application until there is an answer.' },
+      services: { title: 'Flights, hotels, car hire and insurance', description: 'Flights, hotels, car hire, visa help and travel insurance for your trip. Tell us what you need and we send options and prices. Nothing is booked until you say yes.' },
+      about: { title: 'Our travel agency in Tel Aviv', description: 'DOKO Tours & Travel is a small travel company with offices in Israel, New Zealand and Nepal. We plan journeys for small groups, with guides who live where they lead.' },
+      contact: { title: 'Contact us in Tel Aviv, Auckland and Nepal', description: 'Call, write or send a WhatsApp message to DOKO Tours & Travel. Our main office is in Tel Aviv, with offices in Auckland and Dhulabari.' },
+      faq: { title: 'Questions about tours, booking and visas', description: 'How booking works, what the price includes, private trips, flights and visas: short answers to what travellers ask DOKO Tours & Travel most.' },
+    },
+    google: '', // the code from Google Search Console that proves the site is yours
+    bing: '',
   },
   hero: {
     chapter: 'Departure',

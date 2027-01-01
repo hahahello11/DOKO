@@ -11,6 +11,7 @@
     "start": "node server/index.js --prod",
     "preview": "vite preview",
     "admin:password": "node server/hash-password.js",
+    "pretest": "vite build --logLevel warn",
     "test": "node --test \"tests/unit/*.test.js\" \"tests/api/*.test.js\"",
     "test:e2e": "playwright test",
     "lint": "eslint .",

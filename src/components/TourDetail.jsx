@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { Fragment, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { gsap } from 'gsap'
 import { useGSAP } from '@gsap/react'
@@ -82,16 +82,16 @@ export default function TourDetail({ journey: j, onPlan, onOpen }) {
           </div>
           <h1 id="tour-title" className="display mt-4 max-w-6xl text-[14vw] leading-[0.88] md:text-[8.5vw]">
             {j.title.split(' ').map((w, i) => (
-              <span key={i} className="inline-block overflow-hidden pb-[0.05em] align-bottom">
+              <Fragment key={i}>{i > 0 && ' '}<span className="inline-block overflow-hidden pb-[0.05em] align-bottom">
                 <motion.span
-                  className="inline-block pr-[0.2em]"
+                  className="inline-block pr-[0.05em]"
                   initial={{ y: '110%' }}
                   animate={{ y: 0 }}
                   transition={{ duration: 1.1, ease, delay: 0.75 + i * 0.07 }}
                 >
                   {w}
                 </motion.span>
-              </span>
+              </span></Fragment>
             ))}
           </h1>
           <div className="mt-8 flex flex-col gap-6 lg:mt-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
