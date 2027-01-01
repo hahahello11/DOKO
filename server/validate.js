@@ -292,6 +292,13 @@ export function siteInput(body) {
         const n = Number(v || 0)
         if (n !== 0 && !(n >= 0.5 && n <= 20)) errors[key] = 'Write how many shekels one dollar buys, such as 3.5.'
         out[k] = Math.round(n * 10000) / 10000 || 0
+      } else if (key === 'seo.google' || key === 'seo.bing') {
+        // The code alone, or the whole tag as Google and Bing give it.
+        const code = str(v, 400).match(/content=["']([^"']+)["']/)?.[1] ?? str(v, 400)
+        out[k] = code.trim()
+        if (out[k] && !/^[\w-]{10,100}$/.test(out[k])) errors[key] = 'Paste the code, or the whole <meta …> tag, exactly as it was given to you.'
+      } else if (key === 'seo.tour') {
+        out[k] = line(v, 120) || def
       } else if (key === 'brand.facebook') {
         out[k] = str(v, 300)
         if (out[k] && !webLink(out[k])) errors[key] = 'Paste the full address of the page, starting with https://'

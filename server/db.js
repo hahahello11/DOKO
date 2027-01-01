@@ -32,7 +32,7 @@ export function backupTo(name) {
 }
 
 // Raise this when tables or stored data change: existing databases are copied first.
-const SCHEMA = 9
+const SCHEMA = 10
 const version = existed ? db.prepare('PRAGMA user_version').get().user_version : SCHEMA
 if (version < SCHEMA) {
   backupTo(`before-upgrade-${new Date().toISOString().replace(/[:.]/g, '-')}.db`)
@@ -346,6 +346,16 @@ if (version < 9) {
   const saved = row && JSON.parse(row.data)
   if (saved?.brand?.email === 'dokotourtravel@gmail.com') {
     saved.brand.email = SITE_DEFAULTS.brand.email
+    db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))
+  }
+}
+
+// One-time: the home page's title in search results now says what the company does, unless the admin wrote another.
+if (version < 10) {
+  const row = db.prepare("SELECT data FROM settings WHERE key = 'site'").get()
+  const saved = row && JSON.parse(row.data)
+  if (saved?.seo?.title === 'DOKO Tours & Travel: Go where the map goes quiet') {
+    saved.seo.title = SITE_DEFAULTS.seo.title
     db.prepare("UPDATE settings SET data = ? WHERE key = 'site'").run(JSON.stringify(saved))
   }
 }

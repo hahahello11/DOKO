@@ -6,6 +6,8 @@ import { describePage, matchRoute, PAGES, PRIVATE_PAGES, tourPath } from '../src
 import { img } from '../src/lib/media.js'
 import { publicContent } from './db.js'
 import { siteOrigin } from './config.js'
+import { pageText } from './page-text.js'
+import { searchData } from './search-data.js'
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 // Inside a <script> only "<" can end the element early.
@@ -15,16 +17,9 @@ const absolute = (url) => (url.startsWith('/') ? siteOrigin() + url : url)
 function describe(route, content) {
   const page = describePage(route, content)
   const j = page.journey
-  const image = img(j ? j.image : content.site.hero.poster, 1200, 630)
-  if (!j) return { ...page, image }
-  const offers = [['USD', j.price], ['ILS', j.priceIls]].filter(([, price]) => price)
-    .map(([priceCurrency, price]) => ({ '@type': 'Offer', price, priceCurrency, url: siteOrigin() + tourPath(j.slug) }))
-  const data = {
-    '@context': 'https://schema.org', '@type': 'TouristTrip', name: j.title, description: j.summary, image: absolute(image),
-    provider: { '@type': 'TravelAgency', name: content.site.brand.name, url: siteOrigin() },
-    ...(offers.length ? { offers } : {}),
-  }
-  return { ...page, image, data }
+  const image = absolute(img(j ? j.image : content.site.hero.poster, 1200, 630))
+  const hidden = page.missing || PRIVATE_PAGES.includes(route.name)
+  return { ...page, image, alt: j ? j.alt : content.site.brand.name, hidden, data: hidden ? null : searchData(route, page, content, image) }
 }
 
 // Which file draws each page. App.jsx loads the same ones on demand.
@@ -67,15 +62,20 @@ export function pageHandler(file) {
     if (moved) return res.redirect(301, tourPath(moved))
 
     const d = describe(route, content)
+    const { seo } = content.site
     const url = siteOrigin() + (req.path.replace(/\/+$/, '') || '/')
     const head = [
       ...firstPhoto(route, content.site),
       ...preload(d.missing ? 'missing' : route.name),
       `<link rel="canonical" href="${esc(url)}" />`,
-      d.missing || PRIVATE_PAGES.includes(route.name) ? '<meta name="robots" content="noindex" />' : '',
+      d.hidden ? '<meta name="robots" content="noindex" />' : '<meta name="robots" content="max-image-preview:large" />',
+      seo.google && `<meta name="google-site-verification" content="${esc(seo.google)}" />`,
+      seo.bing && `<meta name="msvalidate.01" content="${esc(seo.bing)}" />`,
+      `<meta property="og:site_name" content="${esc(content.site.brand.name)}" />`,
       `<meta property="og:title" content="${esc(d.title)}" />`,
       `<meta property="og:description" content="${esc(d.description)}" />`,
-      `<meta property="og:image" content="${esc(absolute(d.image))}" />`,
+      `<meta property="og:image" content="${esc(d.image)}" />`,
+      `<meta property="og:image:alt" content="${esc(d.alt)}" />`,
       `<meta property="og:url" content="${esc(url)}" />`,
       '<meta property="og:type" content="website" />',
       '<meta name="twitter:card" content="summary_large_image" />',
@@ -89,7 +89,8 @@ export function pageHandler(file) {
         .replace('/favicon.svg', content.site.brand.look === 'raspberry' ? '/favicon-raspberry.svg' : '/favicon.svg')
         .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(d.title)}</title>`)
         .replace(/(<meta name="description" content=")[^"]*(")/, (_m, a, b) => a + esc(d.description) + b)
-        .replace('</head>', () => `  ${head}\n  </head>`),
+        .replace('</head>', () => `  ${head}\n  </head>`)
+        .replace('<div id="root"></div>', () => `<div id="root">${d.hidden ? '' : pageText(route, d, content)}</div>`),
     )
   }
 }

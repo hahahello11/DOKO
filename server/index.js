@@ -62,6 +62,12 @@ app.use('/api', (_req, res) => res.status(404).json({ ok: false, message: 'Not f
 // Uploaded photos and films (admin). Served with a long cache; filenames are random.
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }), (_req, res) => res.status(404).json({ ok: false, message: 'Not found' }))
 
+// The host's own address (dokotour.onrender.com) shows the same site. Sending it on keeps one address in search results.
+app.use((req, res, next) => {
+  if (!req.hostname?.endsWith('.onrender.com') || new URL(siteOrigin()).hostname === req.hostname) return next()
+  res.redirect(301, siteOrigin() + req.originalUrl)
+})
+
 app.get('/robots.txt', robots)
 app.get('/sitemap.xml', sitemap)
 
